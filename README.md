@@ -22,6 +22,7 @@ It keeps its data apart from an installed copy of Zulip.
 
 ## Documentation
 
+- [Architecture](docs/architecture.md): how the parts of the app work together.
 - [Managed installations](docs/managed-installations.md): choose organizations
   and settings for everybody who uses a computer.
 - [Packaging and releases](docs/releasing.md)

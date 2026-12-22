@@ -53,6 +53,9 @@ The source of truth is the zulip/zulip repository.
 
 ## Architecture rules
 
+[docs/architecture.md](docs/architecture.md) explains how the parts work
+together.
+
 - Web content from a server is untrusted. So is everything it sends:
   names, icons, URLs, notification text, bridge arguments.
 - Parse untrusted data once, where it enters, into a precise type. Code
