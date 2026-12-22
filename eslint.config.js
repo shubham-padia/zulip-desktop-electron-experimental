@@ -69,6 +69,8 @@ export default defineConfig(
             "@typescript-eslint/parameter-properties": "error",
             "@typescript-eslint/promise-function-async": "error",
             "@typescript-eslint/require-array-sort-compare": "error",
+            // This conflicts with promise-function-async.
+            "@typescript-eslint/require-await": "off",
             "@typescript-eslint/restrict-plus-operands": ["error", {}],
             "@typescript-eslint/restrict-template-expressions": ["error", {}],
             "@typescript-eslint/switch-exhaustiveness-check": "error",
