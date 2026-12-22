@@ -1,7 +1,15 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
-import {test as base, expect, read_start_messages, wait_for_page} from "./lib/fixtures.ts";
+import type {ElectronApplication} from "@playwright/test";
+
+import {
+    answer_questions,
+    test as base,
+    expect,
+    read_start_messages,
+    wait_for_page,
+} from "./lib/fixtures.ts";
 
 const test = base.extend<{damaged_file: string | null; damage: string; has_backup: boolean}>({
     damaged_file: [null, {option: true}],
@@ -22,7 +30,7 @@ const test = base.extend<{damaged_file: string | null; damage: string; has_backu
 
 test.use({organization_names: ["First", "Second"]});
 
-test("removing an organization deletes its data", async ({app, shell, servers}) => {
+test("disconnecting an organization deletes its data", async ({app, shell, servers}) => {
     const first_page = await wait_for_page(app, servers[0]!.url);
     await wait_for_page(app, servers[1]!.url);
     await first_page.evaluate(async () => cookieStore.set("session", "first"));
@@ -34,10 +42,18 @@ test("removing an organization deletes its data", async ({app, shell, servers}) 
     }
     await expect.poll(count_cookies).toBe(1);
 
+    await answer_questions(app, "Cancel");
+    await shell.evaluate(async () =>
+        desktop_app.disconnect_organization({organization_id: "id-of-First"}),
+    );
+    await expect(shell.getByRole("button", {name: "First"})).toBeVisible();
+
+    const questions = await answer_questions(app, "Disconnect");
     const closed = first_page.waitForEvent("close");
     await shell.evaluate(async () =>
-        desktop_app.remove_organization({organization_id: "id-of-First"}),
+        desktop_app.disconnect_organization({organization_id: "id-of-First"}),
     );
+    expect(await questions()).toEqual([expect.stringMatching(/^Disconnect .First.\?$/)]);
     await closed;
     await expect(shell.getByRole("button", {name: "First"})).toBeHidden();
     await expect(shell.getByRole("button", {name: "Second"})).toHaveAttribute(
@@ -60,6 +76,76 @@ test("opens another organization without showing the old one", async ({shell}) =
     await second_button.click();
     await expect(second_button).toHaveAttribute("aria-current", "page");
     expect(await titles.jsonValue()).not.toContain("Zulip - First");
+});
+
+type MenuItem = {label: string; enabled: boolean};
+
+// Keeps the menus that the app opens, instead of showing them.
+async function record_menus(app: ElectronApplication): Promise<{
+    items: () => Promise<MenuItem[]>;
+    click: (label: string) => Promise<void>;
+}> {
+    const record = await app.evaluateHandle(({Menu}) => {
+        const new_record: {menu: Electron.Menu | undefined} = {menu: undefined};
+        Menu.prototype.popup = function (this: Electron.Menu) {
+            new_record.menu = this;
+        };
+        return new_record;
+    });
+    return {
+        items: async () =>
+            record.evaluate(({menu}) =>
+                (menu?.items ?? []).map(({label, enabled}) => ({label, enabled})),
+            ),
+        async click(label) {
+            await record.evaluate(({menu}, chosen_label) => {
+                const chosen_item = menu!.items.find(({label}) => label === chosen_label)!;
+                Reflect.apply(chosen_item.click, chosen_item, []);
+            }, label);
+        },
+    };
+}
+
+test("organizations have a menu", async ({app, shell, servers}) => {
+    const second_page = await wait_for_page(app, servers[1]!.url);
+    await second_page.evaluate(() => {
+        electron_bridge.on_event("show-notification-settings", () => {
+            document.title = "Notification settings";
+        });
+    });
+    const menus = await record_menus(app);
+    const second_button = shell.getByRole("button", {name: "Second"});
+    await second_button.click({button: "right"});
+    await expect.poll(menus.items).toEqual([
+        {label: "Disconnect organization", enabled: true},
+        {label: "Notification settings", enabled: true},
+        {label: "Copy Zulip URL", enabled: true},
+    ]);
+    await expect(second_button).not.toHaveAttribute("aria-current");
+
+    const copied_text = await app.evaluateHandle(({clipboard}) => {
+        // Leave the clipboard of whoever runs the tests alone.
+        const new_copied_text: {value: string | undefined} = {value: undefined};
+        clipboard.writeText = async (text) => {
+            new_copied_text.value = text;
+        };
+        return new_copied_text;
+    });
+    await menus.click("Copy Zulip URL");
+    expect(await copied_text.jsonValue()).toEqual({value: servers[1]!.url});
+
+    await menus.click("Notification settings");
+    await expect(second_button).toHaveAttribute("aria-current", "page");
+    await expect(second_page).toHaveTitle("Notification settings");
+});
+
+test("a page that cannot load has no notification settings", async ({app, shell, servers}) => {
+    const page = await wait_for_page(app, servers[0]!.url);
+    servers[0]!.status = 503;
+    await page.reload();
+    const menus = await record_menus(app);
+    await shell.getByRole("button", {name: /^.First., server error$/}).click({button: "right"});
+    await expect.poll(menus.items).toContainEqual({label: "Notification settings", enabled: false});
 });
 
 test("marks an organization where the user is logged out", async ({app, shell, servers}) => {

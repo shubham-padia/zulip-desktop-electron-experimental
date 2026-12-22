@@ -1,7 +1,7 @@
 import type {OrganizationSummary} from "../../src/shared/shell_ipc.ts";
 
 import {FakeZulipServer} from "./lib/fake_zulip_server.ts";
-import {expect, test, wait_for_page} from "./lib/fixtures.ts";
+import {answer_questions, expect, test, wait_for_page} from "./lib/fixtures.ts";
 
 test.use({organization_names: ["Broken", "Working"]});
 
@@ -247,6 +247,40 @@ test("recovers without taking the focus", async ({app, shell, servers}) => {
     server!.status = 200;
     await expect(retry_button).toBeHidden();
     expect((await focus_calls.jsonValue()).count).toBe(0);
+});
+
+test("forgets a page that crashes while it closes", async ({app, shell, servers}) => {
+    const {url} = servers[1]!;
+    await wait_for_page(app, url);
+    await answer_questions(app, "Disconnect");
+    const errors = await app.evaluateHandle(({webContents}, page_url) => {
+        const messages: string[] = [];
+        process.on("unhandledRejection", (error) => {
+            messages.push(String(error));
+        });
+        // The next try comes sooner.
+        const set_timeout = setTimeout;
+        Object.defineProperty(globalThis, "setTimeout", {
+            value: (callback: () => void, delay: number) =>
+                set_timeout(callback, Math.min(delay, 500)),
+        });
+        const contents = webContents
+            .getAllWebContents()
+            .find((item) => item.getURL().startsWith(page_url))!;
+        const close = contents.close.bind(contents);
+        contents.close = () => {
+            contents.emit("render-process-gone", {}, {reason: "crashed"});
+            close();
+        };
+        return messages;
+    }, url);
+    await shell.evaluate(async () =>
+        desktop_app.disconnect_organization({organization_id: "id-of-Working"}),
+    );
+    await expect(shell.getByRole("button", {name: "Working"})).toBeHidden();
+    await app.evaluate(async () => new Promise((resolve) => setTimeout(resolve, 500)));
+    await app.evaluate(async () => new Promise((resolve) => setTimeout(resolve, 500)));
+    expect(await errors.jsonValue()).toEqual([]);
 });
 
 test("reconnects at once when the computer is online again", async ({app, shell, servers}) => {

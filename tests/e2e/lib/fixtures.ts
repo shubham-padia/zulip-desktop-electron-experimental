@@ -258,6 +258,28 @@ export async function record_system_notifications(app: ElectronApplication): Pro
     };
 }
 
+// Answers each question of the app with the button of this name, instead of
+// showing a dialog.  Returns the questions.
+export async function answer_questions(
+    app: ElectronApplication,
+    button: string,
+): Promise<() => Promise<string[]>> {
+    const questions = await app.evaluateHandle(({dialog}, chosen_button) => {
+        const asked: string[] = [];
+        // The app always passes the window first.
+        const answer = async (
+            _window: unknown,
+            {message, buttons = []}: Electron.MessageBoxOptions,
+        ): Promise<Electron.MessageBoxReturnValue> => {
+            asked.push(message);
+            return {response: buttons.indexOf(chosen_button), checkboxChecked: false};
+        };
+        Object.assign(dialog, {showMessageBox: answer});
+        return asked;
+    }, button);
+    return async () => questions.jsonValue();
+}
+
 // Does as if the window opened, without taking over the screen.  Returns the
 // messages that the app then shows, without showing them.
 export async function read_start_messages(

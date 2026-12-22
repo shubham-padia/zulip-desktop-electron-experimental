@@ -1,7 +1,13 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
-import {test as base, expect, read_start_messages, wait_for_page} from "./lib/fixtures.ts";
+import {
+    answer_questions,
+    test as base,
+    expect,
+    read_start_messages,
+    wait_for_page,
+} from "./lib/fixtures.ts";
 
 // Starts the app with the file of an administrator who chose the last server.
 const test = base.extend<{
@@ -40,10 +46,11 @@ test("adds the organization that an administrator chose, and keeps it", async ({
     await expect(shell.getByRole("button", {name: "Managed"})).toBeVisible();
     await wait_for_page(app, servers[1]!.url);
 
+    await answer_questions(app, "Disconnect");
     const state = await shell.evaluate(async () => {
         const {organizations} = await desktop_app.get_state();
         for (const {organization_id} of organizations) {
-            await desktop_app.remove_organization({organization_id});
+            await desktop_app.disconnect_organization({organization_id});
         }
         return desktop_app.get_state();
     });

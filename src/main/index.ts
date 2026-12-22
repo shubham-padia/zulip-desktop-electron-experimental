@@ -21,6 +21,7 @@ import {ManagedOrganizations} from "./managed_organizations.ts";
 import {show_application_menu} from "./menu.ts";
 import {wait_for_focus} from "./message_dialog.ts";
 import {OrganizationIcons} from "./organization_icons.ts";
+import {confirm_disconnect, show_organization_menu} from "./organization_menu.ts";
 import {OrganizationPages} from "./organization_pages.ts";
 import {OrganizationStore} from "./organization_store.ts";
 import {ProxySwitch} from "./proxy.ts";
@@ -431,6 +432,18 @@ function connect_shell({
         send_shell_state(shell, get_state());
     }
 
+    async function disconnect_organization(organization_id: string): Promise<void> {
+        const organization = organizations.get(organization_id);
+        if (organization === undefined || managed_organizations.is_managed(organization)) {
+            return;
+        }
+        if (await confirm_disconnect(window, organization)) {
+            changes.save(() => {
+                organizations.remove(organization_id);
+            });
+        }
+    }
+
     handle_shell_requests(shell, {
         get_state,
         get_translation: () => app_language.translation,
@@ -456,17 +469,33 @@ function connect_shell({
         set_organization_shown(is_organization_shown) {
             pages.set_organization_shown(is_organization_shown);
         },
-        focus_page() {
-            pages.focus_active_page();
-        },
-        remove_organization({organization_id}) {
+        open_organization_menu({organization_id, x, y}) {
             const organization = organizations.get(organization_id);
-            if (organization === undefined || managed_organizations.is_managed(organization)) {
+            const page = pages.get(organization_id);
+            if (organization === undefined || page === undefined) {
                 return;
             }
-            changes.save(() => {
-                organizations.remove(organization_id);
+            show_organization_menu(window, {
+                organization,
+                x,
+                y,
+                are_notification_settings_available:
+                    page.connection.status === "ready" && !page.is_logged_out && !page.is_loading,
+                open_notification_settings() {
+                    organizations.set_active(organization_id);
+                    send_shell_command(shell, "show_organization");
+                    page.send_command("show-notification-settings");
+                },
+                disconnect() {
+                    void disconnect_organization(organization_id);
+                },
             });
+        },
+        async disconnect_organization({organization_id}) {
+            await disconnect_organization(organization_id);
+        },
+        focus_page() {
+            pages.focus_active_page();
         },
         reload({organization_id}) {
             pages.get(organization_id)?.reload();

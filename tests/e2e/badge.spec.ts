@@ -1,6 +1,6 @@
 import type {ElectronApplication, Page} from "@playwright/test";
 
-import {expect, test, wait_for_page} from "./lib/fixtures.ts";
+import {answer_questions, expect, test, wait_for_page} from "./lib/fixtures.ts";
 
 test.use({organization_names: ["First", "Second"]});
 
@@ -37,8 +37,9 @@ test("the badge counts the unread messages of all organizations", async ({app, s
     await shell.evaluate(async () => desktop_app.update_settings({show_badge: true}));
     await expect.poll(badge_count).toBe(5);
 
+    await answer_questions(app, "Disconnect");
     await shell.evaluate(async () =>
-        desktop_app.remove_organization({organization_id: "id-of-Second"}),
+        desktop_app.disconnect_organization({organization_id: "id-of-Second"}),
     );
     await expect.poll(badge_count).toBe(2);
 });

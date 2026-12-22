@@ -1,0 +1,57 @@
+import {type BrowserWindow, Menu, clipboard, dialog} from "electron/main";
+
+import {$t, isolate} from "../shared/i18n.ts";
+
+import {ask} from "./message_dialog.ts";
+import type {Organization} from "./organization_store.ts";
+
+export function show_organization_menu(
+    window: BrowserWindow,
+    {
+        organization,
+        x,
+        y,
+        are_notification_settings_available,
+        open_notification_settings,
+        disconnect,
+    }: {
+        organization: Organization;
+        x: number;
+        y: number;
+        are_notification_settings_available: boolean;
+        open_notification_settings: () => void;
+        disconnect: () => void;
+    },
+): void {
+    Menu.buildFromTemplate([
+        {label: $t({defaultMessage: "Disconnect organization"}), click: disconnect},
+        {
+            label: $t({defaultMessage: "Notification settings"}),
+            enabled: are_notification_settings_available,
+            click: open_notification_settings,
+        },
+        {
+            label: $t({defaultMessage: "Copy Zulip URL"}),
+            click() {
+                void clipboard.writeText(organization.url);
+            },
+        },
+    ]).popup({window, x: Math.round(x), y: Math.round(y)});
+}
+
+export async function confirm_disconnect(
+    window: BrowserWindow,
+    {name}: Organization,
+): Promise<boolean> {
+    const answer = await ask(async (options) => dialog.showMessageBox(window, options), {
+        type: "warning",
+        message: $t({defaultMessage: "Disconnect {name}?"}, {name: isolate(name)}),
+        detail: $t({
+            defaultMessage:
+                "You'll be logged out on this computer, and any unsent drafts here will be lost. You can add it again later.",
+        }),
+        buttons: [$t({defaultMessage: "Disconnect"}), $t({defaultMessage: "Cancel"})],
+        default_button: 1,
+    });
+    return answer === 0;
+}

@@ -151,6 +151,11 @@ function organization_button(
         @click=${() => {
             run(desktop_app.set_active_organization({organization_id}));
         }}
+        @contextmenu=${(event: MouseEvent) => {
+            event.preventDefault();
+            const {clientX: x, clientY: y} = event;
+            run(desktop_app.open_organization_menu({organization_id, x, y}));
+        }}
     >
         <span class="org-cell">${organization_icon(organization)}${problem_mark(organization)}</span
         >${unread_count > 0 ? html`<span class="count">${short_count(unread_count)}</span>` : nothing}

@@ -103,9 +103,14 @@ export type ShellRequests = {
     };
     // Also true if it shows what is wrong with the connection.
     set_organization_shown: {params: boolean; result: undefined};
+    open_organization_menu: {
+        params: {organization_id: string; x: number; y: number};
+        result: undefined;
+    };
     // Does nothing while the user works in another app.
     focus_page: {params: undefined; result: undefined};
-    remove_organization: {params: {organization_id: string}; result: undefined};
+    // Asks the user first.
+    disconnect_organization: {params: {organization_id: string}; result: undefined};
     reload: {params: {organization_id: string}; result: undefined};
     go_back: {params: {organization_id: string}; result: undefined};
     // Repeats the change that could not be saved.
@@ -141,8 +146,13 @@ export const shell_request_schemas: {
     set_active_organization: z.object({organization_id: z.string()}),
     set_content_bounds: z.nullable(content_bounds_schema),
     set_organization_shown: z.boolean(),
+    open_organization_menu: z.object({
+        organization_id: z.string(),
+        x: z.number(),
+        y: z.number(),
+    }),
     focus_page: z.undefined(),
-    remove_organization: z.object({organization_id: z.string()}),
+    disconnect_organization: z.object({organization_id: z.string()}),
     reload: z.object({organization_id: z.string()}),
     go_back: z.object({organization_id: z.string()}),
     retry_save: z.undefined(),

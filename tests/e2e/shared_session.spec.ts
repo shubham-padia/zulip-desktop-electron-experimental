@@ -1,6 +1,6 @@
 import type {ElectronApplication, Page} from "@playwright/test";
 
-import {expect, test, wait_for_page} from "./lib/fixtures.ts";
+import {answer_questions, expect, test, wait_for_page} from "./lib/fixtures.ts";
 
 test.use({
     organization_names: ["First", "Second"],
@@ -22,9 +22,10 @@ async function login_cookies(app: ElectronApplication): Promise<string[]> {
     });
 }
 
-async function remove_first_organization(shell: Page): Promise<void> {
+async function disconnect_first_organization(app: ElectronApplication, shell: Page): Promise<void> {
+    await answer_questions(app, "Disconnect");
     await shell.evaluate(async () =>
-        desktop_app.remove_organization({organization_id: "id-of-First"}),
+        desktop_app.disconnect_organization({organization_id: "id-of-First"}),
     );
 }
 
@@ -48,7 +49,7 @@ test("removing an organization keeps the others in its session", async ({app, sh
     await save_draft_and_login(second_page);
     await expect.poll(async () => login_cookies(app)).toHaveLength(2);
 
-    await remove_first_organization(shell);
+    await disconnect_first_organization(app, shell);
     const second_cookie = `login_${new URL(second_url!).port}`;
     await expect.poll(async () => login_cookies(app)).toEqual([second_cookie]);
     expect(await draft_of(second_page, second_url!)).toBe("text");
@@ -71,7 +72,7 @@ test.describe("on one host", () => {
         await save_draft_and_login(second_page);
         await expect.poll(async () => login_cookies(app)).toHaveLength(2);
 
-        await remove_first_organization(shell);
+        await disconnect_first_organization(app, shell);
         // This is gone when the app has finished deleting.
         await expect.poll(async () => draft_of(second_page, first_url!)).toBeNull();
         expect(await login_cookies(app)).toContain(`login_${new URL(second_url!).port}`);

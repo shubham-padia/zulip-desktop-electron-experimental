@@ -43,8 +43,9 @@ export function handle_shell_requests(shell: WebContents, handlers: ShellRequest
     handle("set_active_organization", handlers.set_active_organization);
     handle("set_content_bounds", handlers.set_content_bounds);
     handle("set_organization_shown", handlers.set_organization_shown);
+    handle("open_organization_menu", handlers.open_organization_menu);
     handle("focus_page", handlers.focus_page);
-    handle("remove_organization", handlers.remove_organization);
+    handle("disconnect_organization", handlers.disconnect_organization);
     handle("reload", handlers.reload);
     handle("go_back", handlers.go_back);
     handle("retry_save", handlers.retry_save);

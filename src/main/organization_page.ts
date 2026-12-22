@@ -96,6 +96,7 @@ export class OrganizationPage extends EventEmitter<{
     // The address of the last crash, until a page has worked for some time.
     #crashed_url: string | undefined;
     #stable_timer: NodeJS.Timeout | undefined;
+    #is_closing = false;
 
     constructor({
         organization,
@@ -289,6 +290,7 @@ export class OrganizationPage extends EventEmitter<{
     }
 
     #stop(): void {
+        this.#is_closing = true;
         this.#login_abort_controller.abort();
         this.#stop_retrying();
         this.removeAllListeners();
@@ -392,6 +394,10 @@ export class OrganizationPage extends EventEmitter<{
     }
 
     #fail(failure: PageFailure): void {
+        if (this.#is_closing) {
+            // Nothing is left to load again.
+            return;
+        }
         this.#stop_retrying();
         this.#has_failed = true;
         this.#failed_attempts += 1;
