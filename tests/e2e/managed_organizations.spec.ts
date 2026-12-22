@@ -1,0 +1,75 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+
+import {test as base, expect, read_start_messages, wait_for_page} from "./lib/fixtures.ts";
+
+// Starts the app with the file of an administrator who chose the last server.
+const test = base.extend<{is_file_damaged: boolean; is_server_down: boolean}>({
+    is_file_damaged: [false, {option: true}],
+    is_server_down: [false, {option: true}],
+    async extra_switches({servers, user_data_directory, is_file_damaged, is_server_down}, use) {
+        if (is_server_down) {
+            await servers.at(-1)!.stop();
+        }
+        const file_path = path.join(user_data_directory, "global_config.json");
+        const content = JSON.stringify({
+            presetOrganizations: [servers.at(-1)!.url],
+            quitOnClose: true,
+        });
+        await fs.writeFile(file_path, is_file_damaged ? content.slice(0, -1) : content);
+        await use([`--managed-configuration=${file_path}`]);
+    },
+});
+
+test.use({organization_names: ["Own", "Managed"], saved_organization_count: 1});
+
+test("adds the organization that an administrator chose, and keeps it", async ({
+    app,
+    shell,
+    servers,
+}) => {
+    await expect(shell.getByRole("button", {name: "Managed"})).toBeVisible();
+    await wait_for_page(app, servers[1]!.url);
+
+    const state = await shell.evaluate(async () => {
+        const {organizations} = await desktop_app.get_state();
+        for (const {organization_id} of organizations) {
+            await desktop_app.remove_organization({organization_id});
+        }
+        return desktop_app.get_state();
+    });
+    expect(state.organizations).toEqual([
+        expect.objectContaining({name: "Managed", is_managed: true}),
+    ]);
+    expect(state.settings.quit_on_close).toBe(true);
+    expect(state.locked_settings).toEqual(["quit_on_close"]);
+});
+
+test.describe("with a server that does not answer", () => {
+    test.use({is_server_down: true});
+
+    test("shows the organization, and what is wrong", async ({app, shell, servers}) => {
+        const server = servers[1]!;
+        const {host, port} = new URL(server.url);
+        const button = shell.getByRole("button", {name: host});
+        await button.click();
+        await expect(
+            shell.getByRole("heading", {name: new RegExp(`Could not show .?${host}`)}),
+        ).toBeVisible();
+
+        await server.start(Number(port));
+        await expect(shell.getByRole("button", {name: "Managed", exact: true})).toBeVisible();
+        await wait_for_page(app, server.url);
+    });
+});
+
+test.describe("with a file that cannot be read", () => {
+    test.use({is_file_damaged: true});
+
+    test("says so", async ({app, shell}) => {
+        await expect(shell.getByRole("button", {name: "Own"})).toBeVisible();
+        expect(await read_start_messages(app)).toEqual([
+            expect.objectContaining({message: "Error loading global_config"}),
+        ]);
+    });
+});

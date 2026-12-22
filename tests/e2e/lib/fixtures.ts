@@ -30,9 +30,13 @@ type Fixtures = {
     organization_names: string[];
     // The servers without one are on localhost.
     server_hostnames: string[];
+    // How many of those organizations the app already has.
+    saved_organization_count: number;
     // Whether the organizations keep their logins in one session, like those
     // from zulip-desktop.
     is_session_shared: boolean;
+    // Switches that only some tests need.
+    extra_switches: string[];
     servers: FakeZulipServer[];
     user_data_directory: string;
     app: ElectronApplication;
@@ -46,7 +50,9 @@ export const test = base.extend<Fixtures>({
     is_hidden_switch_used: [true, {option: true}],
     organization_names: [[], {option: true}],
     server_hostnames: [[], {option: true}],
+    saved_organization_count: [Infinity, {option: true}],
     is_session_shared: [false, {option: true}],
+    extra_switches: [[], {option: true}],
     async servers({organization_names, server_hostnames}, use) {
         const servers = organization_names.map(
             (name, index) => new FakeZulipServer(name, server_hostnames[index]),
@@ -55,7 +61,10 @@ export const test = base.extend<Fixtures>({
         await use(servers);
         await Promise.all(servers.map(async (server) => server.stop()));
     },
-    async user_data_directory({saved_settings, servers, is_session_shared}, use) {
+    async user_data_directory(
+        {saved_settings, servers, saved_organization_count, is_session_shared},
+        use,
+    ) {
         const directory = await fs.mkdtemp(path.join(os.tmpdir(), "zulip-desktop-test-"));
         await fs.mkdir(path.join(directory, "state"));
         await fs.writeFile(
@@ -65,7 +74,7 @@ export const test = base.extend<Fixtures>({
         await fs.writeFile(
             path.join(directory, "state", "organizations.json"),
             JSON.stringify({
-                organizations: servers.map((server) => ({
+                organizations: servers.slice(0, saved_organization_count).map((server) => ({
                     ...saved_organization(server),
                     ...(is_session_shared && {session_partition: "persist:shared"}),
                 })),
@@ -74,11 +83,11 @@ export const test = base.extend<Fixtures>({
         await use(directory);
         await delete_directory(directory);
     },
-    async app({user_data_directory, is_hidden_switch_used}, use) {
+    async app({user_data_directory, is_hidden_switch_used, extra_switches}, use) {
         const switches = test_switches(user_data_directory).filter(
             (item) => is_hidden_switch_used || item !== "--hidden",
         );
-        const app = await start_app(switches);
+        const app = await start_app([...switches, ...extra_switches]);
         // Playwright forgets the process once it has ended.
         const process = app.process();
         await use(app);

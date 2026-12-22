@@ -19,6 +19,7 @@ import {add_organization} from "./add_organization.ts";
 import {ChangeSaver} from "./change_saver.ts";
 import {JsonFile} from "./json_file.ts";
 import {managed_configuration_path, read_managed_configuration} from "./managed_configuration.ts";
+import {ManagedOrganizations} from "./managed_organizations.ts";
 import {OrganizationIcons} from "./organization_icons.ts";
 import {OrganizationPages} from "./organization_pages.ts";
 import {OrganizationStore} from "./organization_store.ts";
@@ -39,6 +40,7 @@ import {
 
 // Starts the app without showing its window.
 const HIDDEN_SWITCH = "hidden";
+const MANAGED_CONFIGURATION_SWITCH = "managed-configuration";
 
 // The answer decides which address the app adds.
 const fetch_from_server: Fetch = async (url, options) =>
@@ -56,9 +58,7 @@ async function run_app(): Promise<void> {
         icons_directory,
     });
 
-    const managed_configuration = read_managed_configuration(
-        managed_configuration_path(process.platform),
-    );
+    const managed_configuration = read_managed_configuration(find_managed_configuration());
     // zulip-desktop keeps its files in a folder named "config", which must stay
     // as it is for people who go back to it.
     const zulip_desktop_directory = path.join(app.getPath("userData"), "config");
@@ -140,7 +140,20 @@ async function run_app(): Promise<void> {
     powerMonitor.on("resume", () => {
         pages.retry_failed_connections();
     });
-    connect_shell({shell: window.webContents, settings, organizations, icons, pages});
+    const managed_organizations = new ManagedOrganizations(
+        fetch_from_server,
+        organizations,
+        managed_configuration.organization_addresses,
+    );
+    void managed_organizations.add_missing();
+    connect_shell({
+        shell: window.webContents,
+        settings,
+        organizations,
+        managed_organizations,
+        icons,
+        pages,
+    });
     if (!app.commandLine.hasSwitch(HIDDEN_SWITCH) && !settings.current.start_hidden) {
         window.once("ready-to-show", () => {
             window.show();
@@ -158,6 +171,14 @@ async function run_app(): Promise<void> {
     app.on("window-all-closed", () => {
         app.quit();
     });
+}
+
+function find_managed_configuration(): string {
+    // Only a build from source may use another file, for example in a test.
+    const chosen_path = app.commandLine.getSwitchValue(MANAGED_CONFIGURATION_SWITCH);
+    return !app.isPackaged && chosen_path !== ""
+        ? chosen_path
+        : managed_configuration_path(process.platform);
 }
 
 // The user may not be there when a login from an earlier run cannot be deleted.
@@ -264,12 +285,14 @@ function connect_shell({
     shell,
     settings,
     organizations,
+    managed_organizations,
     icons,
     pages,
 }: {
     shell: WebContents;
     settings: SettingsStore;
     organizations: OrganizationStore;
+    managed_organizations: ManagedOrganizations;
     icons: OrganizationIcons;
     pages: OrganizationPages;
 }): void {
@@ -277,24 +300,24 @@ function connect_shell({
 
     function get_state(): ShellState {
         return {
-            organizations: organizations.organizations.map(
-                ({organization_id, name, url, icon_url}) => {
-                    const icon_name = icons.file_name(icon_url);
-                    const page = pages.get(organization_id);
-                    return {
-                        organization_id,
-                        name,
-                        url,
-                        icon_url: icon_name && icon_address(icon_name),
-                        connection: page?.connection ?? {status: "loading"},
-                        next_try_at: page?.next_try_at ?? null,
-                        unread_count: page?.unread_count ?? 0,
-                        is_loading: page?.is_loading ?? false,
-                        is_logged_out: page?.is_logged_out ?? false,
-                        can_go_back: page?.can_go_back ?? false,
-                    };
-                },
-            ),
+            organizations: organizations.organizations.map((organization) => {
+                const {organization_id, name, url, icon_url} = organization;
+                const icon_name = icons.file_name(icon_url);
+                const page = pages.get(organization_id);
+                return {
+                    organization_id,
+                    name,
+                    url,
+                    icon_url: icon_name && icon_address(icon_name),
+                    connection: page?.connection ?? {status: "loading"},
+                    next_try_at: page?.next_try_at ?? null,
+                    unread_count: page?.unread_count ?? 0,
+                    is_loading: page?.is_loading ?? false,
+                    is_logged_out: page?.is_logged_out ?? false,
+                    can_go_back: page?.can_go_back ?? false,
+                    is_managed: managed_organizations.is_managed(organization),
+                };
+            }),
             active_organization_id: organizations.active_organization?.organization_id ?? null,
             settings: settings.current,
             locked_settings: settings.locked_names,
@@ -323,6 +346,10 @@ function connect_shell({
             pages.set_content_bounds(content_bounds);
         },
         remove_organization({organization_id}) {
+            const organization = organizations.get(organization_id);
+            if (organization === undefined || managed_organizations.is_managed(organization)) {
+                return;
+            }
             changes.save(() => {
                 organizations.remove(organization_id);
             });

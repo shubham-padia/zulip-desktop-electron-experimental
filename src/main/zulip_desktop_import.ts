@@ -7,7 +7,7 @@ import * as z from "zod/mini";
 import {type JsonFile, describe_read_error, is_file_missing} from "./json_file.ts";
 import {convert_legacy_settings} from "./legacy_settings.ts";
 import type {Organization} from "./organization_store.ts";
-import {clean_text} from "./server_settings.ts";
+import {UNKNOWN_VERSION, clean_text} from "./server_settings.ts";
 
 // zulip-desktop keeps the logins of all organizations in this session.
 const SESSION_PARTITION = "persist:webviewsession";
@@ -33,7 +33,7 @@ const organization_schema = z.pipe(
         url: z.url({protocol: /^https?$/}),
         // Files from old versions lack some of these.
         alias: z.catch(z.string(), ""),
-        zulipVersion: z.catch(z.string(), "unknown"),
+        zulipVersion: z.catch(z.string(), UNKNOWN_VERSION),
         zulipFeatureLevel: z.catch(z.number(), 0),
     }),
     z.transform((stored): Organization => {
@@ -45,7 +45,7 @@ const organization_schema = z.pipe(
             name: clean_text(stored.alias) ?? host,
             // zulip-desktop only has the path of a copy.
             icon_url: null,
-            server_version: clean_text(stored.zulipVersion) ?? "unknown",
+            server_version: clean_text(stored.zulipVersion) ?? UNKNOWN_VERSION,
             feature_level: stored.zulipFeatureLevel,
         };
     }),

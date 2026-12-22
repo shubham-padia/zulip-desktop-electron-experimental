@@ -22,6 +22,8 @@ export type OrganizationSummary = {
     is_loading: boolean;
     is_logged_out: boolean;
     can_go_back: boolean;
+    // The administrator of the computer chose it, so the user cannot remove it.
+    is_managed: boolean;
 };
 
 export type AddOrganizationResult =

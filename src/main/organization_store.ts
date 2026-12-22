@@ -19,6 +19,9 @@ const organization_schema = z.looseObject({
     icon_url: z.nullable(z.string()),
     server_version: z.string(),
     feature_level: z.number(),
+    // The address that the administrator of the computer chose, if the server
+    // calls itself something else.
+    administrator_address: z.optional(z.string()),
     // The addresses that the server has moved away from.
     earlier_urls: z.optional(z.array(z.url({protocol: /^https?$/}))),
 });
@@ -114,7 +117,8 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
 
     update(
         organization_id: string,
-        changes: Partial<ServerSettings> & Pick<Organization, "earlier_urls">,
+        changes: Partial<ServerSettings> &
+            Pick<Organization, "administrator_address" | "earlier_urls">,
     ): void {
         this.#save(
             this.#organizations.map((organization) =>

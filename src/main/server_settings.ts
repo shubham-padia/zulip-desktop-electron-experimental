@@ -24,6 +24,8 @@ export type Fetch = (url: string, options: RequestInit) => Promise<Response>;
 // Zulip allows names of 40 characters.  Another server could send megabytes.
 const MAXIMUM_TEXT_LENGTH = 100;
 
+export const UNKNOWN_VERSION = "unknown";
+
 const response_schema = z.pipe(
     z.object({
         // Servers before Zulip 9.0 only send realm_uri.
@@ -33,7 +35,7 @@ const response_schema = z.pipe(
         // organizations, and not to one of them.
         realm_name: z.string(),
         realm_icon: z.string(),
-        zulip_version: z._default(z.string(), "unknown"),
+        zulip_version: z._default(z.string(), UNKNOWN_VERSION),
         zulip_feature_level: z._default(z.number(), 0),
     }),
     z.transform((response): ServerSettings => {
@@ -42,7 +44,7 @@ const response_schema = z.pipe(
             url,
             name: clean_text(response.realm_name) ?? new URL(url).host,
             icon_url: parse_icon_address(response.realm_icon, url),
-            server_version: clean_text(response.zulip_version) ?? "unknown",
+            server_version: clean_text(response.zulip_version) ?? UNKNOWN_VERSION,
             feature_level: response.zulip_feature_level,
         };
     }),
@@ -80,18 +82,26 @@ function parse_icon_address(address: string, server_url: string): string | null 
     return url !== null && ["http:", "https:"].includes(url.protocol) ? url.href : null;
 }
 
-// Turns what someone typed, such as "chat.zulip.org", into the origin of a
-// server.  Returns undefined if that is not possible.
+// Like parse_server_address, but also understands the name of an organization on
+// Zulip Cloud.
 export function parse_organization_address(address: string): string | undefined {
     // "https//chat.zulip.org" would lead to a server with the name "https".
     const trimmed_address = address.trim().replace(/^(https?):?\/+/i, "$1://");
-    const has_scheme = /^[a-z][\d+.a-z-]*:\/\//i.test(trimmed_address);
-    const default_scheme = /^localhost(?::|\/|$)/i.test(trimmed_address) ? "http" : "https";
     // Every Zulip Cloud organization has an address of this form.
     const is_cloud_name =
         /^[\da-z-]+$/i.test(trimmed_address) && trimmed_address.toLowerCase() !== "localhost";
-    const full_address = is_cloud_name ? `${trimmed_address}.zulipchat.com` : trimmed_address;
-    const url = URL.parse(has_scheme ? full_address : `${default_scheme}://${full_address}`);
+    return parse_server_address(
+        is_cloud_name ? `${trimmed_address}.zulipchat.com` : trimmed_address,
+    );
+}
+
+// Turns an address such as "chat.zulip.org" into the origin of a server.
+// Returns undefined if that is not possible.
+export function parse_server_address(address: string): string | undefined {
+    const trimmed_address = address.trim();
+    const has_scheme = /^[a-z][\d+.a-z-]*:\/\//i.test(trimmed_address);
+    const default_scheme = /^localhost(?::|\/|$)/i.test(trimmed_address) ? "http" : "https";
+    const url = URL.parse(has_scheme ? trimmed_address : `${default_scheme}://${trimmed_address}`);
     if (
         url === null ||
         !["http:", "https:"].includes(url.protocol) ||
@@ -102,6 +112,17 @@ export function parse_organization_address(address: string): string | undefined 
         return undefined;
     }
     return url.origin;
+}
+
+// For a server that has not answered yet.
+export function unknown_server(url: string): ServerSettings {
+    return {
+        url,
+        name: new URL(url).host,
+        icon_url: null,
+        server_version: UNKNOWN_VERSION,
+        feature_level: 0,
+    };
 }
 
 export async function fetch_server_settings(

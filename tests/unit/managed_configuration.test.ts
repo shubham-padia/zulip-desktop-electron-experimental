@@ -15,18 +15,28 @@ function read_content(t: TestContext, content: string): unknown {
 }
 
 test("reads the names that zulip-desktop uses", (t) => {
-    assert.deepEqual(read_content(t, '{"quitOnClose": true, "unknownName": 1}'), {
+    const configuration = {
+        quitOnClose: true,
+        unknownName: 1,
+        presetOrganizations: ["https://chat.example.com"],
+    };
+    assert.deepEqual(read_content(t, JSON.stringify(configuration)), {
         settings: {quit_on_close: true},
+        organization_addresses: ["https://chat.example.com"],
         is_damaged: false,
     });
 });
 
 test("most computers have no such file", (t) => {
     const missing_path = path.join(make_temporary_directory(t), "global_config.json");
-    assert.deepEqual(read_managed_configuration(missing_path), {settings: {}, is_damaged: false});
+    assert.deepEqual(read_managed_configuration(missing_path), {
+        settings: {},
+        organization_addresses: [],
+        is_damaged: false,
+    });
 });
 
-const damaged = {settings: {}, is_damaged: true};
+const damaged = {settings: {}, organization_addresses: [], is_damaged: true};
 
 test("tells when it cannot read the file", (t) => {
     const log_error = t.mock.method(console, "error", () => undefined);
@@ -46,6 +56,8 @@ test("does not ignore a value of the wrong type", (t) => {
         {proxyRules: ["http://user:secret@proxy.example.com"]},
         {autoUpdate: "false"},
         {quitOnClose: null},
+        {presetOrganizations: "https://secret.example.com"},
+        {presetOrganizations: [null, "https://secret.example.com"]},
     ]) {
         const configuration = read_content(t, JSON.stringify(wrong_values));
         assert.deepEqual(configuration, damaged, JSON.stringify(wrong_values));
@@ -56,4 +68,14 @@ test("does not ignore a value of the wrong type", (t) => {
     );
     assert.match(log, /autoUpdate/);
     assert.doesNotMatch(log, /secret/);
+});
+
+const BYTE_ORDER_MARK = "\u{FEFF}";
+
+test("reads a file that starts with a byte order mark", (t) => {
+    assert.deepEqual(read_content(t, `${BYTE_ORDER_MARK}{"quitOnClose": true}`), {
+        settings: {quit_on_close: true},
+        organization_addresses: [],
+        is_damaged: false,
+    });
 });
