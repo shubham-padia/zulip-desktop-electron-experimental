@@ -92,6 +92,14 @@ test("reports each kind of failure", async () => {
         status: "unreachable",
         error: "Error: net::ERR_FAILED",
     });
+
+    const distrust = async (): Promise<Response> => {
+        throw new Error("net::ERR_CERT_DATE_INVALID");
+    };
+    assert.deepEqual(await fetch_server_settings(distrust, "https://example.com"), {
+        status: "untrusted_certificate",
+        error: "Error: net::ERR_CERT_DATE_INVALID",
+    });
 });
 
 test("does not trust the addresses that a server sends", async () => {

@@ -1,6 +1,6 @@
 import * as z from "zod/mini";
 
-import type {ServerFailure} from "../shared/connection.ts";
+import {type ServerFailure, failure_from_error} from "../shared/connection.ts";
 
 import {read_response} from "./read_response.ts";
 
@@ -133,7 +133,7 @@ export async function fetch_server_settings(
         if (error instanceof SyntaxError) {
             return {status: "not_zulip"};
         }
-        return {status: "unreachable", error: String(error)};
+        return failure_from_error(String(error));
     }
 
     const result = response_schema.safeParse(body);

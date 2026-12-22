@@ -4,7 +4,7 @@ import path from "node:path";
 import {WebContentsView, session} from "electron/main";
 
 import type {Connection, PageFailure} from "../shared/connection.ts";
-import {is_failure} from "../shared/connection.ts";
+import {failure_from_error, is_failure} from "../shared/connection.ts";
 import {ORGANIZATION_ORIGIN_SWITCH, type WebAppCommand} from "../shared/organization_ipc.ts";
 import {may_play_notification_sounds} from "../shared/settings.ts";
 
@@ -251,7 +251,7 @@ export class OrganizationPage extends EventEmitter<{
         });
         contents.on("did-fail-load", (_event, error_code, error, _url, is_main_frame) => {
             if (is_main_frame && error_code !== ERR_ABORTED) {
-                this.#fail({status: "unreachable", error});
+                this.#fail(failure_from_error(error));
             }
         });
         contents.on("render-process-gone", (_event, {reason}) => {
@@ -315,7 +315,7 @@ export class OrganizationPage extends EventEmitter<{
         if (signal.aborted) {
             return;
         }
-        if (result.status === "server_error" || result.status === "unreachable") {
+        if (result.status !== "ok" && result.status !== "not_zulip") {
             this.#fail(result);
             return;
         }

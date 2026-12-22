@@ -57,6 +57,11 @@ function describe_problem(result: Exclude<AddOrganizationResult, {status: "added
                 {defaultMessage: "The server has a problem (HTTP status {http_status})."},
                 {http_status: result.http_status},
             );
+        case "untrusted_certificate":
+            return $t(
+                {defaultMessage: "The server's certificate is not valid ({error})."},
+                {error: result.error},
+            );
         case "unreachable":
             return $t(
                 {defaultMessage: "Could not connect to the server: {error}"},

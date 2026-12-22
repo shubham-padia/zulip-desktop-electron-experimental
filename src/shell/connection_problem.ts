@@ -27,6 +27,11 @@ function explain(failure: PageFailure): string {
                 {defaultMessage: "The server did not answer ({error})."},
                 {error: failure.error},
             );
+        case "untrusted_certificate":
+            return $t(
+                {defaultMessage: "The server's certificate is not valid ({error})."},
+                {error: failure.error},
+            );
         case "server_error":
             return $t(
                 {defaultMessage: "The server has a problem (HTTP status {http_status})."},
