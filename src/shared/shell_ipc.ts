@@ -27,6 +27,18 @@ export type OrganizationSummary = {
     is_managed: boolean;
 };
 
+export type Language = {
+    locale: string;
+    // In the language itself.
+    name: string;
+};
+
+export type Translation = {
+    locale: string;
+    // The English strings are the keys.
+    messages: Record<string, string>;
+};
+
 export type AddOrganizationResult =
     | {status: "added"}
     // The app shows that organization instead.
@@ -58,6 +70,8 @@ export type ShellState = {
     // The number of unread messages that the main process needs a picture of.
     // It cannot draw one itself.
     wanted_unread_image: number | null;
+    // The shell gets the strings with "get_translation" when this changes.
+    locale: string;
     settings: Settings;
     // The settings that the user cannot change.
     locked_settings: readonly SettingName[];
@@ -71,6 +85,9 @@ export type ShellState = {
 // What the shell can ask of the main process.
 export type ShellRequests = {
     get_state: {params: undefined; result: ShellState};
+    get_translation: {params: undefined; result: Translation};
+    // The languages that the user can choose from.
+    get_languages: {params: undefined; result: readonly Language[]};
     add_organization: {
         params: {address: string};
         result: AddOrganizationResult;
@@ -104,6 +121,8 @@ export const shell_request_schemas: {
     [Name in ShellRequestName]: z.ZodMiniType<ShellRequests[Name]["params"]>;
 } = {
     get_state: z.undefined(),
+    get_translation: z.undefined(),
+    get_languages: z.undefined(),
     add_organization: z.object({address: z.string()}),
     retry_failed_connections: z.undefined(),
     retry_connection: z.object({organization_id: z.string()}),

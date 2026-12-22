@@ -39,6 +39,7 @@ export const legacy_settings_schema = z.partial(
 // zulip-desktop used other names for its settings.  They are still in the
 // configuration files that administrators deploy.
 const NEW_NAMES: ReadonlyMap<string, keyof Settings> = new Map([
+    ["appLanguage", "language"],
     ["autoHideMenubar", "auto_hide_menu_bar"],
     ["badgeOption", "show_badge"],
     ["dnd", "do_not_disturb"],
@@ -70,6 +71,10 @@ export function convert_legacy_settings(
             ? legacy_settings["dndPreviousSettings"]
             : {};
     const user_settings: Record<string, unknown> = {...legacy_settings, ...settings_before_dnd};
+    const language = user_settings["appLanguage"];
+    if (typeof language === "string") {
+        user_settings["appLanguage"] = language === "no" ? "nb" : language.replace("_", "-");
+    }
     for (const name of ["proxyPAC", "proxyRules", "proxyBypass"]) {
         const text = user_settings[name];
         if (typeof text === "string") {
@@ -98,6 +103,9 @@ export function convert_legacy_user_settings(
     const chosen_settings = {...legacy_settings};
     if (isDeepStrictEqual(chosen_settings["spellcheckerLanguages"], ["en-US"])) {
         delete chosen_settings["spellcheckerLanguages"];
+    }
+    if (chosen_settings["appLanguage"] === "en") {
+        delete chosen_settings["appLanguage"];
     }
     const settings = convert_legacy_settings(chosen_settings);
     return settings["proxy_mode"] === "manual" && is_proxy_unused(legacy_settings)

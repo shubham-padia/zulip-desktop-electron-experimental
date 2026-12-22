@@ -1,6 +1,8 @@
 import * as z from "zod/mini";
 
 export const settings_schema = z.object({
+    // Null means the language of the computer.
+    language: z.nullable(z.string()),
     start_at_login: z.boolean(),
     start_hidden: z.boolean(),
     quit_on_close: z.boolean(),
@@ -42,6 +44,7 @@ export type SettingsChanges = z.infer<typeof settings_changes_schema>;
 export type SettingName = z.infer<typeof setting_name_schema>;
 
 export const default_settings: Settings = {
+    language: null,
     start_at_login: false,
     start_hidden: false,
     quit_on_close: false,

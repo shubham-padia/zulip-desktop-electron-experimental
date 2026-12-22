@@ -80,3 +80,11 @@ test("ignores the default language for spelling", () => {
         spelling_languages: ["de"],
     });
 });
+
+test("finds the language of the app", () => {
+    const cases = {de: "de", no: "nb", pt_PT: "pt-PT", "zh-Hans": "zh-Hans"};
+    for (const [old_code, language] of Object.entries(cases)) {
+        assert.deepEqual(convert_legacy_settings({appLanguage: old_code}), {language});
+    }
+    assert.deepEqual(convert_legacy_user_settings({appLanguage: "en"}), {});
+});

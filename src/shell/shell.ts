@@ -1,5 +1,5 @@
 import {type PageFailure, is_failure} from "../shared/connection.ts";
-import {$t} from "../shared/i18n.ts";
+import {$t, set_language} from "../shared/i18n.ts";
 import type {OrganizationSummary} from "../shared/shell_ipc.ts";
 
 import {make_add_organization_form} from "./add_organization_form.ts";
@@ -7,7 +7,6 @@ import {make_connection_problem} from "./connection_problem.ts";
 import {draw_unread_image} from "./unread_image.ts";
 
 const organization_list = document.querySelector("#organization-list")!;
-organization_list.ariaLabel = $t({defaultMessage: "Organizations"});
 const content = document.querySelector("#content")!;
 
 const add_button = make_add_button();
@@ -17,6 +16,19 @@ const organization_buttons = new Map<string, HTMLButtonElement>();
 let shown_problem: {description: string; element: HTMLElement} | undefined;
 let add_organization_form: HTMLFormElement | undefined;
 let state = await desktop_app.get_state();
+let shown_locale: string | undefined;
+
+async function load_translation(): Promise<void> {
+    const {locale, messages} = await desktop_app.get_translation();
+    set_language(locale, messages);
+    document.documentElement.lang = locale;
+    shown_locale = locale;
+    organization_list.ariaLabel = $t({defaultMessage: "Organizations"});
+    add_button.textContent = $t({defaultMessage: "Add organization"});
+    // Everything in these is in the previous language.
+    add_organization_form = undefined;
+    shown_problem = undefined;
+}
 
 function render(): void {
     if (state.organizations.length === 0) {
@@ -105,7 +117,6 @@ function update_organization_button(
 
 function make_add_button(): HTMLButtonElement {
     const button = document.createElement("button");
-    button.textContent = $t({defaultMessage: "Add organization"});
     button.addEventListener("click", () => {
         open_form();
     });
@@ -145,7 +156,11 @@ function send_unread_image(): void {
 
 desktop_app.on_state((new_state) => {
     state = new_state;
-    render();
+    if (state.locale === shown_locale) {
+        render();
+    } else {
+        void load_translation().then(render);
+    }
     send_unread_image();
 });
 const download_sound = new Audio(new URL("sounds/ding.ogg", import.meta.url).href);
@@ -167,5 +182,6 @@ addEventListener("online", () => {
     void desktop_app.retry_failed_connections();
 });
 new ResizeObserver(report_content_bounds).observe(content);
+await load_translation();
 render();
 send_unread_image();

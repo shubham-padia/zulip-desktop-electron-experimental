@@ -21,6 +21,7 @@ import {show_context_menus} from "./context_menu.ts";
 import {handle_downloads} from "./downloads.ts";
 import {flash_taskbar} from "./flash_taskbar.ts";
 import {JsonFile} from "./json_file.ts";
+import {AppLanguage} from "./language.ts";
 import {managed_configuration_path, read_managed_configuration} from "./managed_configuration.ts";
 import {ManagedOrganizations} from "./managed_organizations.ts";
 import {show_application_menu} from "./menu.ts";
@@ -86,6 +87,7 @@ async function run_app(): Promise<void> {
         unsaved_settings,
     );
 
+    const app_language = new AppLanguage(settings);
     const proxy_switch = new ProxySwitch(settings);
     handle_downloads(
         settings,
@@ -197,6 +199,7 @@ async function run_app(): Promise<void> {
         updater,
         changes,
         unread_total,
+        app_language,
     });
     if (!app.commandLine.hasSwitch(HIDDEN_SWITCH) && !settings.current.start_hidden) {
         window.once("ready-to-show", () => {
@@ -332,6 +335,7 @@ function connect_shell({
     icons,
     pages,
     unread_total,
+    app_language,
     updater,
 }: {
     shell: WebContents;
@@ -342,6 +346,7 @@ function connect_shell({
     icons: OrganizationIcons;
     pages: OrganizationPages;
     unread_total: UnreadTotal;
+    app_language: AppLanguage;
     updater: Updater | undefined;
 }): void {
     function get_state(): ShellState {
@@ -366,6 +371,7 @@ function connect_shell({
             }),
             active_organization_id: organizations.active_organization?.organization_id ?? null,
             wanted_unread_image: unread_total.wanted_image,
+            locale: app_language.translation.locale,
             settings: settings.current,
             locked_settings: settings.locked_names,
             save_failure: changes.failure,
@@ -381,6 +387,8 @@ function connect_shell({
 
     handle_shell_requests(shell, {
         get_state,
+        get_translation: () => app_language.translation,
+        get_languages: () => app_language.languages,
         add_organization: async (params) =>
             add_organization(organizations, fetch_from_server, params),
         retry_failed_connections() {

@@ -1,7 +1,7 @@
 import path from "node:path";
 
 import type {NativeImage} from "electron/common";
-import {type BrowserWindow, Menu, Tray, app} from "electron/main";
+import {type BrowserWindow, Menu, type MenuItemConstructorOptions, Tray, app} from "electron/main";
 
 import {$t} from "../shared/i18n.ts";
 
@@ -31,6 +31,8 @@ export function show_tray_icon(
     function update(): void {
         if (settings.current.show_tray_icon) {
             tray ??= make_tray(window);
+            // The language may have changed.
+            tray.setContextMenu(Menu.buildFromTemplate(menu_items(window)));
             show_unread_count();
         } else {
             tray?.destroy();
@@ -63,23 +65,6 @@ function icon_for({count, image}: UnreadTotal): NativeImage | string | null {
 
 function make_tray(window: BrowserWindow): Tray {
     const tray = new Tray(icon_path(process.platform));
-    tray.setContextMenu(
-        Menu.buildFromTemplate([
-            {
-                label: "Zulip",
-                click() {
-                    show_window(window);
-                },
-            },
-            {type: "separator"},
-            {
-                label: $t({defaultMessage: "Quit"}),
-                click() {
-                    app.quit();
-                },
-            },
-        ]),
-    );
     // On macOS, a click opens the menu.
     if (process.platform !== "darwin") {
         tray.on("click", () => {
@@ -91,6 +76,24 @@ function make_tray(window: BrowserWindow): Tray {
         });
     }
     return tray;
+}
+
+function menu_items(window: BrowserWindow): MenuItemConstructorOptions[] {
+    return [
+        {
+            label: "Zulip",
+            click() {
+                show_window(window);
+            },
+        },
+        {type: "separator"},
+        {
+            label: $t({defaultMessage: "Quit"}),
+            click() {
+                app.quit();
+            },
+        },
+    ];
 }
 
 function icon_path(platform: NodeJS.Platform): string {

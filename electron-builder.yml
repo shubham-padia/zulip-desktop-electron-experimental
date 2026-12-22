@@ -16,6 +16,7 @@ directories:
 files:
   - out/**/*
   - resources/**/*
+  - translations/**/*
   - LICENSE
 
 electronFuses:
