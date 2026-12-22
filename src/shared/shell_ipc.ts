@@ -1,6 +1,7 @@
 import * as z from "zod/mini";
 
 import type {Connection, ServerFailure} from "./connection.ts";
+import type {SaveFailure} from "./save_failure.ts";
 import {
     type SettingName,
     type Settings,
@@ -44,6 +45,7 @@ export type ShellState = {
     settings: Settings;
     // The settings that the user cannot change.
     locked_settings: readonly SettingName[];
+    save_failure: SaveFailure | null;
 };
 
 // What the shell can ask of the main process.
@@ -64,6 +66,9 @@ export type ShellRequests = {
     };
     remove_organization: {params: {organization_id: string}; result: undefined};
     go_back: {params: {organization_id: string}; result: undefined};
+    // Repeats the change that could not be saved.
+    retry_save: {params: undefined; result: undefined};
+    dismiss_save_failure: {params: undefined; result: undefined};
     update_settings: {params: SettingsChanges; result: undefined};
 };
 
@@ -80,6 +85,8 @@ export const shell_request_schemas: {
     set_content_bounds: z.nullable(content_bounds_schema),
     remove_organization: z.object({organization_id: z.string()}),
     go_back: z.object({organization_id: z.string()}),
+    retry_save: z.undefined(),
+    dismiss_save_failure: z.undefined(),
     update_settings: settings_changes_schema,
 };
 

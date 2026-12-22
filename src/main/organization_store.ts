@@ -4,6 +4,7 @@ import {EventEmitter} from "node:events";
 import * as z from "zod/mini";
 
 import type {JsonFile} from "./json_file.ts";
+import {report_change} from "./report_change.ts";
 import type {ServerSettings} from "./server_settings.ts";
 
 // Keeps fields that it does not know, because a newer version of the app may
@@ -175,7 +176,7 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
             // Only matters at the next start, so let the user go on.
             console.error("Could not save the active organization.", error);
             this.#active_organization_id = organization_id;
-            this.emit("change");
+            report_change(this.rawListeners("change"));
         }
     }
 
@@ -211,6 +212,6 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
         this.#organizations = organizations;
         this.#removed_organizations = removed_organizations;
         this.#active_organization_id = active_organization_id;
-        this.emit("change");
+        report_change(this.rawListeners("change"));
     }
 }

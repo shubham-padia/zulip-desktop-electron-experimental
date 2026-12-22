@@ -20,6 +20,8 @@ const desktop_app: DesktopApp = {
     set_content_bounds: async (bounds) => request("set_content_bounds", bounds),
     remove_organization: async (params) => request("remove_organization", params),
     go_back: async (params) => request("go_back", params),
+    retry_save: async () => request("retry_save", undefined),
+    dismiss_save_failure: async () => request("dismiss_save_failure", undefined),
     update_settings: async (changes) => request("update_settings", changes),
     on_state(listener) {
         ipcRenderer.on(SHELL_STATE_CHANNEL, (_event, state: ShellState) => {

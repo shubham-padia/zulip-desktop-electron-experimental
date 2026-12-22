@@ -12,6 +12,7 @@ import {
 } from "../shared/settings.ts";
 
 import type {JsonFile} from "./json_file.ts";
+import {report_change} from "./report_change.ts";
 
 // Owns the user's settings.  Emits "change" after each update, so that every
 // feature can follow the settings while the app runs.
@@ -58,7 +59,7 @@ export class SettingsStore extends EventEmitter<{change: [current: Settings, pre
         // If this fails, the app goes on with what is in the file.
         this.#file.write({...this.#unknown_settings, ...user_settings});
         this.#user_settings = user_settings;
-        this.emit("change", this.current, previous);
+        report_change(this.rawListeners("change"), this.current, previous);
     }
 }
 

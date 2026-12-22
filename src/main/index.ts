@@ -15,6 +15,7 @@ import {$t} from "../shared/i18n.ts";
 import type {ShellState} from "../shared/shell_ipc.ts";
 
 import {add_organization} from "./add_organization.ts";
+import {ChangeSaver} from "./change_saver.ts";
 import {JsonFile} from "./json_file.ts";
 import {managed_configuration_path, read_managed_configuration} from "./managed_configuration.ts";
 import {OrganizationPages} from "./organization_pages.ts";
@@ -212,6 +213,8 @@ function connect_shell({
     organizations: OrganizationStore;
     pages: OrganizationPages;
 }): void {
+    const changes = new ChangeSaver();
+
     function get_state(): ShellState {
         return {
             organizations: organizations.organizations.map(({organization_id, name, url}) => {
@@ -231,6 +234,7 @@ function connect_shell({
             active_organization_id: organizations.active_organization?.organization_id ?? null,
             settings: settings.current,
             locked_settings: settings.locked_names,
+            save_failure: changes.failure,
         };
     }
 
@@ -255,13 +259,23 @@ function connect_shell({
             pages.set_content_bounds(content_bounds);
         },
         remove_organization({organization_id}) {
-            organizations.remove(organization_id);
+            changes.save(() => {
+                organizations.remove(organization_id);
+            });
         },
         go_back({organization_id}) {
             pages.get(organization_id)?.go_back();
         },
-        update_settings(changes) {
-            settings.update(changes);
+        retry_save() {
+            changes.retry();
+        },
+        dismiss_save_failure() {
+            changes.dismiss();
+        },
+        update_settings(new_settings) {
+            changes.save(() => {
+                settings.update(new_settings);
+            });
         },
     });
     organizations.on("change", send_state);
@@ -270,6 +284,7 @@ function connect_shell({
         send_shell_command(shell, "show_organization");
     });
     settings.on("change", send_state);
+    changes.on("change", send_state);
 }
 
 async function main(): Promise<void> {
