@@ -414,7 +414,12 @@ function connect_shell({
     is_managed_configuration_damaged: boolean;
 }): void {
     const shell = window.webContents;
-    const finder = new OrganizationFinder(organizations, icons, fetch_from_server);
+    const finder = new OrganizationFinder({
+        organizations,
+        icons,
+        fetch: fetch_from_server,
+        last_used: (organization_ids) => pages.last_used(organization_ids),
+    });
     let saved_logs_path: string | null = null;
 
     function get_state(): ShellState {
@@ -528,6 +533,7 @@ function connect_shell({
         get_spelling_languages: () => list_spelling_languages(settings, shell.session),
         find_organization: async (params) => finder.find(params),
         add_organization: (params) => report_added(finder.add(params)),
+        add_account: (params) => report_added(finder.add_account(params)),
         retry_failed_connections() {
             pages.retry_failed_connections();
             updater?.retry_failed_check();

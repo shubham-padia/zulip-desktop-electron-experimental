@@ -46,6 +46,41 @@ test("gives each organization its own ID and session", (t) => {
     assert.notEqual(first.session_partition, second.session_partition);
 });
 
+test("two organizations with one ID get different ones", (t) => {
+    const file = make_file(t);
+    new OrganizationStore(file).add(make_server_settings("first"));
+    const {organizations} = file.read()!;
+    assert.ok(Array.isArray(organizations));
+    const first: unknown = organizations[0];
+    assert.ok(typeof first === "object");
+    file.write({organizations: [first, {...first, name: "copy"}]});
+
+    const store = new OrganizationStore(file);
+    assert.deepEqual(names(store), ["first", "copy"]);
+    const [kept, copy] = store.organizations;
+    assert.equal(
+        kept!.organization_id,
+        new OrganizationStore(file).organizations[0]!.organization_id,
+    );
+    assert.notEqual(copy!.organization_id, kept!.organization_id);
+    assert.equal(store.is_incomplete, false);
+});
+
+test("a second account has only the server in common with the first", (t) => {
+    const store = new OrganizationStore(make_file(t));
+    const {organization_id} = store.add(make_server_settings("Example"));
+    store.set_user(organization_id, {full_name: "Ada", email: "ada@example.com"});
+    const first = store.get(organization_id)!;
+    const second = store.add_account(first);
+    assert.deepEqual(second, {
+        ...make_server_settings("Example"),
+        organization_id: second.organization_id,
+        session_partition: second.session_partition,
+    });
+    assert.notEqual(second.organization_id, first.organization_id);
+    assert.notEqual(second.session_partition, first.session_partition);
+});
+
 test("remembers the active organization", (t) => {
     const file = make_file(t);
     const store = new OrganizationStore(file);

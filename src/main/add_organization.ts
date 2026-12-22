@@ -20,9 +20,22 @@ export class OrganizationFinder {
 
     readonly #icons: OrganizationIcons;
     readonly #fetch: Fetch;
+    readonly #last_used: (organization_ids: readonly string[]) => string | undefined;
 
-    constructor(organizations: OrganizationStore, icons: OrganizationIcons, fetch: Fetch) {
+    constructor({
+        organizations,
+        icons,
+        fetch,
+        last_used,
+    }: {
+        organizations: OrganizationStore;
+        icons: OrganizationIcons;
+        fetch: Fetch;
+        // Chooses one of several accounts on a server.
+        last_used: (organization_ids: readonly string[]) => string | undefined;
+    }) {
         this.#fetch = fetch;
+        this.#last_used = last_used;
         this.#icons = icons;
         this.#organizations = organizations;
     }
@@ -39,9 +52,8 @@ export class OrganizationFinder {
         }
 
         const {server_settings} = result;
-        const existing_organization = this.#get_existing(server_settings.url);
-        if (existing_organization !== undefined) {
-            const {organization_id} = existing_organization;
+        const organization_id = this.#last_used(this.#existing_ids(server_settings.url));
+        if (organization_id !== undefined) {
             return {status: "already_added", organization_id};
         }
         const icon_name = await this.#icons.fetch_file_name(server_settings.icon_url);
@@ -56,10 +68,19 @@ export class OrganizationFinder {
 
     add({url}: {url: string}): SaveFailure | null {
         const server_settings = this.#found.get(url);
-        if (server_settings === undefined || this.#get_existing(url) !== undefined) {
+        if (server_settings === undefined || this.#existing_ids(url).length > 0) {
             throw new Error("This organization cannot be added.");
         }
         return this.#activate(() => this.#organizations.add(server_settings));
+    }
+
+    // The new one gets a session of its own, so the user can log in again.
+    add_account({organization_id}: {organization_id: string}): SaveFailure | null {
+        const organization = this.#organizations.get(organization_id);
+        if (organization === undefined) {
+            throw new Error("There is no organization with this ID.");
+        }
+        return this.#activate(() => this.#organizations.add_account(organization));
     }
 
     #activate(add: () => Organization): SaveFailure | null {
@@ -75,7 +96,9 @@ export class OrganizationFinder {
 
     // Compares what the server calls itself, because people can type the same
     // address in several ways.
-    #get_existing(url: string): Organization | undefined {
-        return this.#organizations.organizations.find((organization) => organization.url === url);
+    #existing_ids(url: string): string[] {
+        return this.#organizations.organizations
+            .filter((organization) => organization.url === url)
+            .map(({organization_id}) => organization_id);
     }
 }

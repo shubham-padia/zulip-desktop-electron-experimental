@@ -34,6 +34,8 @@ const organization_schema = z.looseObject({
 
 export type Organization = z.infer<typeof organization_schema>;
 
+type Addresses = Pick<Organization, "administrator_address" | "earlier_urls">;
+
 const removed_organization_schema = z.object({
     url: z.url({protocol: /^https?$/}),
     session_partition: z.string(),
@@ -111,7 +113,7 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
         );
     }
 
-    add(server_settings: ServerSettings): Organization {
+    add(server_settings: ServerSettings & Addresses): Organization {
         const organization_id = randomUUID();
         const organization = {
             ...server_settings,
@@ -122,11 +124,29 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
         return organization;
     }
 
-    update(
-        organization_id: string,
-        changes: Partial<ServerSettings> &
-            Pick<Organization, "administrator_address" | "earlier_urls">,
-    ): void {
+    // Adds the server of an organization once more.  Without the addresses, the
+    // app would not know that the administrator has chosen this server too.
+    add_account({
+        url,
+        name,
+        icon_url,
+        server_version,
+        feature_level,
+        administrator_address,
+        earlier_urls,
+    }: Organization): Organization {
+        return this.add({
+            url,
+            name,
+            icon_url,
+            server_version,
+            feature_level,
+            ...(administrator_address !== undefined && {administrator_address}),
+            ...(earlier_urls !== undefined && {earlier_urls}),
+        });
+    }
+
+    update(organization_id: string, changes: Partial<ServerSettings> & Addresses): void {
         const organization = this.get(organization_id);
         if (organization !== undefined) {
             this.#save(replace(this.#organizations, {...organization, ...changes}));
@@ -259,10 +279,17 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
     #read_organizations(stored_organizations: unknown[]): Organization[] {
         const organizations = [];
         const unreadable_organizations = [];
+        const organization_ids = new Set<string>();
         for (const stored of stored_organizations) {
             const result = organization_schema.safeParse(stored);
             if (result.success) {
-                organizations.push(result.data);
+                // Somebody may have copied an entry by hand.  With the same ID,
+                // each of the two would close the page of the other.
+                const organization_id = organization_ids.has(result.data.organization_id)
+                    ? randomUUID()
+                    : result.data.organization_id;
+                organization_ids.add(organization_id);
+                organizations.push({...result.data, organization_id});
             } else {
                 console.error("Ignoring an organization that cannot be read.", result.error);
                 unreadable_organizations.push(stored);

@@ -221,6 +221,15 @@ function already_added_message(
             }}
         >
             ${$t({defaultMessage: "Open it"})}
+        </button>
+        <button
+            type="button"
+            class="link"
+            @click=${() => {
+                void add_account(organization_id);
+            }}
+        >
+            ${$t({defaultMessage: "Add another account"})}
         </button>`;
 }
 
@@ -324,6 +333,21 @@ async function connect(
     } catch (error) {
         console.error(error);
         return {status: "unknown"};
+    }
+}
+
+async function add_account(organization_id: string): Promise<void> {
+    // This also takes the button away, so that a double click adds only one.
+    set_status({type: "connecting", found: undefined});
+    redraw();
+    let problem: Problem | undefined = {status: "unknown"};
+    try {
+        problem = await finish(desktop_app.add_account({organization_id}));
+    } catch (error) {
+        console.error(error);
+    }
+    if (problem !== undefined) {
+        stop_connecting({type: "failed", problem});
     }
 }
 

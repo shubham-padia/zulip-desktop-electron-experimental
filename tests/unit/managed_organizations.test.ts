@@ -89,6 +89,24 @@ test("lets the user disconnect all but the last account on a server", (t) => {
     assert.equal(managed_organizations.can_disconnect(own), true);
 });
 
+const OTHER_ADDRESSES = {
+    "calls itself something else": {administrator_address: "https://chat.example.com"},
+    "has moved": {earlier_urls: ["https://chat.example.com"]},
+};
+for (const [name, addresses] of Object.entries(OTHER_ADDRESSES)) {
+    test(`lets the user keep only a second account if the server ${name}`, (t) => {
+        const store = make_store(t);
+        const first = store.add({...make_server_settings("https://a.example.com"), ...addresses});
+        const second = store.add_account(first);
+        const managed_organizations = new ManagedOrganizations(fetch, store, ["chat.example.com"]);
+        assert.equal(managed_organizations.can_disconnect(first), true);
+        assert.equal(managed_organizations.can_disconnect(second), true);
+
+        store.remove(first.organization_id);
+        assert.equal(managed_organizations.can_disconnect(second), false);
+    });
+}
+
 test("lets the user keep either account if the administrator chooses the server later", async (t) => {
     const store = make_store(t);
     const first = store.add(make_server_settings("https://a.example.com"));

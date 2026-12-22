@@ -130,6 +130,8 @@ export type ShellRequests = {
     // Takes the URL of an organization that find_organization has found.
     // Returns why the organization could not be saved, or null.
     add_organization: {params: {url: string}; result: SaveFailure | null};
+    // Adds the server of this organization once more, for another login.
+    add_account: {params: {organization_id: string}; result: SaveFailure | null};
     // For when the computer is online again.
     retry_failed_connections: {params: undefined; result: undefined};
     retry_connection: {params: {organization_id: string}; result: undefined};
@@ -197,6 +199,7 @@ export const shell_request_schemas: {
     get_languages: z.undefined(),
     find_organization: z.object({address: z.string()}),
     add_organization: z.object({url: z.string()}),
+    add_account: z.object({organization_id: z.string()}),
     retry_failed_connections: z.undefined(),
     retry_connection: z.object({organization_id: z.string()}),
     set_active_organization: z.object({organization_id: z.string()}),

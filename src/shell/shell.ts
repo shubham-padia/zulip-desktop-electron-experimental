@@ -92,19 +92,20 @@ function draw(): void {
     follow_web_area();
     follow_page(page);
     if (had_focus && document.activeElement === document.body) {
-        focus_page(active);
+        focus_page();
     }
 }
 
 // What had the focus is gone, such as a notice that the user has closed.
-function focus_page(active: OrganizationSummary | undefined): void {
+function focus_page(): void {
     const main = pane.querySelector("main");
-    if (main !== null) {
+    if (main === null) {
+        // The main process knows which organization is active now.  The state
+        // here can be older than that.
+        run(desktop_app.focus_page());
+    } else {
         main.tabIndex = -1;
         main.focus();
-    } else if (active !== undefined) {
-        // This gives the focus to the page of the organization.
-        run(desktop_app.set_active_organization({organization_id: active.organization_id}));
     }
 }
 
