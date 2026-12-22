@@ -23,6 +23,8 @@ const desktop_app: DesktopApp = {
     retry_save: async () => request("retry_save", undefined),
     dismiss_save_failure: async () => request("dismiss_save_failure", undefined),
     update_settings: async (changes) => request("update_settings", changes),
+    check_for_updates: async () => request("check_for_updates", undefined),
+    download_update: async () => request("download_update", undefined),
     on_state(listener) {
         ipcRenderer.on(SHELL_STATE_CHANNEL, (_event, state: ShellState) => {
             listener(state);

@@ -25,6 +25,7 @@
     "@playwright/test": "^1.66.1",
     "@types/node": "^24.19.5",
     "electron": "^45.8.2",
+    "electron-updater": "^6.8.11",
     "electron-vite": "^6.0.0",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",

@@ -36,9 +36,9 @@ test("most computers have no such file", (t) => {
     });
 });
 
-const damaged = {settings: {}, organization_addresses: [], is_damaged: true};
+const damaged = {settings: {auto_update: false}, organization_addresses: [], is_damaged: true};
 
-test("tells when it cannot read the file", (t) => {
+test("allows no updates if it cannot read the file", (t) => {
     const log_error = t.mock.method(console, "error", () => undefined);
     assert.deepEqual(read_content(t, '{"autoUpdate": true'), damaged);
     assert.deepEqual(read_content(t, "[]"), damaged);

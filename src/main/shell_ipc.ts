@@ -45,6 +45,8 @@ export function handle_shell_requests(shell: WebContents, handlers: ShellRequest
     handle("retry_save", handlers.retry_save);
     handle("dismiss_save_failure", handlers.dismiss_save_failure);
     handle("update_settings", handlers.update_settings);
+    handle("check_for_updates", handlers.check_for_updates);
+    handle("download_update", handlers.download_update);
 }
 
 export function send_shell_state(shell: WebContents, state: ShellState): void {

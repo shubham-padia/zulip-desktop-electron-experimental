@@ -6,6 +6,8 @@ export const settings_schema = z.object({
     show_notifications: z.boolean(),
     play_notification_sounds: z.boolean(),
     do_not_disturb: z.boolean(),
+    auto_update: z.boolean(),
+    beta_updates: z.boolean(),
 });
 
 export const settings_changes_schema = z.partial(settings_schema);
@@ -24,6 +26,8 @@ export const default_settings: Settings = {
     show_notifications: true,
     play_notification_sounds: true,
     do_not_disturb: false,
+    auto_update: true,
+    beta_updates: false,
 };
 
 // Do Not Disturb does not change the other settings, so there is nothing to

@@ -20,8 +20,9 @@ const EMPTY_CONFIGURATION: ManagedConfiguration = {
     is_damaged: false,
 };
 
+// The file may have turned updates off.
 const DAMAGED_CONFIGURATION: ManagedConfiguration = {
-    settings: {},
+    settings: {auto_update: false},
     organization_addresses: [],
     is_damaged: true,
 };

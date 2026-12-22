@@ -1,0 +1,163 @@
+import path from "node:path";
+
+import {find_app_image} from "./app_image.ts";
+import {first_line} from "./first_line.ts";
+import {wait_for_squirrel} from "./squirrel_download.ts";
+import type {UpdateSource} from "./updater.ts";
+import {is_app_writable} from "./writable_app.ts";
+
+// A slow download goes on as long as it makes progress.
+const SILENCE_LIMIT_MILLISECONDS = 5 * 60 * 1000;
+// On Windows, electron-updater does not report the progress of the largest file.
+const WINDOWS_DOWNLOAD_LIMIT_MILLISECONDS = 2 * 60 * 60 * 1000;
+
+type ListenerMethod = ((event: "download-progress", listener: () => void) => unknown) &
+    ((event: "error", listener: (error: Error) => void) => unknown);
+
+// The part of electron-updater that this app uses.
+type AutoUpdater = {
+    allowPrerelease: boolean;
+    autoDownload: boolean;
+    autoInstallOnAppQuit: boolean;
+    forceDevUpdateConfig: boolean;
+    logger: Record<"info" | "warn" | "error", (message: unknown) => void> | null;
+    readonly netSession: {closeAllConnections: () => Promise<void>};
+    checkForUpdates: () => Promise<{
+        isUpdateAvailable: boolean;
+        updateInfo: {version: string};
+    } | null>;
+    downloadUpdate: () => Promise<unknown>;
+    quitAndInstall: () => void;
+    on: ListenerMethod;
+    off: ListenerMethod;
+};
+
+export function make_update_source({
+    auto_updater,
+    squirrel,
+    pages,
+    platform,
+    environment,
+    executable_path,
+}: {
+    auto_updater: AutoUpdater;
+    // What installs updates on macOS.
+    squirrel: NodeJS.EventEmitter;
+    pages: {close_all: () => Promise<void>; open_all: () => void};
+    platform: NodeJS.Platform;
+    environment: NodeJS.ProcessEnv;
+    executable_path: string;
+}): UpdateSource {
+    // An update replaces this file.
+    const app_image_path = find_app_image({environment, executable_path});
+    const updated_by_package_manager = platform === "linux" && app_image_path === undefined;
+    if (updated_by_package_manager) {
+        // Otherwise, electron-updater would not even look for a new version in
+        // some kinds of packages.
+        auto_updater.forceDevUpdateConfig = true;
+    }
+    // The user may want to decide.
+    auto_updater.autoDownload = false;
+
+    // Whether the caller will get the error, and log it.
+    let is_caller_waiting = false;
+    auto_updater.logger = {
+        info(message) {
+            console.log(first_line(message));
+        },
+        warn(message) {
+            console.warn(first_line(message));
+        },
+        error(message) {
+            const line = first_line(message);
+            // This is how electron-updater logs an "error" event.
+            if (!(is_caller_waiting && line.startsWith("Error: "))) {
+                console.error(line);
+            }
+        },
+    };
+
+    function can_replace_app(): boolean {
+        return is_app_writable({platform, executable_path, app_image_path});
+    }
+
+    // electron-updater has no time limit that works in Electron.  It also
+    // returns the same promise again until a request ends, so end the request.
+    async function limit_silence<Result>(
+        limit: number,
+        action: () => Promise<Result>,
+    ): Promise<Result> {
+        let timer: NodeJS.Timeout | undefined;
+        function restart_timer(): void {
+            clearTimeout(timer);
+            timer = setTimeout(() => {
+                console.error("The server for updates does not answer.");
+                void auto_updater.netSession.closeAllConnections();
+            }, limit);
+        }
+        restart_timer();
+        is_caller_waiting = true;
+        auto_updater.on("download-progress", restart_timer);
+        try {
+            return await action();
+        } finally {
+            clearTimeout(timer);
+            is_caller_waiting = false;
+            auto_updater.off("download-progress", restart_timer);
+        }
+    }
+
+    return {
+        updated_by_package_manager,
+        can_replace_app,
+        async find_update({include_beta_versions}) {
+            auto_updater.allowPrerelease = include_beta_versions;
+            const result = await limit_silence(SILENCE_LIMIT_MILLISECONDS, async () =>
+                auto_updater.checkForUpdates(),
+            );
+            return result?.isUpdateAvailable ? {version: result.updateInfo.version} : undefined;
+        },
+        async download() {
+            if (platform === "linux" && !can_replace_app()) {
+                throw new Error(`${path.dirname(app_image_path!)} is read-only.`);
+            }
+            auto_updater.autoInstallOnAppQuit = true;
+            const limit =
+                platform === "win32"
+                    ? WINDOWS_DOWNLOAD_LIMIT_MILLISECONDS
+                    : SILENCE_LIMIT_MILLISECONDS;
+            await limit_silence(limit, async () => {
+                const download = auto_updater.downloadUpdate();
+                await (platform === "darwin" ? wait_for_squirrel(squirrel, download) : download);
+            });
+        },
+        async install() {
+            // Some installers do not wait for the app after they have started.
+            await pages.close_all();
+            let failure: Error | undefined;
+            function on_error(error: Error): void {
+                failure = error;
+            }
+            // electron-updater does not throw.
+            auto_updater.on("error", on_error);
+            is_caller_waiting = true;
+            auto_updater.quitAndInstall();
+            is_caller_waiting = false;
+            auto_updater.off("error", on_error);
+            if (failure !== undefined) {
+                // It would try again when the app quits, and fail silently.
+                auto_updater.autoInstallOnAppQuit = false;
+                pages.open_all();
+                throw failure;
+            }
+        },
+        discard() {
+            // Squirrel already has the update.
+            if (platform === "darwin") {
+                return false;
+            }
+            auto_updater.autoInstallOnAppQuit = false;
+            return true;
+        },
+    };
+}

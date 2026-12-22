@@ -8,6 +8,7 @@ import {
     type SettingsChanges,
     settings_changes_schema,
 } from "./settings.ts";
+import type {UpdateStatus} from "./update.ts";
 
 export type OrganizationSummary = {
     organization_id: string;
@@ -50,6 +51,10 @@ export type ShellState = {
     // The settings that the user cannot change.
     locked_settings: readonly SettingName[];
     save_failure: SaveFailure | null;
+    app_version: string;
+    update: UpdateStatus;
+    // The app cannot install updates itself then.
+    updated_by_package_manager: boolean;
 };
 
 // What the shell can ask of the main process.
@@ -74,6 +79,9 @@ export type ShellRequests = {
     retry_save: {params: undefined; result: undefined};
     dismiss_save_failure: {params: undefined; result: undefined};
     update_settings: {params: SettingsChanges; result: undefined};
+    check_for_updates: {params: undefined; result: undefined};
+    // For a version that is available, or whose download failed.
+    download_update: {params: undefined; result: undefined};
 };
 
 export type ShellRequestName = keyof ShellRequests;
@@ -92,6 +100,8 @@ export const shell_request_schemas: {
     retry_save: z.undefined(),
     dismiss_save_failure: z.undefined(),
     update_settings: settings_changes_schema,
+    check_for_updates: z.undefined(),
+    download_update: z.undefined(),
 };
 
 export function shell_request_channel(name: ShellRequestName): string {

@@ -30,6 +30,8 @@ import {SettingsStore} from "./settings_store.ts";
 import {handle_shell_requests, send_shell_command, send_shell_state} from "./shell_ipc.ts";
 import {icon_address, register_shell_scheme, serve_shell} from "./shell_protocol.ts";
 import {create_shell_window} from "./shell_window.ts";
+import {type Updater, make_update_request_handlers} from "./updater.ts";
+import {start_updates} from "./updates.ts";
 import {remember_window_state} from "./window_state.ts";
 import {handle_closing, show_window} from "./window_visibility.ts";
 import {
@@ -146,6 +148,7 @@ async function run_app(): Promise<void> {
         managed_configuration.organization_addresses,
     );
     void managed_organizations.add_missing();
+    const updater = start_updates({pages, settings, state_directory});
     connect_shell({
         shell: window.webContents,
         settings,
@@ -153,6 +156,7 @@ async function run_app(): Promise<void> {
         managed_organizations,
         icons,
         pages,
+        updater,
     });
     if (!app.commandLine.hasSwitch(HIDDEN_SWITCH) && !settings.current.start_hidden) {
         window.once("ready-to-show", () => {
@@ -288,6 +292,7 @@ function connect_shell({
     managed_organizations,
     icons,
     pages,
+    updater,
 }: {
     shell: WebContents;
     settings: SettingsStore;
@@ -295,6 +300,7 @@ function connect_shell({
     managed_organizations: ManagedOrganizations;
     icons: OrganizationIcons;
     pages: OrganizationPages;
+    updater: Updater | undefined;
 }): void {
     const changes = new ChangeSaver();
 
@@ -322,6 +328,9 @@ function connect_shell({
             settings: settings.current,
             locked_settings: settings.locked_names,
             save_failure: changes.failure,
+            app_version: app.getVersion(),
+            update: updater?.status ?? {status: "unavailable"},
+            updated_by_package_manager: updater?.updated_by_package_manager ?? false,
         };
     }
 
@@ -335,6 +344,7 @@ function connect_shell({
             add_organization(organizations, fetch_from_server, params),
         retry_failed_connections() {
             pages.retry_failed_connections();
+            updater?.retry_failed_check();
         },
         retry_connection({organization_id}) {
             pages.get(organization_id)?.retry_now();
@@ -368,6 +378,7 @@ function connect_shell({
                 settings.update(new_settings);
             });
         },
+        ...make_update_request_handlers(updater),
     });
     organizations.on("change", send_state);
     icons.on("change", send_state);
@@ -377,6 +388,7 @@ function connect_shell({
     });
     settings.on("change", send_state);
     changes.on("change", send_state);
+    updater?.on("change", send_state);
 }
 
 async function main(): Promise<void> {

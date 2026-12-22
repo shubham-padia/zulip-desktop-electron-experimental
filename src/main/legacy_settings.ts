@@ -41,6 +41,8 @@ const NEW_NAMES: ReadonlyMap<string, keyof Settings> = new Map([
     ["quitOnClose", "quit_on_close"],
     ["showNotification", "show_notifications"],
     ["startMinimized", "start_hidden"],
+    ["autoUpdate", "auto_update"],
+    ["betaUpdate", "beta_updates"],
 ]);
 
 export function convert_legacy_settings(
