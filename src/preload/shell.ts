@@ -31,6 +31,7 @@ const desktop_app: DesktopApp = {
     retry_save: async () => request("retry_save", undefined),
     dismiss_save_failure: async () => request("dismiss_save_failure", undefined),
     update_settings: async (changes) => request("update_settings", changes),
+    set_up_proxy: async (proxy) => request("set_up_proxy", proxy),
     choose_download_directory: async () => request("choose_download_directory", undefined),
     choose_custom_css: async () => request("choose_custom_css", undefined),
     save_logs: async () => request("save_logs", undefined),

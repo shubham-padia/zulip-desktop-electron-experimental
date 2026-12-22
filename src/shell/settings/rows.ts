@@ -25,6 +25,8 @@ export type Group = {
     // A title that only repeats another one is for screen readers.
     is_title_hidden?: boolean;
     rows: Row[];
+    // Buttons for all rows together.
+    actions?: TemplateResult | undefined;
     note?: string;
 };
 

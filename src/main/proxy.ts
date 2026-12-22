@@ -96,7 +96,7 @@ function proxy_config(settings: Settings): ProxyConfig {
 }
 
 // Finds what the user has to correct before the app can use a manual proxy.
-function find_unusable_field({
+export function find_unusable_field({
     proxy_pac_url,
     proxy_rules,
 }: Pick<Settings, "proxy_pac_url" | "proxy_rules">): UnusableProxyField | null {

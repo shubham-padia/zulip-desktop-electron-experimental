@@ -100,6 +100,58 @@ test.describe("with a manual proxy that has no address", () => {
         expect(settings.proxy_mode).toBe("direct");
         expect(locked_settings).toContain("proxy_mode");
     });
+
+    test("lets the user enter the address", async ({shell}) => {
+        await shell.getByRole("button", {name: "Settings", exact: true}).click();
+        await shell
+            .getByRole("navigation", {name: "App settings"})
+            .getByRole("button", {name: "Network"})
+            .click();
+        const mode = shell.getByRole("combobox", {name: "Proxy"});
+        const rules = shell.getByLabel("Proxy rules");
+        const warning = shell.getByText("without a proxy until you enter an address");
+        await expect(mode).toHaveValue("manual");
+        await expect(mode).toBeDisabled();
+        await expect(warning).toBeVisible();
+
+        // Nothing listens on this port.
+        await rules.fill("127.0.0.1:9");
+        await shell.getByRole("button", {name: "Discard"}).click();
+        await expect(shell.getByLabel("PAC script")).toBeFocused();
+        await rules.fill("127.0.0.1:9");
+        await shell.getByRole("button", {name: "Save changes"}).click();
+        await expect(shell.getByText("Saved.")).toBeVisible();
+        await expect(warning).toBeHidden();
+        const settings_with_proxy = await shell.evaluate(async () => desktop_app.get_state());
+        expect(settings_with_proxy.settings).toMatchObject({
+            proxy_mode: "manual",
+            proxy_rules: "127.0.0.1:9",
+        });
+
+        // The user can also go back to having none.
+        await rules.fill("");
+        await shell.getByRole("button", {name: "Save changes"}).click();
+        await expect(warning).toBeVisible();
+        const settings_without_proxy = await shell.evaluate(async () => desktop_app.get_state());
+        expect(settings_without_proxy.settings.proxy_mode).toBe("direct");
+    });
+});
+
+test.describe("with a manual proxy that has an address", () => {
+    test.use({managed_proxy: {useManualProxy: true, proxyRules: "127.0.0.1:9"}});
+
+    test("lets the user change nothing", async ({shell}) => {
+        await shell.getByRole("button", {name: "Settings", exact: true}).click();
+        await shell
+            .getByRole("navigation", {name: "App settings"})
+            .getByRole("button", {name: "Network"})
+            .click();
+        await expect(shell.getByRole("combobox", {name: "Proxy"})).toBeDisabled();
+        for (const label of ["PAC script", "Proxy rules"]) {
+            await expect(shell.getByLabel(label, {exact: true})).toBeDisabled();
+        }
+        await expect(shell.getByRole("button", {name: "Save changes"})).toBeHidden();
+    });
 });
 
 test.describe("with a file that cannot be read", () => {

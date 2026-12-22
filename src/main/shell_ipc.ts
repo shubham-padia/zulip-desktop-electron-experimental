@@ -53,6 +53,7 @@ export function handle_shell_requests(shell: WebContents, handlers: ShellRequest
     handle("retry_save", handlers.retry_save);
     handle("dismiss_save_failure", handlers.dismiss_save_failure);
     handle("update_settings", handlers.update_settings);
+    handle("set_up_proxy", handlers.set_up_proxy);
     handle("choose_download_directory", handlers.choose_download_directory);
     handle("choose_custom_css", handlers.choose_custom_css);
     handle("save_logs", handlers.save_logs);

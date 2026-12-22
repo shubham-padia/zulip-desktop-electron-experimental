@@ -29,7 +29,7 @@ import {
 } from "./organization_menu.ts";
 import {OrganizationPages} from "./organization_pages.ts";
 import {OrganizationStore} from "./organization_store.ts";
-import {ProxySwitch} from "./proxy.ts";
+import {ProxySwitch, find_unusable_field} from "./proxy.ts";
 import {delete_removed_data} from "./removed_data.ts";
 import {reset_app} from "./reset_app.ts";
 import {save_logs} from "./save_logs.ts";
@@ -435,6 +435,11 @@ function connect_shell({
             locale: app_language.translation.locale,
             settings: settings.current,
             locked_settings: settings.locked_names,
+            is_proxy_left_to_user: settings.is_proxy_left_to_user,
+            unusable_proxy_field:
+                settings.current.proxy_mode === "manual"
+                    ? find_unusable_field(settings.current)
+                    : null,
             is_full_screen: window.isFullScreen(),
             save_failure: changes.failure,
             app_version: app.getVersion(),
@@ -541,6 +546,17 @@ function connect_shell({
             changes.save(() => {
                 settings.update(new_settings);
             });
+        },
+        set_up_proxy(proxy) {
+            const is_optional = settings.is_proxy_left_to_user;
+            const is_empty = proxy.proxy_pac_url === "" && proxy.proxy_rules === "";
+            const unusable_field = is_optional && is_empty ? null : find_unusable_field(proxy);
+            if (unusable_field === null) {
+                changes.save(() => {
+                    settings.update({proxy_mode: "manual", ...proxy});
+                });
+            }
+            return unusable_field;
         },
         check_chosen_files: async () => check_chosen_files(settings),
         async choose_download_directory() {

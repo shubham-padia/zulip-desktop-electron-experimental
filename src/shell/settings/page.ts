@@ -11,6 +11,7 @@ import {show_view} from "../view.ts";
 import {files_section} from "./files.ts";
 import {general_section} from "./general.ts";
 import {settings_icon} from "./icons.ts";
+import {network_section} from "./network.ts";
 import {notifications_section} from "./notifications.ts";
 import {organizations_section} from "./organizations.ts";
 import type {Group, Section} from "./rows.ts";
@@ -22,6 +23,7 @@ export function settings_page(state: ShellState): TemplateResult {
         notifications_section(state),
         organizations_section(state),
         files_section(state),
+        network_section(state),
     ];
     const query = current_query().trim();
     const is_searching = query !== "";
@@ -165,9 +167,10 @@ function matching_sections(sections: Section[], query: string): Section[] {
     const results = [];
     for (const section of sections) {
         const groups = section.groups
-            .map(({title, is_title_hidden = false, rows}) => ({
+            .map(({title, is_title_hidden = false, rows, actions}) => ({
                 title,
                 is_title_hidden,
+                actions,
                 rows: rows.filter(({label, search_text = ""}) =>
                     [label, search_text, title, section.name]
                         .join(" ")
@@ -187,9 +190,15 @@ function section_content({groups}: Section): TemplateResult {
     return html`<section>${groups.map((group) => group_content(group))}</section>`;
 }
 
-function group_content({title, is_title_hidden = false, rows, note}: Group): TemplateResult {
+function group_content({
+    title,
+    is_title_hidden = false,
+    rows,
+    actions,
+    note,
+}: Group): TemplateResult {
     return html`<div class="settings-group" role="group" aria-label=${title}>
         ${is_title_hidden ? nothing : html`<h3>${title}</h3>`}${rows.map(({content}) => content)}
-        ${note === undefined ? nothing : html`<p class="note">${note}</p>`}
+        ${actions ?? nothing}${note === undefined ? nothing : html`<p class="note">${note}</p>`}
     </div>`;
 }

@@ -68,9 +68,9 @@ these settings:
 | `proxyRules`  | The proxy servers, if there is no PAC script       | `"http://example.com:3128"`  |
 | `proxyBypass` | The addresses that the app reaches without a proxy | `"*.example.com"`            |
 
-With both set to `false`, the app uses no proxy. The same happens with
-`useManualProxy` if there is no address. If the app cannot use the address, it
-connects to nothing.
+With both set to `false`, the app uses no proxy. With `useManualProxy` and no
+address, users can enter one, and the app uses no proxy until then. If the app
+cannot use the address, it connects to nothing.
 
 The names are those of zulip-desktop, so the same file works for both apps. The
 app ignores a name that it does not know, and a language that it does not have.

@@ -1,6 +1,7 @@
 import * as z from "zod/mini";
 
 import type {Connection, ServerFailure} from "./connection.ts";
+import type {UnusableProxyField} from "./proxy_rules.ts";
 import type {SaveFailure} from "./save_failure.ts";
 import {
     type SettingName,
@@ -40,6 +41,14 @@ export type SpellingLanguages = {
     // The locales that the app uses, also when the user did not choose any.
     chosen: readonly string[];
 };
+
+const manual_proxy_schema = z.object({
+    proxy_pac_url: z.string(),
+    proxy_rules: z.string(),
+    proxy_bypass_rules: z.string(),
+});
+
+type ManualProxy = z.infer<typeof manual_proxy_schema>;
 
 export type ChosenFiles = {
     system_download_directory: string;
@@ -90,6 +99,11 @@ export type ShellState = {
     settings: Settings;
     // The settings that the user cannot change.
     locked_settings: readonly SettingName[];
+    // The administrator wants a manual proxy, but does not say which.  The app
+    // connects directly until the user enters an address.
+    is_proxy_left_to_user: boolean;
+    // Why the app blocks all traffic, if the reason is in the saved settings.
+    unusable_proxy_field: UnusableProxyField | null;
     is_full_screen: boolean;
     save_failure: SaveFailure | null;
     app_version: string;
@@ -134,6 +148,8 @@ export type ShellRequests = {
     retry_save: {params: undefined; result: undefined};
     dismiss_save_failure: {params: undefined; result: undefined};
     update_settings: {params: SettingsChanges; result: undefined};
+    // Uses this proxy from now on, unless a field has to change first.
+    set_up_proxy: {params: ManualProxy; result: UnusableProxyField | null};
     // These open a dialog, and change the setting if the user chooses something.
     choose_download_directory: {params: undefined; result: undefined};
     choose_custom_css: {params: undefined; result: undefined};
@@ -180,6 +196,7 @@ export const shell_request_schemas: {
     retry_save: z.undefined(),
     dismiss_save_failure: z.undefined(),
     update_settings: settings_changes_schema,
+    set_up_proxy: manual_proxy_schema,
     choose_download_directory: z.undefined(),
     choose_custom_css: z.undefined(),
     save_logs: z.undefined(),
