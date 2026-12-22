@@ -126,6 +126,22 @@ test("stops connecting when the user opens another organization", async ({shell}
     await server.stop();
 });
 
+test("keeps the address during a look at the settings", async ({shell}) => {
+    const add_button = shell
+        .getByRole("navigation", {name: "Organizations"})
+        .getByRole("button", {name: "Add organization"});
+    const address_input = shell.getByLabel("Organization URL");
+    await add_button.click();
+    await address_input.fill("half an addr");
+    await shell.getByRole("button", {name: "Settings", exact: true}).click();
+    await add_button.click();
+    await expect(address_input).toHaveValue("half an addr");
+
+    await address_input.press("Escape");
+    await add_button.click();
+    await expect(address_input).toHaveValue("");
+});
+
 test("leaves with the Escape key", async ({shell}) => {
     await shell.getByRole("button", {name: "Add organization"}).click();
     // This Escape only ends the composition of an input method.

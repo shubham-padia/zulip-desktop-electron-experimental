@@ -1,0 +1,84 @@
+import {type TemplateResult, html, nothing} from "lit-html";
+import {live} from "lit-html/directives/live.js";
+
+import {$t} from "../../shared/i18n.ts";
+import type {Theme} from "../../shared/settings.ts";
+import type {ShellState} from "../../shared/shell_ipc.ts";
+import {change_settings} from "../requests.ts";
+
+import {type SettingsIconName, settings_icon} from "./icons.ts";
+import {type Section, checkbox_row, locked_line} from "./rows.ts";
+
+export function general_section(state: ShellState): Section {
+    return {
+        section_id: "general",
+        name: $t({defaultMessage: "General"}),
+        icon_name: "settings",
+        groups: [
+            {title: $t({defaultMessage: "Appearance"}), rows: [theme_row(state)]},
+            {
+                title: $t({defaultMessage: "Startup"}),
+                rows: [
+                    checkbox_row(state, "start_hidden", {
+                        label: $t({defaultMessage: "Start with the window hidden"}),
+                    }),
+                ],
+            },
+            {
+                title: $t({defaultMessage: "Window"}),
+                rows: [
+                    checkbox_row(state, "quit_on_close", {
+                        label: $t({defaultMessage: "Quit when you close the window"}),
+                        hint: state.settings.quit_on_close
+                            ? $t({
+                                  defaultMessage:
+                                      "You won't get notifications while Zulip is closed.",
+                              })
+                            : undefined,
+                    }),
+                ],
+            },
+        ],
+    };
+}
+
+function theme_row({settings, locked_settings}: ShellState): TemplateResult {
+    const label = $t({defaultMessage: "Theme"});
+    const hint = $t({
+        defaultMessage: "For the app's own screens. Each organization has its own theme setting.",
+    });
+    const is_locked = locked_settings.includes("theme");
+    const theme_option = (
+        theme: Theme,
+        name: string,
+        icon_name: SettingsIconName,
+    ): TemplateResult =>
+        html`<label
+            ><input
+                type="radio"
+                name="theme"
+                .checked=${live(settings.theme === theme)}
+                ?disabled=${is_locked}
+                @change=${() => {
+                    change_settings({theme});
+                }}
+            /><span>${settings_icon(icon_name)}${name}</span></label
+        >`;
+    return html`<div class="setting ${is_locked ? "is-off" : ""}">
+        <div class="label" id="setting-theme">${label}</div>
+        <small id="setting-theme-hint">${hint}</small>
+        <div class="control">
+            <div
+                class="segments"
+                role="radiogroup"
+                aria-labelledby="setting-theme"
+                aria-describedby="setting-theme-hint${is_locked ? " setting-theme-lock" : ""}"
+            >
+                ${theme_option("automatic", $t({defaultMessage: "Automatic"}), "monitor")}
+                ${theme_option("light", $t({defaultMessage: "Light"}), "sun")}
+                ${theme_option("dark", $t({defaultMessage: "Dark"}), "moon")}
+            </div>
+        </div>
+        ${is_locked ? locked_line("setting-theme-lock") : nothing}
+    </div>`;
+}

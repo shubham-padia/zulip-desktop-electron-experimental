@@ -17,10 +17,11 @@ import {retry_failed_icons} from "./organization.ts";
 import {initialize_rail, render_rail} from "./rail.ts";
 import {set_draw} from "./redraw.ts";
 import {run, with_pending_settings} from "./requests.ts";
+import {close_settings, settings_page} from "./settings/page.ts";
 import {draw_unread_image} from "./unread_image.ts";
 import {current_view, show_view} from "./view.ts";
 
-type Page = "add_organization" | "organization" | "welcome";
+type Page = "add_organization" | "organization" | "settings" | "welcome";
 
 const pane = document.createElement("div");
 pane.className = "pane";
@@ -89,13 +90,15 @@ function show_theme({settings: {theme}}: ShellState): void {
 }
 
 function current_page(active: OrganizationSummary | undefined): Page {
-    return active === undefined ? "welcome" : current_view();
+    const view = current_view();
+    return view !== "settings" && active === undefined ? "welcome" : view;
 }
 
 function window_title(page: Page, active: OrganizationSummary | undefined): string {
     const titles = {
         add_organization: $t({defaultMessage: "Add organization"}),
         organization: active?.name ?? "",
+        settings: $t({defaultMessage: "Settings"}),
         welcome: $t({defaultMessage: "Add organization"}),
     };
     return `Zulip - ${titles[page]}`;
@@ -107,6 +110,8 @@ function page_template(
     active: OrganizationSummary | undefined,
 ): unknown {
     switch (page) {
+        case "settings":
+            return settings_page(state);
         case "add_organization":
         case "welcome":
             return add_organization_page(state.organizations);
@@ -163,6 +168,7 @@ function follow_page(page: Page): void {
     if (page === "add_organization" || page === "welcome") {
         focus_address();
     } else if (page === "organization") {
+        // A look at the settings keeps what the user typed.
         reset_add_organization_page();
     }
 }
@@ -172,7 +178,9 @@ document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || event.isComposing) {
         return;
     }
-    if (shown_page === "add_organization") {
+    if (shown_page === "settings") {
+        close_settings();
+    } else if (shown_page === "add_organization") {
         close_add_organization_page();
     }
 });

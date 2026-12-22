@@ -106,3 +106,20 @@ a.link:hover {
 .page.is-loading p {
     overflow-wrap: anywhere;
 }
+
+/* With a notice above it, this gets less than the whole height. */
+.pane > .settings {
+    min-height: 0;
+}
+
+/* The sidebar is dark in both themes. */
+.settings > nav ul {
+    color-scheme: dark;
+}
+
+/* Beside the icons, there is no space for a scroll bar. */
+@container settings (width < 640px) {
+    .settings > nav ul {
+        scrollbar-width: none;
+    }
+}

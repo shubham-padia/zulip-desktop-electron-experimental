@@ -41,6 +41,15 @@ the shell, which draws it. The shell never changes its copy. It asks the main
 process instead, and gets the new state back. So the shell can load again at any
 time, and cannot disagree with the menu or the tray icon.
 
+## Shell
+
+`src/shell/shell.ts` draws everything from the `ShellState` with lit-html, which
+only changes the parts that are different. What only matters while the window is
+open, such as which page of the settings the user reads, stays in the shell.
+`PendingSettings` shows a new choice until the main process has answered.
+
+The styles in `src/shell/design/` are the same as in the Tauri app.
+
 ## Messages
 
 Only `src/shared/shell_ipc.ts` and `src/shared/organization_ipc.ts` define

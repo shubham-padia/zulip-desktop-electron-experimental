@@ -90,6 +90,63 @@ test("opens the form to add an organization, and leaves it", async ({app, shell}
     await expect.poll(async () => get_menu_item(app, "First")).toMatchObject({checked: true});
 });
 
+test("marks an organization with a problem while the window shows it", async ({
+    app,
+    servers,
+    shell,
+}) => {
+    const [server] = servers;
+    const page = await wait_for_page(app, server!.url);
+    server!.status = 503;
+    await page.reload();
+    const problem = shell.getByRole("heading", {name: "Server error"});
+    await expect(problem).toBeVisible();
+    await expect.poll(async () => get_menu_item(app, "First")).toMatchObject({checked: true});
+    await shell.getByRole("button", {name: "Settings", exact: true}).click();
+    await expect.poll(async () => get_menu_item(app, "First")).toMatchObject({checked: false});
+});
+
+test("helps to find out why a page cannot load", async ({app, servers, shell}) => {
+    const {url} = servers[0]!;
+    const page = await wait_for_page(app, url);
+    servers[0]!.status = 503;
+    await page.reload();
+    await expect(shell.getByRole("heading", {name: "Server error"})).toBeVisible();
+    const items = ["Copy Zulip URL", "Toggle DevTools for active tab"];
+    await expect
+        .poll(async () => get_menu_item(app, "Log out of organization"))
+        .toMatchObject({enabled: false});
+    for (const label of items) {
+        expect(await get_menu_item(app, label)).toMatchObject({enabled: true});
+    }
+
+    // The clipboard belongs to the person who runs the tests, and the tools
+    // would appear on their screen.
+    const record = await app.evaluateHandle(({clipboard, webContents}, page_url) => {
+        const calls: string[] = [];
+        clipboard.writeText = async (text) => {
+            calls.push(text);
+        };
+        for (const contents of webContents.getAllWebContents()) {
+            const name = contents.getURL().startsWith(page_url) ? "page" : "other";
+            contents.openDevTools = () => {
+                calls.push(`tools of ${name}`);
+            };
+        }
+        return calls;
+    }, url);
+    for (const label of items) {
+        await click_menu_item(app, label);
+    }
+    expect(await record.jsonValue()).toEqual([url, "tools of page"]);
+
+    // They would belong to an organization that the user cannot see.
+    await shell.getByRole("button", {name: "Settings", exact: true}).click();
+    for (const label of items) {
+        await expect.poll(async () => get_menu_item(app, label)).toMatchObject({enabled: false});
+    }
+});
+
 test("shows the version in the help menu", async ({app}) => {
     await wait_for_open_page(app);
     const items = await app.evaluate(({Menu, app}) => {

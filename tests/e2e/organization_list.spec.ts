@@ -243,11 +243,19 @@ test.describe("with more organizations than fit", () => {
     });
 
     test("scrolls to the organization that opens", async ({shell}) => {
-        const last_button = shell.getByRole("button", {name: "Organization 14"});
+        const last_button = shell.getByRole("button", {name: "Organization 14", exact: true});
         await shell.evaluate(async () =>
             desktop_app.set_active_organization({organization_id: "id-of-Organization 14"}),
         );
         await expect(last_button).toHaveAttribute("aria-current", "page");
+        await expect(last_button).toBeInViewport({ratio: 1});
+
+        await shell.getByRole("button", {name: "Settings", exact: true}).click();
+        await shell.locator(".org-list").evaluate((list) => {
+            list.scrollTop = 0;
+        });
+        await expect(last_button).not.toBeInViewport();
+        await shell.keyboard.press("Escape");
         await expect(last_button).toBeInViewport({ratio: 1});
     });
 });

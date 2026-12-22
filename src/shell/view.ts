@@ -2,7 +2,7 @@ import {redraw} from "./redraw.ts";
 
 // What the window shows beside the rail.  Without an organization, the page to
 // add one takes the place of "organization".
-export type View = "organization" | "add_organization";
+export type View = "organization" | "add_organization" | "settings";
 
 let view: View = "organization";
 

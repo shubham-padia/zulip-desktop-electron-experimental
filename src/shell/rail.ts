@@ -12,6 +12,7 @@ import {type ConnectionMark, connection_mark} from "./connection_mark.ts";
 import {type IconName, icon} from "./icons.ts";
 import {organization_icon} from "./organization.ts";
 import {change_settings, run} from "./requests.ts";
+import {open_settings} from "./settings/state.ts";
 import {current_view, show_view} from "./view.ts";
 
 const SCROLL_STEP = 3;
@@ -88,7 +89,8 @@ function rail_template(state: ShellState): TemplateResult {
         ${tool_button({
             icon_name: "plus",
             label: $t({defaultMessage: "Add organization"}),
-            is_current: active === undefined,
+            is_current:
+                view === "add_organization" || (view === "organization" && active === undefined),
             on_click() {
                 show_view("add_organization");
             },
@@ -133,6 +135,14 @@ function tools(
                 run(desktop_app.go_back({organization_id: active!.organization_id}));
             },
             is_page_next: true,
+        })}
+        ${tool_button({
+            icon_name: "gear",
+            label: $t({defaultMessage: "Settings"}),
+            is_current: current_view() === "settings",
+            on_click() {
+                open_settings();
+            },
         })}
     </div>`;
 }
