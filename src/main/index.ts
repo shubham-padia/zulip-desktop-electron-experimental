@@ -464,6 +464,9 @@ function connect_shell({
                 organizations.remove(organization_id);
             });
         },
+        reload({organization_id}) {
+            pages.get(organization_id)?.reload();
+        },
         go_back({organization_id}) {
             pages.get(organization_id)?.go_back();
         },

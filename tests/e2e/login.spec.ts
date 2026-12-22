@@ -105,7 +105,7 @@ test("opens the browser when the user comes back to a slow login page", async ({
     expect(await opened_links()).toEqual([login_link]);
 });
 
-test("opens the browser for a login page that is still loading", async ({app, servers}) => {
+test("opens the browser for a login page that is still loading", async ({app, shell, servers}) => {
     const {url} = servers[0]!;
     const opened_links = await record_opened_links(app);
     await wait_for_shown_page(app, url);
@@ -129,6 +129,13 @@ test("opens the browser for a login page that is still loading", async ({app, se
     // A page may only do this again after the user has done something.
     await page.getByRole("button").click();
     await expect.poll(opened_links).toEqual([login_link, login_link]);
+
+    // This is a click in the shell.
+    await shell.evaluate(async () => {
+        const {active_organization_id} = await desktop_app.get_state();
+        await desktop_app.reload({organization_id: active_organization_id!});
+    });
+    await expect.poll(opened_links).toEqual([login_link, login_link, login_link]);
 });
 
 test("stops reading the clipboard when the page is gone", async ({app, servers}) => {

@@ -74,6 +74,28 @@ test("marks an organization where the user is logged out", async ({app, shell, s
     await expect(shell.getByRole("button", {name: /^.First., logged out$/})).toBeVisible();
 });
 
+test("the buttons below the list act on the open organization", async ({app, shell, servers}) => {
+    const [server] = servers;
+    const page = await wait_for_page(app, server!.url);
+    const back_button = shell.getByRole("button", {name: "Go back"});
+    await expect(back_button).toBeDisabled();
+    await page.goto(`${server!.url}/#inbox`);
+    await back_button.click();
+    await expect(page).toHaveURL(`${server!.url}/`);
+
+    await page.evaluate(() => {
+        document.title = "Not loaded again";
+    });
+    await shell.getByRole("button", {name: "Reload"}).click();
+    await expect(page).toHaveTitle("First");
+
+    const quiet_button = shell.getByRole("button", {name: "Do not disturb"});
+    await quiet_button.click();
+    await expect(quiet_button).toHaveAttribute("aria-pressed", "true");
+    const {settings} = await shell.evaluate(async () => desktop_app.get_state());
+    expect(settings.do_not_disturb).toBe(true);
+});
+
 test.describe("with more organizations than fit", () => {
     const names = Array.from({length: 14}, (_, index) => `Organization ${index + 1}`);
     test.use({organization_names: names});

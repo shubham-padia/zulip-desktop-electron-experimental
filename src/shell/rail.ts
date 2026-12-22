@@ -92,7 +92,46 @@ function rail_template(state: ShellState): TemplateResult {
             on_click() {
                 show_view("add_organization");
             },
-        })}`;
+        })}
+        ${tools(state, active)}`;
+}
+
+function tools(
+    {settings, locked_settings}: ShellState,
+    active: OrganizationSummary | undefined,
+): TemplateResult {
+    const {do_not_disturb} = settings;
+    const is_loading =
+        active !== undefined && (active.is_loading || active.connection.status === "loading");
+    return html`<div class="rail-tools">
+        ${tool_button({
+            icon_name: do_not_disturb ? "mute" : "inherit",
+            label: $t({defaultMessage: "Do not disturb"}),
+            is_pressed: do_not_disturb,
+            is_disabled: locked_settings.includes("do_not_disturb"),
+            on_click() {
+                run(desktop_app.update_settings({do_not_disturb: !do_not_disturb}));
+            },
+        })}
+        ${tool_button({
+            icon_name: "rotate-cw",
+            label: is_loading ? $t({defaultMessage: "Loading"}) : $t({defaultMessage: "Reload"}),
+            is_spinning: is_loading,
+            is_disabled: active === undefined,
+            on_click() {
+                run(desktop_app.reload({organization_id: active!.organization_id}));
+            },
+        })}
+        ${tool_button({
+            icon_name: "arrow-left",
+            label: $t({defaultMessage: "Go back"}),
+            // While the shell draws the page, there is nothing to go back in.
+            is_disabled: !(active?.can_go_back === true && active.connection.status === "ready"),
+            on_click() {
+                run(desktop_app.go_back({organization_id: active!.organization_id}));
+            },
+        })}
+    </div>`;
 }
 
 function organization_button(
@@ -196,12 +235,18 @@ function tool_button({
     icon_name,
     label,
     on_click,
+    is_spinning = false,
+    is_disabled = false,
     is_current = false,
+    is_pressed,
 }: {
     icon_name: IconName;
     label: string;
     on_click: () => void;
+    is_spinning?: boolean;
+    is_disabled?: boolean;
     is_current?: boolean;
+    is_pressed?: boolean;
 }): TemplateResult {
     return html`<button
         type="button"
@@ -209,8 +254,14 @@ function tool_button({
         title=${label}
         aria-label=${label}
         aria-current=${ifDefined(is_current ? "page" : undefined)}
-        @click=${on_click}
+        aria-pressed=${ifDefined(is_pressed)}
+        aria-disabled=${ifDefined(is_disabled ? "true" : undefined)}
+        @click=${() => {
+            if (!is_disabled) {
+                on_click();
+            }
+        }}
     >
-        ${icon(icon_name)}
+        ${icon(icon_name, {is_spinning})}
     </button>`;
 }

@@ -22,6 +22,7 @@ const desktop_app: DesktopApp = {
     set_content_bounds: async (bounds) => request("set_content_bounds", bounds),
     set_organization_shown: async (is_shown) => request("set_organization_shown", is_shown),
     remove_organization: async (params) => request("remove_organization", params),
+    reload: async (params) => request("reload", params),
     go_back: async (params) => request("go_back", params),
     retry_save: async () => request("retry_save", undefined),
     dismiss_save_failure: async () => request("dismiss_save_failure", undefined),
