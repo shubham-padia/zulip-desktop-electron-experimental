@@ -53,8 +53,11 @@ export function convert_legacy_settings(
         typeof legacy_settings["dndPreviousSettings"] === "object"
             ? legacy_settings["dndPreviousSettings"]
             : {};
-    const user_settings = {...legacy_settings, ...settings_before_dnd};
+    const user_settings: Record<string, unknown> = {...legacy_settings, ...settings_before_dnd};
     const settings: Record<string, unknown> = {};
+    if (typeof user_settings["silent"] === "boolean") {
+        settings["play_notification_sounds"] = !user_settings["silent"];
+    }
     for (const [name, value] of Object.entries(user_settings)) {
         const new_name = NEW_NAMES.get(name);
         if (new_name !== undefined) {

@@ -94,3 +94,49 @@ test("clicking a silent notification shows its organization", async ({app, shell
     expect(await is_window_shown()).toBe(true);
     expect(await events.jsonValue()).toEqual(["click"]);
 });
+
+test("muting affects notification sounds and not videos", async ({app, shell, servers}) => {
+    const page = await wait_for_page(app, servers[0]!.url);
+    // The fake server has no sounds, so a play() that is not skipped fails.
+    async function try_to_play(path: string): Promise<string> {
+        return page.evaluate(async (src) => {
+            try {
+                await new Audio(src).play();
+                return "skipped";
+            } catch {
+                return "played";
+            }
+        }, path);
+    }
+    const sound = "/static/audio/notification_sounds/ding.ogg";
+    await expect.poll(async () => try_to_play(sound)).toBe("played");
+
+    await shell.evaluate(async () =>
+        desktop_app.update_settings({play_notification_sounds: false}),
+    );
+    await expect.poll(async () => try_to_play(sound)).toBe("skipped");
+    // The browser has not chosen the source of this element yet.
+    expect(
+        await page.evaluate(async (src) => {
+            const audio = document.createElement("audio");
+            const source = document.createElement("source");
+            source.src = src;
+            audio.append(source);
+            try {
+                await audio.play();
+                return "skipped";
+            } catch {
+                return "played";
+            }
+        }, sound),
+    ).toBe("skipped");
+    expect(await try_to_play("/user_uploads/video.mp4")).toBe("played");
+    expect(await try_to_play(`${servers[1]!.url}/static/audio/notification_sounds/a.ogg`)).toBe(
+        "played",
+    );
+
+    await shell.evaluate(async () => desktop_app.update_settings({play_notification_sounds: true}));
+    await expect.poll(async () => try_to_play(sound)).toBe("played");
+    await shell.evaluate(async () => desktop_app.update_settings({do_not_disturb: true}));
+    await expect.poll(async () => try_to_play(sound)).toBe("skipped");
+});

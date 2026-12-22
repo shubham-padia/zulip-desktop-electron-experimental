@@ -4,6 +4,7 @@ export const settings_schema = z.object({
     start_hidden: z.boolean(),
     quit_on_close: z.boolean(),
     show_notifications: z.boolean(),
+    play_notification_sounds: z.boolean(),
     do_not_disturb: z.boolean(),
 });
 
@@ -21,6 +22,7 @@ export const default_settings: Settings = {
     start_hidden: false,
     quit_on_close: false,
     show_notifications: true,
+    play_notification_sounds: true,
     do_not_disturb: false,
 };
 
@@ -28,4 +30,8 @@ export const default_settings: Settings = {
 // restore when it ends.
 export function may_notify(settings: Settings): boolean {
     return settings.show_notifications && !settings.do_not_disturb;
+}
+
+export function may_play_notification_sounds(settings: Settings): boolean {
+    return settings.play_notification_sounds && !settings.do_not_disturb;
 }

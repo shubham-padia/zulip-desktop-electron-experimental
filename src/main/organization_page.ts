@@ -6,11 +6,12 @@ import {WebContentsView, session} from "electron/main";
 import type {Connection, PageFailure} from "../shared/connection.ts";
 import {is_failure} from "../shared/connection.ts";
 import {ORGANIZATION_ORIGIN_SWITCH} from "../shared/organization_ipc.ts";
+import {may_play_notification_sounds} from "../shared/settings.ts";
 
 import {open_in_browser} from "./external_browser.ts";
 import {LinkLimiter} from "./link_limiter.ts";
 import {action_for_navigation} from "./links.ts";
-import {handle_page_messages} from "./organization_ipc.ts";
+import {handle_page_messages, send_page_state} from "./organization_ipc.ts";
 import type {Organization} from "./organization_store.ts";
 import {organization_page_may_use, set_permission_policy} from "./permissions.ts";
 import {PRESS_EVENT_TYPES} from "./press_events.ts";
@@ -42,6 +43,7 @@ export class OrganizationPage extends EventEmitter<{
     was_used = false;
     connection: Connection = {status: "loading"};
     unread_count = 0;
+    readonly #settings: SettingsStore;
     readonly #is_in_use: () => boolean;
     readonly #link_limiter = new LinkLimiter();
     #failed_attempts = 0;
@@ -70,6 +72,7 @@ export class OrganizationPage extends EventEmitter<{
     }) {
         super();
         this.url = organization.url;
+        this.#settings = settings;
         this.#is_in_use = is_in_use;
         const {origin} = new URL(organization.url);
         const organization_session = session.fromPartition(organization.session_partition);
@@ -97,9 +100,18 @@ export class OrganizationPage extends EventEmitter<{
             notification_clicked: () => {
                 this.emit("notification_clicked");
             },
+            preload_started: () => {
+                this.send_state();
+            },
         });
         this.#watch_connection();
         void this.#load(this.url);
+    }
+
+    send_state(): void {
+        send_page_state(this.view.webContents, {
+            may_play_notification_sounds: may_play_notification_sounds(this.#settings.current),
+        });
     }
 
     // For a user who does not want to wait any longer.

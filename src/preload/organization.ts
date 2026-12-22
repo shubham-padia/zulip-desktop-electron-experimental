@@ -3,8 +3,10 @@ import {contextBridge} from "electron/renderer";
 import {ORGANIZATION_ORIGIN_SWITCH} from "../shared/organization_ipc.ts";
 
 import type {ElectronBridge} from "./electron_bridge.ts";
+import {silence_notification_sounds} from "./notification_sounds.ts";
 import {new_notification} from "./notifications.ts";
 import {send} from "./page_messages.ts";
+import {page_state} from "./page_state.ts";
 
 // Unlike the main process, this file runs next to the web app, so it only
 // translates between electron_bridge and messages.  The main process checks
@@ -37,4 +39,8 @@ const organization_origin = process.argv
     ?.slice(ORGANIZATION_ORIGIN_SWITCH.length);
 if (location.origin === organization_origin) {
     contextBridge.exposeInMainWorld("electron_bridge", electron_bridge);
+    contextBridge.executeInMainWorld({
+        func: silence_notification_sounds,
+        args: [() => page_state.may_play_notification_sounds],
+    });
 }

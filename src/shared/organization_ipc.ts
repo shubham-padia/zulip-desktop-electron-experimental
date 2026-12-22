@@ -9,6 +9,8 @@ export type PageMessages = {
     // server, as it does when a page loads.
     organization_changed: undefined;
     notification_clicked: undefined;
+    // Asks for the page state, now that the preload script can receive it.
+    preload_started: undefined;
 };
 
 export type PageMessageName = keyof PageMessages;
@@ -19,11 +21,20 @@ export const page_message_schemas: {
     unread_count: z.int().check(z.minimum(0)),
     organization_changed: z.undefined(),
     notification_clicked: z.undefined(),
+    preload_started: z.undefined(),
 };
 
 export function page_message_channel(name: PageMessageName): string {
     return `page-message:${name}`;
 }
+
+// What the web app can ask about without waiting for an answer.  The main
+// process sends it again whenever it changes.
+export type PageState = {
+    may_play_notification_sounds: boolean;
+};
+
+export const PAGE_STATE_CHANNEL = "page-state";
 
 // The preload script finds the organization's origin in this command line
 // switch, before the page starts.

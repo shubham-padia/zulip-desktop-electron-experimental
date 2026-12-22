@@ -45,6 +45,11 @@ export class OrganizationPages extends EventEmitter<{change: []; notification_cl
                 page.view.webContents.focus();
             }
         });
+        settings.on("change", () => {
+            for (const page of this.#pages.values()) {
+                page.send_state();
+            }
+        });
     }
 
     get active_page(): OrganizationPage | undefined {
