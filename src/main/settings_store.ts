@@ -14,6 +14,10 @@ import {
 import type {JsonFile} from "./json_file.ts";
 import {report_change} from "./report_change.ts";
 
+// Each feature that follows the settings adds one listener.  Node.js warns about
+// a leak from the eleventh one on, unless it knows a higher limit.
+const MAX_LISTENERS = 30;
+
 const proxy_settings_schema = z.partial(
     z.pick(settings_schema, {
         proxy_mode: true,
@@ -42,6 +46,7 @@ export class SettingsStore extends EventEmitter<{change: [current: Settings, pre
         unsaved_settings: Record<string, unknown> = {},
     ) {
         super();
+        this.setMaxListeners(MAX_LISTENERS);
         this.#file = file;
         this.#managed_settings = valid_stored_settings(managed_settings);
         this.locked_names = z.array(setting_name_schema).parse(Object.keys(this.#managed_settings));

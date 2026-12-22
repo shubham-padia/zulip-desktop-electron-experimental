@@ -8,6 +8,7 @@ import {failure_from_error, is_failure} from "../shared/connection.ts";
 import {ORGANIZATION_ORIGIN_SWITCH, type WebAppCommand} from "../shared/organization_ipc.ts";
 import {may_play_notification_sounds} from "../shared/settings.ts";
 
+import {apply_custom_css} from "./custom_css.ts";
 import {open_in_browser} from "./external_browser.ts";
 import type {IdleMonitor} from "./idle_monitor.ts";
 import {LinkLimiter} from "./link_limiter.ts";
@@ -52,12 +53,15 @@ export class OrganizationPage extends EventEmitter<{
     recovered: [];
     notification_clicked: [];
     new_messages: [];
+    custom_css_missing: [];
 }> {
     // A server that moves gets a new page.
     readonly url: string;
     readonly view: WebContentsView;
     // Whether the user could have written something since the page loaded.
     was_used = false;
+    // Reads the file again.
+    readonly update_custom_css: () => void;
     connection: Connection = {status: "loading"};
     unread_count = 0;
     is_logged_out = false;
@@ -164,6 +168,9 @@ export class OrganizationPage extends EventEmitter<{
             );
         });
         zoom_with_mouse_wheel(this.view.webContents);
+        this.update_custom_css = apply_custom_css(this.view.webContents, settings, () => {
+            this.emit("custom_css_missing");
+        });
         this.#watch_connection();
         void this.#load(this.url);
     }

@@ -26,6 +26,8 @@
     "Couldn't check for updates.": "Couldn't check for updates.",
     "Couldn't download Zulip {version}.": "Couldn't download Zulip {version}.",
     "Couldn't install Zulip {version}.": "Couldn't install Zulip {version}.",
+    "CSS file": "CSS file",
+    "Custom CSS file not found.": "Custom CSS file not found.",
     "Cut": "Cut",
     "Do not disturb": "Do not disturb",
     "Download": "Download",
@@ -65,6 +67,7 @@
     "Report an issue": "Report an issue",
     "Select all": "Select all",
     "Select download location": "Select download location",
+    "Select file": "Select file",
     "Services": "Services",
     "Show tray icon": "Show tray icon",
     "Some logins may still be on this computer. Zulip will try again the next time it starts.": "Some logins may still be on this computer. Zulip will try again the next time it starts.",
@@ -104,5 +107,6 @@
     "Zulip could not import everything from its previous version. You can add the missing organizations again. The old list is still in {directory}.": "Zulip could not import everything from its previous version. You can add the missing organizations again. The old list is still in {directory}.",
     "Zulip could not start": "Zulip could not start",
     "Zulip is up to date.": "Zulip is up to date.",
+    "Zulip stopped using {path}.": "Zulip stopped using {path}.",
     "Zulip update": "Zulip update"
 }

@@ -1,0 +1,183 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+
+import type {ElectronApplication, Page} from "@playwright/test";
+
+import type {FakeZulipServer} from "./lib/fake_zulip_server.ts";
+import {
+    answer_file_dialogs,
+    expect,
+    pretend_window_is_focused,
+    test,
+    wait_for_page,
+} from "./lib/fixtures.ts";
+
+test.use({organization_names: ["Example"]});
+
+test("the user can change how organizations look", async ({
+    app,
+    servers,
+    shell,
+    user_data_directory,
+}) => {
+    const page = await wait_for_page(app, servers[0]!.url);
+    const body = page.locator("body");
+    const set_css = async (file_name: string, color: string): Promise<void> => {
+        const css_path = path.join(user_data_directory, file_name);
+        await fs.writeFile(css_path, `body { background-color: ${color} !important; }`);
+        await answer_file_dialogs(app, css_path);
+        await shell.evaluate(async () => desktop_app.choose_custom_css());
+    };
+    await set_css("first.css", "rgb(1, 2, 3)");
+    await expect(body).toHaveCSS("background-color", "rgb(1, 2, 3)");
+    await page.reload();
+    await expect(body).toHaveCSS("background-color", "rgb(1, 2, 3)");
+
+    await set_css("second.css", "rgb(4, 5, 6)");
+    await expect(body).toHaveCSS("background-color", "rgb(4, 5, 6)");
+
+    // The last of two quick changes wins.
+    await shell.evaluate(
+        async (css_paths) => {
+            await Promise.all(
+                css_paths.map(async (css_path) =>
+                    desktop_app.update_settings({custom_css_path: css_path}),
+                ),
+            );
+        },
+        ["second.css", "first.css", "second.css", "first.css"].map((file_name) =>
+            path.join(user_data_directory, file_name),
+        ),
+    );
+    await expect(body).toHaveCSS("background-color", "rgb(1, 2, 3)");
+
+    await shell.evaluate(async () => desktop_app.update_settings({custom_css_path: null}));
+    await expect(body).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+});
+
+test("the website's header stays hidden when a login page comes back", async ({
+    app,
+    servers,
+    shell,
+    user_data_directory,
+}) => {
+    const [server] = servers;
+    const css_path = path.join(user_data_directory, "own.css");
+    await fs.writeFile(css_path, "body { background-color: rgb(1, 2, 3); }");
+    await shell.evaluate(
+        async (own_path) => desktop_app.update_settings({custom_css_path: own_path}),
+        css_path,
+    );
+    const page = await wait_for_page(app, server!.url);
+    server!.page_html = `<div class="portico-wrap"><div class="header">Website</div>Log in</div>`;
+    await page.goto(`${server!.url}/login/`);
+    await expect(page.getByText("Website")).toBeHidden();
+
+    // The error page and the next one each run in a new process.
+    const port = Number(new URL(server!.url).port);
+    await server!.stop();
+    await page.evaluate(() => {
+        location.reload();
+    });
+    await expect(shell.getByRole("heading", {name: "Can't connect"})).toBeVisible();
+    await server!.start(port);
+    await shell.getByRole("button", {name: "Try now"}).click();
+    await expect(page.getByText("Log in")).toBeVisible();
+    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(1, 2, 3)");
+    await expect(page.getByText("Website")).toBeHidden();
+});
+
+test.describe("when the CSS file is gone", () => {
+    test.use({organization_names: ["First", "Second"]});
+
+    // Chooses a file that does not exist, and waits until every page has tried
+    // to read it.
+    async function choose_missing_css(
+        shell: Page,
+        servers: FakeZulipServer[],
+        user_data_directory: string,
+    ): Promise<string> {
+        const css_path = path.join(user_data_directory, "missing.css");
+        await shell.evaluate(
+            async (missing_path) => desktop_app.update_settings({custom_css_path: missing_path}),
+            css_path,
+        );
+        const log_path = path.join(user_data_directory, "state/logs/zulip.log");
+        await expect
+            .poll(async () => {
+                const log = await fs.readFile(log_path, "utf8");
+                return log.split("Could not use the custom CSS").length - 1;
+            })
+            .toBeGreaterThanOrEqual(servers.length);
+        return css_path;
+    }
+
+    async function record_dialogs(app: ElectronApplication): Promise<() => Promise<string[]>> {
+        const record = await app.evaluateHandle(({dialog}) => {
+            const texts: string[] = [];
+            Reflect.set(
+                dialog,
+                "showMessageBox",
+                async (
+                    _window: unknown,
+                    options: Electron.MessageBoxOptions,
+                ): Promise<Electron.MessageBoxReturnValue> => {
+                    texts.push(options.message, options.detail ?? "");
+                    return {response: 0, checkboxChecked: false};
+                },
+            );
+            return texts;
+        });
+        return async () => record.jsonValue();
+    }
+
+    async function pretend_window_gets_focus(app: ElectronApplication): Promise<void> {
+        await pretend_window_is_focused(app);
+        await app.evaluate(({BrowserWindow}) => {
+            BrowserWindow.getAllWindows()[0]!.emit("focus");
+        });
+    }
+
+    async function current_css_path(shell: Page): Promise<string | null> {
+        const {settings} = await shell.evaluate(async () => desktop_app.get_state());
+        return settings.custom_css_path;
+    }
+
+    test("the app stops using it and says so once, when the user is there", async ({
+        app,
+        servers,
+        shell,
+        user_data_directory,
+    }) => {
+        await Promise.all(servers.map(async ({url}) => wait_for_page(app, url)));
+        const dialogs = await record_dialogs(app);
+        const css_path = await choose_missing_css(shell, servers, user_data_directory);
+        expect(await current_css_path(shell)).toBe(css_path);
+        expect(await dialogs()).toEqual([]);
+
+        await pretend_window_gets_focus(app);
+        await expect
+            .poll(dialogs)
+            .toEqual(["Custom CSS file not found.", `Zulip stopped using ${css_path}.`]);
+        expect(await current_css_path(shell)).toBeNull();
+    });
+
+    test("the app uses it again if it is back when the user is there", async ({
+        app,
+        servers,
+        shell,
+        user_data_directory,
+    }) => {
+        const pages = await Promise.all(servers.map(async ({url}) => wait_for_page(app, url)));
+        const dialogs = await record_dialogs(app);
+        const css_path = await choose_missing_css(shell, servers, user_data_directory);
+        await fs.writeFile(css_path, "body { background-color: rgb(1, 2, 3) !important; }");
+
+        await pretend_window_gets_focus(app);
+        for (const page of pages) {
+            await expect(page.locator("body")).toHaveCSS("background-color", "rgb(1, 2, 3)");
+        }
+        expect(await current_css_path(shell)).toBe(css_path);
+        expect(await dialogs()).toEqual([]);
+    });
+});

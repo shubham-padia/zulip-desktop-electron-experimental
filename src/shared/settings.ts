@@ -20,6 +20,8 @@ export const settings_schema = z.object({
     show_tray_icon: z.boolean(),
     // Does nothing on macOS, where the menu is not in the window.
     auto_hide_menu_bar: z.boolean(),
+    // A file that changes how organizations look.
+    custom_css_path: z.nullable(z.string()),
     check_spelling: z.boolean(),
     // Null means the languages of the computer.  macOS ignores this, and
     // detects the language.
@@ -59,6 +61,7 @@ export const default_settings: Settings = {
     flash_taskbar: true,
     show_tray_icon: true,
     auto_hide_menu_bar: false,
+    custom_css_path: null,
     check_spelling: true,
     spelling_languages: null,
     proxy_mode: "direct",

@@ -11,6 +11,14 @@ export async function choose_download_directory(window: BrowserWindow): Promise<
     });
 }
 
+export async function choose_custom_css(window: BrowserWindow): Promise<string | null> {
+    return choose_path(window, {
+        title: $t({defaultMessage: "Select file"}),
+        properties: ["openFile"],
+        filters: [{name: $t({defaultMessage: "CSS file"}), extensions: ["css"]}],
+    });
+}
+
 async function choose_path(
     window: BrowserWindow,
     options: OpenDialogOptions,

@@ -8,8 +8,9 @@ import type {ShellState} from "../shared/shell_ipc.ts";
 import {add_organization} from "./add_organization.ts";
 import {show_unread_badge} from "./badge.ts";
 import {ChangeSaver} from "./change_saver.ts";
-import {choose_download_directory} from "./choose_path.ts";
+import {choose_custom_css, choose_download_directory} from "./choose_path.ts";
 import {show_context_menus} from "./context_menu.ts";
+import {handle_missing_css} from "./custom_css.ts";
 import {handle_downloads} from "./downloads.ts";
 import {flash_taskbar} from "./flash_taskbar.ts";
 import {JsonFile} from "./json_file.ts";
@@ -155,6 +156,9 @@ async function run_app(): Promise<void> {
             void report_undeleted_data(window);
         },
     });
+    handle_missing_css(pages, settings, window, async (options) =>
+        dialog.showMessageBox(window, options),
+    );
     pages.on("notification_clicked", () => {
         show_window(window);
     });
@@ -426,6 +430,14 @@ function connect_shell({
             if (download_directory !== null) {
                 changes.save(() => {
                     settings.update({download_directory});
+                });
+            }
+        },
+        async choose_custom_css() {
+            const custom_css_path = await choose_custom_css(window);
+            if (custom_css_path !== null) {
+                changes.save(() => {
+                    settings.update({custom_css_path});
                 });
             }
         },

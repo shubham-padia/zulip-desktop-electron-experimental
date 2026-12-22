@@ -107,8 +107,9 @@ export type ShellRequests = {
     retry_save: {params: undefined; result: undefined};
     dismiss_save_failure: {params: undefined; result: undefined};
     update_settings: {params: SettingsChanges; result: undefined};
-    // Opens a dialog, and changes the setting if the user chooses a folder.
+    // These open a dialog, and change the setting if the user chooses something.
     choose_download_directory: {params: undefined; result: undefined};
+    choose_custom_css: {params: undefined; result: undefined};
     set_unread_image: {params: UnreadImage; result: undefined};
     check_for_updates: {params: undefined; result: undefined};
     // For a version that is available, or whose download failed.
@@ -136,6 +137,7 @@ export const shell_request_schemas: {
     dismiss_save_failure: z.undefined(),
     update_settings: settings_changes_schema,
     choose_download_directory: z.undefined(),
+    choose_custom_css: z.undefined(),
     set_unread_image: unread_image_schema,
     check_for_updates: z.undefined(),
     download_update: z.undefined(),

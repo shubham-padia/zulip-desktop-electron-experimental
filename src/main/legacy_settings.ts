@@ -42,6 +42,7 @@ const NEW_NAMES: ReadonlyMap<string, keyof Settings> = new Map([
     ["appLanguage", "language"],
     ["autoHideMenubar", "auto_hide_menu_bar"],
     ["badgeOption", "show_badge"],
+    ["customCSS", "custom_css_path"],
     ["dnd", "do_not_disturb"],
     ["downloadsPath", "download_directory"],
     ["enableSpellchecker", "check_spelling"],
@@ -74,6 +75,9 @@ export function convert_legacy_settings(
     const language = user_settings["appLanguage"];
     if (typeof language === "string") {
         user_settings["appLanguage"] = language === "no" ? "nb" : language.replace("_", "-");
+    }
+    if (user_settings["customCSS"] === false || user_settings["customCSS"] === "") {
+        user_settings["customCSS"] = null;
     }
     for (const name of ["proxyPAC", "proxyRules", "proxyBypass"]) {
         const text = user_settings[name];

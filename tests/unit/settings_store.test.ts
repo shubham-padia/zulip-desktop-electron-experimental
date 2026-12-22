@@ -33,6 +33,15 @@ test("saves an update and reports it", (t) => {
     });
 });
 
+test("does not warn about a leak when many features follow the settings", (t) => {
+    const warn = t.mock.method(process, "emitWarning", () => undefined);
+    const settings = new SettingsStore(make_file(t), {});
+    for (let count = 0; count < 20; count += 1) {
+        settings.on("change", () => undefined);
+    }
+    assert.equal(warn.mock.callCount(), 0);
+});
+
 test("replaces only the invalid values in the file", (t) => {
     const log_error = t.mock.method(console, "error", () => undefined);
     const file = make_file(t);

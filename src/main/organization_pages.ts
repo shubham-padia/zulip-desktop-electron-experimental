@@ -23,11 +23,12 @@ const UNLOAD_LIMIT_MILLISECONDS = 1000;
 // active one in the area that the shell leaves free.
 // Emits "change" when something changes in one of the pages, and
 // "notification_clicked" after making the page that sent it active.  Passes on
-// "new_messages" from every page.
+// "new_messages" and "custom_css_missing" from every page.
 export class OrganizationPages extends EventEmitter<{
     change: [];
     notification_clicked: [];
     new_messages: [];
+    custom_css_missing: [];
     // The page of this organization loads again after a failure.
     recovered: [Organization];
 }> {
@@ -128,6 +129,12 @@ export class OrganizationPages extends EventEmitter<{
         }
     }
 
+    update_custom_css(): void {
+        for (const page of this.#pages.values()) {
+            page.update_custom_css();
+        }
+    }
+
     // Call this before the app quits.  The web app saves a draft only once in a
     // while and when its page goes away, and Electron does not tell the pages.
     async close_all(): Promise<void> {
@@ -211,6 +218,9 @@ export class OrganizationPages extends EventEmitter<{
                 });
                 page.on("new_messages", () => {
                     this.emit("new_messages");
+                });
+                page.on("custom_css_missing", () => {
+                    this.emit("custom_css_missing");
                 });
                 page.on("recovered", () => {
                     const recovered_organization = this.#organizations.get(organization_id);

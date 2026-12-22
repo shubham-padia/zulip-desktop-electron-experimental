@@ -26,6 +26,7 @@ const desktop_app: DesktopApp = {
     dismiss_save_failure: async () => request("dismiss_save_failure", undefined),
     update_settings: async (changes) => request("update_settings", changes),
     choose_download_directory: async () => request("choose_download_directory", undefined),
+    choose_custom_css: async () => request("choose_custom_css", undefined),
     set_unread_image: async (image) => request("set_unread_image", image),
     check_for_updates: async () => request("check_for_updates", undefined),
     download_update: async () => request("download_update", undefined),

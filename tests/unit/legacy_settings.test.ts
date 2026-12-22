@@ -88,3 +88,9 @@ test("finds the language of the app", () => {
     }
     assert.deepEqual(convert_legacy_user_settings({appLanguage: "en"}), {});
 });
+
+test("knows when there is no custom CSS", () => {
+    for (const customCSS of [false, "", null]) {
+        assert.deepEqual(convert_legacy_settings({customCSS}), {custom_css_path: null});
+    }
+});
