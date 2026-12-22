@@ -63,10 +63,7 @@ export class OrganizationPages extends EventEmitter<{
         });
         // Lets the user type at once after coming back to the window.
         window.on("focus", () => {
-            const page = this.active_page;
-            if (page !== undefined && this.#is_shown(page)) {
-                page.view.webContents.focus();
-            }
+            this.focus_active_page();
             this.active_page?.open_waiting_login_link();
         });
         window.on("blur", () => {
@@ -167,6 +164,15 @@ export class OrganizationPages extends EventEmitter<{
         this.#closing = undefined;
         this.#update();
         this.emit("change");
+    }
+
+    // Lets the user type at once after they used a button of the shell.
+    focus_active_page(): void {
+        const page = this.active_page;
+        // Without the first check, this would bring the window to the front.
+        if (this.#window.isFocused() && page !== undefined && this.#is_shown(page)) {
+            page.view.webContents.focus();
+        }
     }
 
     set_organization_shown(is_organization_shown: boolean): void {

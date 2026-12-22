@@ -112,6 +112,7 @@ function tools(
             on_click() {
                 run(desktop_app.update_settings({do_not_disturb: !do_not_disturb}));
             },
+            is_page_next: true,
         })}
         ${tool_button({
             icon_name: "rotate-cw",
@@ -121,6 +122,7 @@ function tools(
             on_click() {
                 run(desktop_app.reload({organization_id: active!.organization_id}));
             },
+            is_page_next: true,
         })}
         ${tool_button({
             icon_name: "arrow-left",
@@ -130,6 +132,7 @@ function tools(
             on_click() {
                 run(desktop_app.go_back({organization_id: active!.organization_id}));
             },
+            is_page_next: true,
         })}
     </div>`;
 }
@@ -239,6 +242,7 @@ function tool_button({
     is_disabled = false,
     is_current = false,
     is_pressed,
+    is_page_next = false,
 }: {
     icon_name: IconName;
     label: string;
@@ -247,6 +251,8 @@ function tool_button({
     is_disabled?: boolean;
     is_current?: boolean;
     is_pressed?: boolean;
+    // Whether the user goes on in the page after a click.
+    is_page_next?: boolean;
 }): TemplateResult {
     return html`<button
         type="button"
@@ -256,9 +262,14 @@ function tool_button({
         aria-current=${ifDefined(is_current ? "page" : undefined)}
         aria-pressed=${ifDefined(is_pressed)}
         aria-disabled=${ifDefined(is_disabled ? "true" : undefined)}
-        @click=${() => {
-            if (!is_disabled) {
-                on_click();
+        @click=${({detail}: MouseEvent) => {
+            if (is_disabled) {
+                return;
+            }
+            on_click();
+            // A key counts no clicks.  Whoever uses it is still in the rail.
+            if (is_page_next && detail > 0) {
+                run(desktop_app.focus_page());
             }
         }}
     >

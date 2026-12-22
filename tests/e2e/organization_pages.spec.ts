@@ -88,6 +88,8 @@ test("the page gets the keyboard when the user comes back", async ({app, shell, 
     const count_focus_calls = async (): Promise<number> =>
         app.evaluate(({BrowserWindow, webContents}, url) => {
             let count = 0;
+            // The window of a test never has the focus.
+            BrowserWindow.getAllWindows()[0]!.isFocused = () => true;
             webContents
                 .getAllWebContents()
                 .find((contents) => contents.getURL().startsWith(url))!.focus = () => {
@@ -101,6 +103,40 @@ test("the page gets the keyboard when the user comes back", async ({app, shell, 
     // The user may be typing an address.
     await shell.getByRole("button", {name: "Add organization"}).click();
     await expect.poll(count_focus_calls).toBe(0);
+});
+
+test("the page gets the keyboard after a button of the shell", async ({app, shell, servers}) => {
+    const page = await wait_for_shown_page(app, servers[0]!.url);
+    const focus_calls = await app.evaluateHandle(({BrowserWindow, webContents}, url) => {
+        const record = {count: 0};
+        // The window of a test never has the focus.
+        BrowserWindow.getAllWindows()[0]!.isFocused = () => true;
+        webContents
+            .getAllWebContents()
+            .find((contents) => contents.getURL().startsWith(url))!.focus = () => {
+            record.count += 1;
+        };
+        return record;
+    }, servers[0]!.url);
+    await shell.getByRole("button", {name: "First"}).click();
+    await expect.poll(async () => (await focus_calls.jsonValue()).count).toBe(1);
+    await shell.getByRole("button", {name: "Reload"}).click();
+    await expect.poll(async () => (await focus_calls.jsonValue()).count).toBe(2);
+    await shell.getByRole("button", {name: "Do not disturb"}).click();
+    await expect.poll(async () => (await focus_calls.jsonValue()).count).toBe(3);
+
+    await page.evaluate(() => {
+        location.hash = "#recent";
+    });
+    await shell.getByRole("button", {name: "Go back"}).click();
+    await expect.poll(async () => (await focus_calls.jsonValue()).count).toBe(4);
+
+    // Whoever uses the keyboard may want to press the button again.
+    const do_not_disturb = shell.getByRole("button", {name: "Do not disturb"});
+    await do_not_disturb.press("Space");
+    await expect(do_not_disturb).toHaveAttribute("aria-pressed", "false");
+    await expect(do_not_disturb).toBeFocused();
+    expect((await focus_calls.jsonValue()).count).toBe(4);
 });
 
 test("notices a new name when a page loads", async ({app, shell, servers}) => {

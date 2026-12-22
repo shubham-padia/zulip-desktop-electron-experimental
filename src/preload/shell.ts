@@ -21,6 +21,7 @@ const desktop_app: DesktopApp = {
     set_active_organization: async (params) => request("set_active_organization", params),
     set_content_bounds: async (bounds) => request("set_content_bounds", bounds),
     set_organization_shown: async (is_shown) => request("set_organization_shown", is_shown),
+    focus_page: async () => request("focus_page", undefined),
     remove_organization: async (params) => request("remove_organization", params),
     reload: async (params) => request("reload", params),
     go_back: async (params) => request("go_back", params),

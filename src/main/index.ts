@@ -448,12 +448,16 @@ function connect_shell({
             organizations.set_active(organization_id);
             // After the new state, so that the old organization does not appear.
             send_shell_command(shell, "show_organization");
+            pages.focus_active_page();
         },
         set_content_bounds(content_bounds) {
             pages.set_content_bounds(content_bounds);
         },
         set_organization_shown(is_organization_shown) {
             pages.set_organization_shown(is_organization_shown);
+        },
+        focus_page() {
+            pages.focus_active_page();
         },
         remove_organization({organization_id}) {
             const organization = organizations.get(organization_id);
