@@ -3,6 +3,7 @@ import {test} from "node:test";
 
 import {
     action_for_navigation,
+    action_for_new_window,
     is_browser_login_link,
     is_login_page,
     is_web_app_link,
@@ -41,6 +42,37 @@ test("lets the user finish a login on another site", () => {
     for (const [target_url, action] of Object.entries(actions)) {
         assert.equal(
             action_for_navigation({organization_url, current_url, target_url}),
+            action,
+            target_url,
+        );
+    }
+});
+
+test("only downloads the organization's own uploaded files", () => {
+    const own_page = `${organization_url}/#narrow/is/dm`;
+    const upload = `${organization_url}/user_uploads/2/ab/report.pdf`;
+    const cases = [
+        {current_url: own_page, target_url: upload, action: "download"},
+        {current_url: "https://login.example.com/", target_url: upload, action: "open_in_browser"},
+        {
+            current_url: own_page,
+            target_url: "https://other.example.com/user_uploads/report.pdf",
+            action: "open_in_browser",
+        },
+        {
+            current_url: own_page,
+            target_url: `${organization_url}/help/?next=/user_uploads/`,
+            action: "open_in_browser",
+        },
+        {
+            current_url: own_page,
+            target_url: `${organization_url}/user_uploads/../accounts/deactivate`,
+            action: "open_in_browser",
+        },
+    ];
+    for (const {current_url, target_url, action} of cases) {
+        assert.equal(
+            action_for_new_window({organization_url, current_url, target_url}),
             action,
             target_url,
         );

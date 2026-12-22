@@ -11,7 +11,12 @@ import {may_play_notification_sounds} from "../shared/settings.ts";
 import {open_in_browser} from "./external_browser.ts";
 import type {IdleMonitor} from "./idle_monitor.ts";
 import {LinkLimiter} from "./link_limiter.ts";
-import {action_for_navigation, is_browser_login_link, is_login_page} from "./links.ts";
+import {
+    action_for_navigation,
+    action_for_new_window,
+    is_browser_login_link,
+    is_login_page,
+} from "./links.ts";
 import {wait_for_login_token} from "./login_token.ts";
 import {
     handle_login_token_requests,
@@ -406,7 +411,16 @@ export class OrganizationPage extends EventEmitter<{
             }
         });
         contents.setWindowOpenHandler(({url}) => {
-            this.#open_link(url);
+            const action = action_for_new_window({
+                organization_url,
+                current_url: contents.getURL(),
+                target_url: url,
+            });
+            if (action === "download") {
+                contents.downloadURL(url);
+            } else {
+                this.#open_link(url);
+            }
             return {action: "deny"};
         });
     }

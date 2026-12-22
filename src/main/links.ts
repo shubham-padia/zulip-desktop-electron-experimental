@@ -25,26 +25,6 @@ export function action_for_navigation({
     return is_leaving || !is_web_page ? "open_in_browser" : "open_here";
 }
 
-// Whether this is the link that Zulip's login page opens by itself, so that the
-// user can log in with the browser.
-export function is_browser_login_link({
-    organization_url,
-    current_url,
-    target_url,
-}: {
-    organization_url: string;
-    current_url: string;
-    target_url: string;
-}): boolean {
-    const {origin} = new URL(organization_url);
-    const target = URL.parse(target_url);
-    return (
-        URL.parse(current_url)?.origin === origin &&
-        target?.origin === origin &&
-        target.searchParams.has("desktop_flow_otp")
-    );
-}
-
 // Whether a link leads to a view of an organization's web app, such as a
 // message, and not to another page on its server.
 export function is_web_app_link(organization_url: string, target_url: string): boolean {
@@ -70,5 +50,52 @@ export function is_login_page({
     return (
         url?.origin !== new URL(organization_url).origin ||
         LOGIN_PATHS.some((login_path) => url.pathname.startsWith(login_path))
+    );
+}
+
+// Whether this is the link that Zulip's login page opens by itself, so that the
+// user can log in with the browser.
+export function is_browser_login_link({
+    organization_url,
+    current_url,
+    target_url,
+}: {
+    organization_url: string;
+    current_url: string;
+    target_url: string;
+}): boolean {
+    const {origin} = new URL(organization_url);
+    const target = URL.parse(target_url);
+    return (
+        URL.parse(current_url)?.origin === origin &&
+        target?.origin === origin &&
+        target.searchParams.has("desktop_flow_otp")
+    );
+}
+
+type NewWindowAction = "download" | "open_in_browser";
+
+// Decides what to do when a page asks for a new window.  The browser may not be
+// logged in to the organization, so the app itself downloads uploaded files.
+export function action_for_new_window({
+    organization_url,
+    current_url,
+    target_url,
+}: {
+    organization_url: string;
+    current_url: string;
+    target_url: string;
+}): NewWindowAction {
+    const is_own_page = URL.parse(current_url)?.origin === new URL(organization_url).origin;
+    return is_own_page && is_uploaded_file(organization_url, target_url)
+        ? "download"
+        : "open_in_browser";
+}
+
+function is_uploaded_file(organization_url: string, target_url: string): boolean {
+    const target = URL.parse(target_url);
+    return (
+        target?.origin === new URL(organization_url).origin &&
+        target.pathname.startsWith("/user_uploads/")
     );
 }
