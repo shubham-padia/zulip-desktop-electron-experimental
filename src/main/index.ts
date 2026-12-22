@@ -15,6 +15,7 @@ import {$t} from "../shared/i18n.ts";
 import type {ShellState} from "../shared/shell_ipc.ts";
 
 import {add_organization} from "./add_organization.ts";
+import {show_unread_badge} from "./badge.ts";
 import {ChangeSaver} from "./change_saver.ts";
 import {handle_downloads} from "./downloads.ts";
 import {JsonFile} from "./json_file.ts";
@@ -31,6 +32,7 @@ import {SettingsStore} from "./settings_store.ts";
 import {handle_shell_requests, send_shell_command, send_shell_state} from "./shell_ipc.ts";
 import {icon_address, register_shell_scheme, serve_shell} from "./shell_protocol.ts";
 import {create_shell_window} from "./shell_window.ts";
+import {UnreadTotal} from "./unread_total.ts";
 import {type Updater, make_update_request_handlers} from "./updater.ts";
 import {start_updates} from "./updates.ts";
 import {remember_window_state} from "./window_state.ts";
@@ -152,6 +154,7 @@ async function run_app(): Promise<void> {
     pages.on("notification_clicked", () => {
         show_window(window);
     });
+    show_unread_badge(new UnreadTotal(pages), settings);
     pages.on("recovered", ({icon_url}) => {
         icons.retry(icon_url);
     });

@@ -78,6 +78,14 @@ export class OrganizationPages extends EventEmitter<{
         return active_organization && this.#pages.get(active_organization.organization_id);
     }
 
+    get total_unread_count(): number {
+        let total = 0;
+        for (const {unread_count} of this.#pages.values()) {
+            total += unread_count;
+        }
+        return total;
+    }
+
     // Returns nothing for contents that are not the page of an organization.
     find_by_contents(contents: WebContents): {url: string; was_just_in_use: boolean} | undefined {
         for (const [organization_id, page] of this.#pages) {
@@ -194,6 +202,7 @@ export class OrganizationPages extends EventEmitter<{
             if (this.#organizations.get(organization_id) === undefined) {
                 this.#remove(organization_id, page);
                 this.#refreshers.delete(organization_id);
+                this.emit("change");
             } else if (organization_id === active_organization?.organization_id) {
                 this.#show(page);
             } else {
