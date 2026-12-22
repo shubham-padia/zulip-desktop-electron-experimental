@@ -54,6 +54,7 @@ export type ShellRequests = {
         params: z.infer<typeof content_bounds_schema> | null;
         result: undefined;
     };
+    remove_organization: {params: {organization_id: string}; result: undefined};
     update_settings: {params: SettingsChanges; result: undefined};
 };
 
@@ -67,6 +68,7 @@ export const shell_request_schemas: {
     retry_connection: z.object({organization_id: z.string()}),
     set_active_organization: z.object({organization_id: z.string()}),
     set_content_bounds: z.nullable(content_bounds_schema),
+    remove_organization: z.object({organization_id: z.string()}),
     update_settings: settings_changes_schema,
 };
 

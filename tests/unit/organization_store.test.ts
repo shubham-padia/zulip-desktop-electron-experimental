@@ -62,6 +62,20 @@ test("remembers the active organization", (t) => {
     assert.deepEqual(store.active_organization, first);
 });
 
+test("opens the next organization after removing the active one", (t) => {
+    const store = new OrganizationStore(make_file(t));
+    const [first, second, third] = ["first", "second", "third"].map((name) =>
+        store.add(make_server_settings(name)),
+    );
+    store.set_active(second!.organization_id);
+    store.remove(second!.organization_id);
+    assert.deepEqual(store.active_organization, third);
+    store.remove(second!.organization_id);
+    assert.deepEqual(names(store), ["first", "third"]);
+    store.remove(third!.organization_id);
+    assert.deepEqual(store.active_organization, first);
+});
+
 test("keeps what it cannot read in the file until the user knows", (t) => {
     const log_error = t.mock.method(console, "error", () => undefined);
     const file = make_file(t);

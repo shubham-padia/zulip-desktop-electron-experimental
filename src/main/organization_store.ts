@@ -22,8 +22,17 @@ const organization_schema = z.looseObject({
 
 export type Organization = z.infer<typeof organization_schema>;
 
+const removed_organization_schema = z.object({
+    url: z.url({protocol: /^https?$/}),
+    session_partition: z.string(),
+});
+
+// An organization whose data is still on this computer.
+export type RemovedOrganization = z.infer<typeof removed_organization_schema>;
+
 const file_schema = z.looseObject({
     organizations: z.array(z.unknown()),
+    removed_organizations: z.catch(z.array(z.unknown()), []),
     active_organization_id: z.catch(z.nullable(z.string()), null),
 });
 
@@ -47,6 +56,7 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
     #unreadable_organizations: readonly unknown[] = [];
     readonly #is_list_lost: boolean;
     #organizations: readonly Organization[];
+    #removed_organizations: readonly RemovedOrganization[];
     #active_organization_id: string | null;
 
     constructor(file: JsonFile) {
@@ -59,6 +69,9 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
         this.#is_list_lost = file.damage === "lost";
         this.#stored_data = data ?? {};
         this.#organizations = this.#read_organizations(data?.organizations ?? []);
+        this.#removed_organizations = (data?.removed_organizations ?? []).flatMap(
+            (stored) => removed_organization_schema.safeParse(stored).data ?? [],
+        );
         this.#active_organization_id = data?.active_organization_id ?? null;
     }
 
@@ -69,6 +82,10 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
 
     get organizations(): readonly Organization[] {
         return this.#organizations;
+    }
+
+    get removed_organizations(): readonly RemovedOrganization[] {
+        return this.#removed_organizations;
     }
 
     get active_organization(): Organization | undefined {
@@ -102,12 +119,23 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
         );
     }
 
+    // If this is the active organization, the one that takes its place in the
+    // list becomes active, or else the last one.
     remove(organization_id: string): void {
-        this.#save(
-            this.#organizations.filter(
-                (organization) => organization.organization_id !== organization_id,
-            ),
+        const index = this.#organizations.findIndex(
+            (organization) => organization.organization_id === organization_id,
         );
+        if (index === -1) {
+            return;
+        }
+        const others = this.#organizations.toSpliced(index, 1);
+        const is_active = this.active_organization?.organization_id === organization_id;
+        const new_active = is_active ? (others[index] ?? others.at(-1)) : this.active_organization;
+        const {url, session_partition} = this.#organizations[index]!;
+        this.#save(others, new_active?.organization_id ?? null, [
+            ...this.#removed_organizations,
+            {url, session_partition},
+        ]);
     }
 
     // For when the user knows that some are missing.  A copy of the damaged file
@@ -121,6 +149,15 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
             this.#unreadable_organizations = unreadable_organizations;
             throw error;
         }
+    }
+
+    // For when the data of a removed organization is gone.
+    forget_removed(removed: RemovedOrganization): void {
+        this.#save(
+            this.#organizations,
+            this.#active_organization_id,
+            this.#removed_organizations.filter((other) => other !== removed),
+        );
     }
 
     set_active(organization_id: string): void {
@@ -157,14 +194,17 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
     #save(
         organizations: readonly Organization[],
         active_organization_id = this.#active_organization_id,
+        removed_organizations = this.#removed_organizations,
     ): void {
         // If this fails, the app goes on with what is in the file.
         this.#file.write({
             ...this.#stored_data,
             organizations: [...organizations, ...this.#unreadable_organizations],
+            removed_organizations,
             active_organization_id,
         });
         this.#organizations = organizations;
+        this.#removed_organizations = removed_organizations;
         this.#active_organization_id = active_organization_id;
         this.emit("change");
     }

@@ -1,6 +1,14 @@
+import {once} from "node:events";
 import path from "node:path";
 
-import {type BrowserWindow, type WebContents, app, dialog, powerMonitor} from "electron/main";
+import {
+    type BrowserWindow,
+    type WebContents,
+    app,
+    dialog,
+    powerMonitor,
+    session,
+} from "electron/main";
 
 import {$t} from "../shared/i18n.ts";
 import type {ShellState} from "../shared/shell_ipc.ts";
@@ -10,6 +18,7 @@ import {JsonFile} from "./json_file.ts";
 import {managed_configuration_path, read_managed_configuration} from "./managed_configuration.ts";
 import {OrganizationPages} from "./organization_pages.ts";
 import {OrganizationStore} from "./organization_store.ts";
+import {delete_removed_data} from "./removed_data.ts";
 import {SettingsStore} from "./settings_store.ts";
 import {handle_shell_requests, send_shell_state} from "./shell_ipc.ts";
 import {register_shell_scheme, serve_shell} from "./shell_protocol.ts";
@@ -62,6 +71,13 @@ async function run_app(): Promise<void> {
             : []),
     ]);
     const pages = new OrganizationPages(window, organizations);
+    delete_removed_data({
+        organizations,
+        get_session: (partition) => session.fromPartition(partition),
+        report_failure() {
+            void report_undeleted_data(window);
+        },
+    });
     powerMonitor.on("resume", () => {
         pages.retry_failed_connections();
     });
@@ -82,6 +98,21 @@ async function run_app(): Promise<void> {
     });
     app.on("window-all-closed", () => {
         app.quit();
+    });
+}
+
+// The user may not be there when a login from an earlier run cannot be deleted.
+async function report_undeleted_data(window: BrowserWindow): Promise<void> {
+    if (!window.isFocused()) {
+        await once(window, "focus");
+    }
+    await dialog.showMessageBox(window, {
+        type: "warning",
+        message: $t({defaultMessage: "Zulip could not delete everything"}),
+        detail: $t({
+            defaultMessage:
+                "Some logins may still be on this computer. Zulip will try again the next time it starts.",
+        }),
     });
 }
 
@@ -197,6 +228,9 @@ function connect_shell({
         },
         set_content_bounds(content_bounds) {
             pages.set_content_bounds(content_bounds);
+        },
+        remove_organization({organization_id}) {
+            organizations.remove(organization_id);
         },
         update_settings(changes) {
             settings.update(changes);
