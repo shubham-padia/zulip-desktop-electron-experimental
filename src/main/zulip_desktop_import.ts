@@ -5,10 +5,12 @@ import path from "node:path";
 import type {Rectangle} from "electron/main";
 import * as z from "zod/mini";
 
+import {clean_text} from "../shared/clean_text.ts";
+
 import {type JsonFile, describe_read_error, is_file_missing} from "./json_file.ts";
 import {convert_legacy_user_settings} from "./legacy_settings.ts";
 import type {Organization} from "./organization_store.ts";
-import {UNKNOWN_VERSION, clean_text} from "./server_settings.ts";
+import {UNKNOWN_VERSION} from "./server_settings.ts";
 import {type WindowState, window_bounds_schema} from "./window_state.ts";
 
 // zulip-desktop keeps the logins of all organizations in this session.
