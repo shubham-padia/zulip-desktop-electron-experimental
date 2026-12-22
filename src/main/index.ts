@@ -46,6 +46,7 @@ import {handle_closing, show_window} from "./window_visibility.ts";
 import {
     import_organizations,
     import_settings,
+    import_window_state,
     record_import_report,
 } from "./zulip_desktop_import.ts";
 
@@ -127,9 +128,11 @@ async function run_app(): Promise<void> {
     });
     const window = create_shell_window();
     log_shell_problems(window.webContents);
+    const window_file = new JsonFile(path.join(state_directory(), "window.json"));
+    import_window_state(zulip_desktop_directory, window_file, window.getBounds());
     remember_window_state(
         window,
-        new JsonFile(path.join(state_directory(), "window.json")),
+        window_file,
         (point) => screen.getDisplayNearestPoint(point).workArea,
     );
     show_context_menus(window.webContents, window, () => ({x: 0, y: 0}));

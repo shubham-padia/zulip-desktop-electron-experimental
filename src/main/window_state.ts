@@ -10,14 +10,16 @@ import type {JsonFile} from "./json_file.ts";
 // Moving, maximizing and full screen send many events until they are done.
 const SAVE_DELAY_MS = 500;
 
+export const window_bounds_schema = z.object({
+    x: z.int(),
+    y: z.int(),
+    width: z.int().check(z.positive()),
+    height: z.int().check(z.positive()),
+});
+
 const window_state_schema = z.object({
     // Where the window is when it is neither maximized nor full screen.
-    bounds: z.object({
-        x: z.int(),
-        y: z.int(),
-        width: z.int().check(z.positive()),
-        height: z.int().check(z.positive()),
-    }),
+    bounds: window_bounds_schema,
     is_maximized: z.boolean(),
     is_full_screen: z.boolean(),
 });
@@ -35,7 +37,7 @@ type RememberedWindow = Pick<
 > &
     Pick<EventEmitter, "on" | "once">;
 
-type WindowState = z.infer<typeof window_state_schema>;
+export type WindowState = z.infer<typeof window_state_schema>;
 
 // Puts the window back where the user left it, and remembers where it goes.
 //

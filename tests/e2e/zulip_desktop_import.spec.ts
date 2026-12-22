@@ -10,6 +10,8 @@ import {
     wait_for_page,
 } from "./lib/fixtures.ts";
 
+const OLD_BOUNDS = {x: 120, y: 90, width: 800, height: 500};
+
 // Starts the app with the files of zulip-desktop, and none of its own.
 const test = base.extend<{unreadable_entries: unknown[]}>({
     unreadable_entries: [[], {option: true}],
@@ -35,6 +37,10 @@ const test = base.extend<{unreadable_entries: unknown[]}>({
             path.join(directory, "config", "settings.json"),
             JSON.stringify({lastActiveTab: 1, quitOnClose: true}),
         );
+        await fs.writeFile(
+            path.join(directory, "config", "window-state.json"),
+            JSON.stringify({...OLD_BOUNDS, isMaximized: false, isFullScreen: false}),
+        );
         await use(directory);
         await delete_directory(directory);
     },
@@ -50,6 +56,9 @@ test("the first start takes over from zulip-desktop", async ({app, shell, server
     );
     const {settings} = await shell.evaluate(async () => desktop_app.get_state());
     expect(settings.quit_on_close).toBe(true);
+    expect(
+        await app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0]!.getBounds()),
+    ).toEqual(OLD_BOUNDS);
 
     // The page has to use the session that holds the user's login.
     const page = await wait_for_page(app, servers[0]!.url);

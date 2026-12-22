@@ -9,6 +9,7 @@ import {SettingsStore} from "../../src/main/settings_store.ts";
 import {
     import_organizations,
     import_settings,
+    import_window_state,
     record_import_report,
 } from "../../src/main/zulip_desktop_import.ts";
 
@@ -251,5 +252,71 @@ test("uses the imported settings even if they cannot be saved", (t) => {
     });
     const settings = new SettingsStore(file, {}, import_settings(old_directory, file));
     assert.equal(settings.current.quit_on_close, true);
+    assert.equal(log_error.mock.callCount(), 1);
+});
+
+const DEFAULT_BOUNDS = {x: 170, y: 90, width: 1100, height: 720};
+
+function import_window(
+    t: TestContext,
+    old_state: Record<string, unknown>,
+): {file: JsonFile; import_again: () => void} {
+    const content = JSON.stringify(old_state);
+    const {old_directory} = make_profile(t, {"window-state.json": content});
+    const file = new JsonFile(path.join(old_directory, "..", "state", "window.json"));
+    function import_again(): void {
+        import_window_state(old_directory, file, DEFAULT_BOUNDS);
+    }
+    import_again();
+    // People can go back to zulip-desktop.
+    assert.equal(fs.readFileSync(path.join(old_directory, "window-state.json"), "utf8"), content);
+    return {file, import_again};
+}
+
+test("imports the position of the window once", (t) => {
+    const {file, import_again} = import_window(t, {
+        width: 1389,
+        height: 931,
+        x: -200,
+        y: 33,
+        displayBounds: {x: 0, y: 0, width: 1728, height: 1117},
+        isMaximized: false,
+        isFullScreen: true,
+    });
+    assert.deepEqual(file.read(), {
+        bounds: {x: -200, y: 33, width: 1389, height: 931},
+        is_maximized: false,
+        is_full_screen: true,
+    });
+
+    const new_state = {bounds: DEFAULT_BOUNDS, is_maximized: false, is_full_screen: false};
+    file.write(new_state);
+    import_again();
+    assert.deepEqual(file.read(), new_state);
+});
+
+test("imports that the window was always maximized", (t) => {
+    const {file} = import_window(t, {width: 1100, height: 720, isMaximized: true});
+    assert.deepEqual(file.read(), {
+        bounds: DEFAULT_BOUNDS,
+        is_maximized: true,
+        is_full_screen: false,
+    });
+});
+
+test("ignores a position of the window without coordinates", (t) => {
+    const {file} = import_window(t, {width: 1100, height: 720});
+    assert.equal(file.read(), undefined);
+});
+
+test("starts without the position of the window if it cannot be saved", (t) => {
+    const log_error = t.mock.method(console, "error", () => undefined);
+    const {old_directory} = make_profile(t, {
+        "window-state.json": JSON.stringify({...DEFAULT_BOUNDS, isMaximized: true}),
+    });
+    // A file is in the way of the directory.
+    fs.writeFileSync(path.join(old_directory, "..", "state"), "");
+    const file = new JsonFile(path.join(old_directory, "..", "state", "window.json"));
+    import_window_state(old_directory, file, DEFAULT_BOUNDS);
     assert.equal(log_error.mock.callCount(), 1);
 });

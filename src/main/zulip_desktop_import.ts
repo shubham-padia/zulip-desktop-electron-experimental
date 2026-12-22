@@ -2,12 +2,14 @@ import {randomUUID} from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
+import type {Rectangle} from "electron/main";
 import * as z from "zod/mini";
 
 import {type JsonFile, describe_read_error, is_file_missing} from "./json_file.ts";
 import {convert_legacy_user_settings} from "./legacy_settings.ts";
 import type {Organization} from "./organization_store.ts";
 import {UNKNOWN_VERSION, clean_text} from "./server_settings.ts";
+import {type WindowState, window_bounds_schema} from "./window_state.ts";
 
 // zulip-desktop keeps the logins of all organizations in this session.
 const SESSION_PARTITION = "persist:webviewsession";
@@ -51,6 +53,11 @@ const organization_schema = z.pipe(
     }),
 );
 
+const window_mode_schema = z.object({
+    isMaximized: z._default(z.boolean(), false),
+    isFullScreen: z._default(z.boolean(), false),
+});
+
 const settings_schema = z.catch(z.record(z.string(), z.unknown()), {});
 
 // These copy the user's data when this app replaces zulip-desktop.  That
@@ -76,6 +83,39 @@ export function import_settings(
     } catch (error) {
         console.error("Could not save the imported settings.", error);
         return settings;
+    }
+}
+
+export function import_window_state(
+    zulip_desktop_directory: string,
+    file: JsonFile,
+    default_bounds: Rectangle,
+): void {
+    const old_path = path.join(zulip_desktop_directory, "window-state.json");
+    if (fs.existsSync(file.file_path) || !fs.existsSync(old_path)) {
+        return;
+    }
+    const old_state = read_json(old_path);
+    const mode = window_mode_schema.safeParse(old_state).data;
+    if (mode === undefined) {
+        return;
+    }
+    const {isMaximized: is_maximized, isFullScreen: is_full_screen} = mode;
+    const old_bounds = window_bounds_schema.safeParse(old_state).data;
+    if (old_bounds === undefined && !is_maximized && !is_full_screen) {
+        return;
+    }
+    // zulip-desktop has no position for a window that was always maximized.
+    const state: WindowState = {
+        bounds: old_bounds ?? default_bounds,
+        is_maximized,
+        is_full_screen,
+    };
+    try {
+        file.write(state);
+    } catch (error) {
+        // The app can start without it.
+        console.error("Could not save the imported position of the window.", error);
     }
 }
 
