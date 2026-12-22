@@ -14,6 +14,7 @@ import {is_failure} from "../shared/connection.ts";
 import {show_context_menus} from "./context_menu.ts";
 import {IdleMonitor} from "./idle_monitor.ts";
 import {is_web_app_link} from "./links.ts";
+import {had_same_address} from "./organization_addresses.ts";
 import {OrganizationPage} from "./organization_page.ts";
 import {OrganizationRefresher} from "./organization_refresher.ts";
 import type {Organization, OrganizationStore} from "./organization_store.ts";
@@ -47,6 +48,9 @@ export class OrganizationPages extends EventEmitter<{
     readonly #refreshers = new Map<string, OrganizationRefresher>();
     // When the user stopped using each page, like Date.now().
     readonly #left_at = new WeakMap<OrganizationPage, number>();
+    // The IDs of the organizations that were active since the start.  The last
+    // one is active now.
+    readonly #used_organization_ids = new Set<string>();
     #content_bounds: Rectangle | null = null;
     #is_organization_shown = false;
     // Set once the pages may go away, because the app is about to quit.
@@ -126,6 +130,16 @@ export class OrganizationPages extends EventEmitter<{
 
     get(organization_id: string): OrganizationPage | undefined {
         return this.#pages.get(organization_id);
+    }
+
+    // Returns the one that the user worked with last since the start, or else the
+    // first one.
+    last_used(organization_ids: readonly string[]): string | undefined {
+        return (
+            [...this.#used_organization_ids].findLast((used_id) =>
+                organization_ids.includes(used_id),
+            ) ?? organization_ids[0]
+        );
     }
 
     retry_failed_connections(): void {
@@ -208,6 +222,10 @@ export class OrganizationPages extends EventEmitter<{
             return;
         }
         const {organizations, active_organization} = this.#organizations;
+        if (active_organization !== undefined) {
+            this.#used_organization_ids.delete(active_organization.organization_id);
+            this.#used_organization_ids.add(active_organization.organization_id);
+        }
         for (const organization of organizations) {
             const {organization_id} = organization;
             const current_page = this.#pages.get(organization_id);
@@ -222,7 +240,7 @@ export class OrganizationPages extends EventEmitter<{
                     is_in_use: () => this.#is_in_use(page),
                     is_known_origin: (origin) =>
                         this.#is_origin_in_session(origin, organization.session_partition),
-                    open_in_app: (url) => this.#open_in_app(url),
+                    open_in_app: (url) => this.#open_in_app(url, organization_id),
                 });
                 page.on("change", () => {
                     this.#update();
@@ -290,16 +308,32 @@ export class OrganizationPages extends EventEmitter<{
         page.close();
     }
 
-    #open_in_app(link: string): boolean {
-        const organization = this.#organizations.organizations.find(({url}) =>
+    // The user can have several accounts on the server of a link.
+    #open_in_app(link: string, from_organization_id: string): boolean {
+        const possible_organizations = this.#organizations.organizations.filter(({url}) =>
             is_web_app_link(url, link),
         );
+        const from_organization = this.#organizations.get(from_organization_id);
+        // While only one of two accounts has followed a server to its new address,
+        // a link can have the address of the other account.
+        const is_same_server =
+            from_organization !== undefined &&
+            possible_organizations.some((organization) =>
+                had_same_address(organization, from_organization),
+            );
+        const organization = is_same_server
+            ? from_organization
+            : this.#organizations.get(
+                  this.last_used(
+                      possible_organizations.map(({organization_id}) => organization_id),
+                  ) ?? null,
+              );
         if (organization === undefined) {
             return false;
         }
-        const {organization_id} = organization;
+        const {organization_id, url} = organization;
         this.#organizations.set_active(organization_id);
-        this.#pages.get(organization_id)?.open_view(link);
+        this.#pages.get(organization_id)?.open_view(new URL(new URL(link).hash, url).href);
         return true;
     }
 

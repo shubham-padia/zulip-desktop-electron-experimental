@@ -1,10 +1,15 @@
 import fs from "node:fs/promises";
+import path from "node:path";
 import {fileURLToPath} from "node:url";
 
+import type {Page} from "@playwright/test";
+
 import {
+    SECOND_ACCOUNT_ID,
     expect,
     record_opened_links,
     test,
+    wait_for_accounts,
     wait_for_page,
     wait_for_shown_page,
 } from "./lib/fixtures.ts";
@@ -142,5 +147,97 @@ test.describe("with two organizations", () => {
             window.open("https://example.com/shown");
         });
         await expect.poll(opened_links).toEqual(["https://example.com/shown"]);
+    });
+});
+
+test.describe("with two accounts on one server", () => {
+    test.use({organization_names: ["Other", "Example"], has_second_account: true});
+
+    async function active_id(shell: Page): Promise<string | null> {
+        const {active_organization_id} = await shell.evaluate(async () => desktop_app.get_state());
+        return active_organization_id;
+    }
+
+    async function open_organization(shell: Page, organization_id: string): Promise<void> {
+        await shell.evaluate(async (id) => {
+            await desktop_app.set_active_organization({organization_id: id});
+        }, organization_id);
+    }
+
+    async function open_link(page: Page, url: string): Promise<void> {
+        await page.evaluate((link) => {
+            window.open(link);
+        }, url);
+    }
+
+    test("a link opens in the account that the user works with", async ({app, shell, servers}) => {
+        const [other_server, server] = servers;
+        const opened_links = await record_opened_links(app);
+        const {first_page, second_page} = await wait_for_accounts(app, server!.url);
+        const other_page = await wait_for_shown_page(app, other_server!.url);
+        const message_url = (id: number): string => `${server!.url}/#narrow/near/${id}`;
+
+        // The user has used neither account since the start.
+        await open_link(other_page, message_url(1));
+        await first_page.waitForURL(message_url(1));
+        expect(await active_id(shell)).toBe("id-of-Example");
+
+        await open_organization(shell, SECOND_ACCOUNT_ID);
+        await open_link(second_page, message_url(2));
+        await second_page.waitForURL(message_url(2));
+        expect(await active_id(shell)).toBe(SECOND_ACCOUNT_ID);
+
+        await open_organization(shell, "id-of-Other");
+        await open_link(other_page, message_url(3));
+        await second_page.waitForURL(message_url(3));
+        expect(await active_id(shell)).toBe(SECOND_ACCOUNT_ID);
+        expect(first_page.url()).toBe(message_url(1));
+        expect(await opened_links()).toEqual([]);
+    });
+});
+
+const moving_test = test.extend({
+    // The second organization has followed the server of the first one to a new
+    // address.  The first one has not.
+    async user_data_directory({user_data_directory, servers}, use) {
+        const file_path = path.join(user_data_directory, "state", "organizations.json");
+        const saved: unknown = JSON.parse(await fs.readFile(file_path, "utf8"));
+        await fs.writeFile(
+            file_path,
+            JSON.stringify(saved, (_key, value: unknown) =>
+                is_organization_at(value, servers[1]!.url)
+                    ? {...value, earlier_urls: [servers[0]!.url]}
+                    : value,
+            ),
+        );
+        await use(user_data_directory);
+    },
+});
+
+function is_organization_at(value: unknown, url: string): value is object {
+    return typeof value === "object" && value !== null && "url" in value && value.url === url;
+}
+
+moving_test.describe("while only one of two accounts has moved", () => {
+    moving_test.use({organization_names: ["Old address", "New address"]});
+
+    moving_test("a link stays in its account", async ({app, shell, servers}) => {
+        const opened_links = await record_opened_links(app);
+        const urls = servers.map(({url}) => url);
+        for (const [index, url] of urls.entries()) {
+            const row = shell.locator(".org").nth(index);
+            await row.click();
+            const page = await wait_for_shown_page(app, url);
+            const view = `/#narrow/channel/1-general/near/${index + 5}`;
+            await page.evaluate(
+                (link) => {
+                    window.open(link);
+                },
+                `${urls[1 - index]!}${view}`,
+            );
+            await page.waitForURL(`${url}${view}`);
+            await expect(row).toHaveAttribute("aria-current", "page");
+        }
+        expect(await opened_links()).toEqual([]);
     });
 });

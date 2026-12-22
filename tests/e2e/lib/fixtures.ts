@@ -21,6 +21,8 @@ import {FakeZulipServer} from "./fake_zulip_server.ts";
 
 export const REPOSITORY_ROOT = path.join(import.meta.dirname, "../../..");
 
+export const SECOND_ACCOUNT_ID = "id-of-second-account";
+
 type Fixtures = {
     // The settings that the app starts with.  Override with test.use().
     saved_settings: Partial<Settings>;
@@ -33,6 +35,8 @@ type Fixtures = {
     server_hostnames: string[];
     // How many of those organizations the app already has.
     saved_organization_count: number;
+    // Whether the user has another account on the last of those servers.
+    has_second_account: boolean;
     // Whether the organizations keep their logins in one session, like those
     // from zulip-desktop.
     is_session_shared: boolean;
@@ -52,6 +56,7 @@ export const test = base.extend<Fixtures>({
     organization_names: [[], {option: true}],
     server_hostnames: [[], {option: true}],
     saved_organization_count: [Infinity, {option: true}],
+    has_second_account: [false, {option: true}],
     is_session_shared: [false, {option: true}],
     extra_switches: [[], {option: true}],
     async servers({organization_names, server_hostnames}, use) {
@@ -63,9 +68,19 @@ export const test = base.extend<Fixtures>({
         await Promise.all(servers.map(async (server) => server.stop()));
     },
     async user_data_directory(
-        {saved_settings, servers, saved_organization_count, is_session_shared},
+        {saved_settings, servers, saved_organization_count, has_second_account, is_session_shared},
         use,
     ) {
+        const organizations = servers
+            .slice(0, saved_organization_count)
+            .map((server) => saved_organization(server));
+        if (has_second_account) {
+            organizations.push({
+                ...organizations.at(-1)!,
+                organization_id: SECOND_ACCOUNT_ID,
+                session_partition: `persist:${SECOND_ACCOUNT_ID}`,
+            });
+        }
         const directory = await fs.mkdtemp(path.join(os.tmpdir(), "zulip-desktop-test-"));
         await fs.mkdir(path.join(directory, "state"));
         await fs.writeFile(
@@ -81,8 +96,8 @@ export const test = base.extend<Fixtures>({
         await fs.writeFile(
             path.join(directory, "state", "organizations.json"),
             JSON.stringify({
-                organizations: servers.slice(0, saved_organization_count).map((server) => ({
-                    ...saved_organization(server),
+                organizations: organizations.map((organization) => ({
+                    ...organization,
                     ...(is_session_shared && {session_partition: "persist:shared"}),
                 })),
             }),
@@ -339,6 +354,38 @@ export async function wait_for_page(app: ElectronApplication, origin: string): P
         expect(page, `a page of ${origin}`).toBeDefined();
     }).toPass();
     return page!;
+}
+
+// Returns the pages of both accounts on a server, for has_second_account.
+export async function wait_for_accounts(
+    app: ElectronApplication,
+    url: string,
+): Promise<{first_page: Page; second_page: Page}> {
+    let first_page: Page | undefined;
+    let second_page: Page | undefined;
+    await expect(async () => {
+        const pages = app.windows().filter((window) => window.url().startsWith(url));
+        expect(pages).toHaveLength(2);
+        // Playwright does not say which page has which session.
+        await app.evaluate(async ({session, webContents}, partition) => {
+            const second_session = session.fromPartition(partition);
+            for (const contents of webContents.getAllWebContents()) {
+                if (contents.session === second_session) {
+                    await contents.executeJavaScript('window.name = "second"; undefined');
+                }
+            }
+        }, `persist:${SECOND_ACCOUNT_ID}`);
+        for (const page of pages) {
+            if ((await page.evaluate(() => window.name)) === "second") {
+                second_page = page;
+            } else {
+                first_page = page;
+            }
+        }
+        expect(first_page).toBeDefined();
+        expect(second_page).toBeDefined();
+    }).toPass();
+    return {first_page: first_page!, second_page: second_page!};
 }
 
 // Returns the page of the active organization, once the user could see it.  The
