@@ -157,3 +157,14 @@ test("stops reading the clipboard when the page is gone", async ({app, servers})
     await setTimeout(2000);
     expect(await read_count()).toBe(count);
 });
+
+test("notices whether the user is logged in", async ({app, shell, servers}) => {
+    const {url} = servers[0]!;
+    const page = await wait_for_page(app, url);
+    const is_logged_out = async (): Promise<boolean> =>
+        shell.evaluate(async () => (await desktop_app.get_state()).organizations[0]!.is_logged_out);
+    await page.goto(`${url}/login/?next=/`);
+    await expect.poll(is_logged_out).toBe(true);
+    await page.goto(`${url}/#narrow/is/dm`);
+    await expect.poll(is_logged_out).toBe(false);
+});

@@ -11,7 +11,7 @@ import {may_play_notification_sounds} from "../shared/settings.ts";
 import {open_in_browser} from "./external_browser.ts";
 import type {IdleMonitor} from "./idle_monitor.ts";
 import {LinkLimiter} from "./link_limiter.ts";
-import {action_for_navigation, is_browser_login_link} from "./links.ts";
+import {action_for_navigation, is_browser_login_link, is_login_page} from "./links.ts";
 import {wait_for_login_token} from "./login_token.ts";
 import {
     handle_login_token_requests,
@@ -50,6 +50,7 @@ export class OrganizationPage extends EventEmitter<{
     was_used = false;
     connection: Connection = {status: "loading"};
     unread_count = 0;
+    is_logged_out = false;
     // In milliseconds, like Date.now().  Null while no try is planned, or while
     // the app is trying.
     next_try_at: number | null = null;
@@ -225,6 +226,10 @@ export class OrganizationPage extends EventEmitter<{
             // The new page may be a login page, which has no unread messages.
             this.#set_unread_count(0);
             this.was_used = false;
+            this.is_logged_out = is_login_page({
+                organization_url: this.url,
+                page_url: contents.getURL(),
+            });
             if (http_status >= 500) {
                 this.#fail({status: "server_error", http_status});
                 if (contents.getURL() === previous_return_url) {

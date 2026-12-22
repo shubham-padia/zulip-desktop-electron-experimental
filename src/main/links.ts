@@ -44,3 +44,21 @@ export function is_browser_login_link({
         target.searchParams.has("desktop_flow_otp")
     );
 }
+
+// Zulip sends everyone who is not logged in to a page below one of these.
+const LOGIN_PATHS = ["/login/", "/accounts/"];
+
+// Also a page on another site, because an organization can log people in there.
+export function is_login_page({
+    organization_url,
+    page_url,
+}: {
+    organization_url: string;
+    page_url: string;
+}): boolean {
+    const url = URL.parse(page_url);
+    return (
+        url?.origin !== new URL(organization_url).origin ||
+        LOGIN_PATHS.some((login_path) => url.pathname.startsWith(login_path))
+    );
+}

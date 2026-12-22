@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
 
-import {action_for_navigation, is_browser_login_link} from "../../src/main/links.ts";
+import {action_for_navigation, is_browser_login_link, is_login_page} from "../../src/main/links.ts";
 
 const organization_url = "https://chat.example.com";
 
@@ -39,6 +39,23 @@ test("lets the user finish a login on another site", () => {
             action,
             target_url,
         );
+    }
+});
+
+test("knows the pages where people log in", () => {
+    const pages = {
+        "/": false,
+        "/#narrow/is/starred": false,
+        "/help/login/": false,
+        "/login/": true,
+        "/accounts/login/?next=/": true,
+        "/accounts/password/reset/": true,
+        // An organization can log people in on another site.
+        "https://login.example.org/": true,
+    };
+    for (const [address, is_expected] of Object.entries(pages)) {
+        const page_url = new URL(address, organization_url).href;
+        assert.equal(is_login_page({organization_url, page_url}), is_expected, page_url);
     }
 });
 
