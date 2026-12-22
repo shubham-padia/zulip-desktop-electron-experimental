@@ -6,6 +6,8 @@ import {
     type PageMessageName,
     type PageMessages,
     type PageState,
+    WEB_APP_COMMAND_CHANNEL,
+    type WebAppCommand,
     login_token_key_schema,
     page_message_channel,
     page_message_schemas,
@@ -62,4 +64,8 @@ function is_from_organization(frame: WebFrameMain | null, organization_origin: s
 
 export function send_page_state(contents: WebContents, state: PageState): void {
     contents.send(PAGE_STATE_CHANNEL, state);
+}
+
+export function send_web_app_command(contents: WebContents, command: WebAppCommand): void {
+    contents.send(WEB_APP_COMMAND_CHANNEL, command);
 }

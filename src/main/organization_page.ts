@@ -5,7 +5,7 @@ import {WebContentsView, session} from "electron/main";
 
 import type {Connection, PageFailure} from "../shared/connection.ts";
 import {is_failure} from "../shared/connection.ts";
-import {ORGANIZATION_ORIGIN_SWITCH} from "../shared/organization_ipc.ts";
+import {ORGANIZATION_ORIGIN_SWITCH, type WebAppCommand} from "../shared/organization_ipc.ts";
 import {may_play_notification_sounds} from "../shared/settings.ts";
 
 import {open_in_browser} from "./external_browser.ts";
@@ -17,6 +17,7 @@ import {
     handle_login_token_requests,
     handle_page_messages,
     send_page_state,
+    send_web_app_command,
 } from "./organization_ipc.ts";
 import type {Organization} from "./organization_store.ts";
 import {organization_page_may_use, set_permission_policy} from "./permissions.ts";
@@ -138,6 +139,11 @@ export class OrganizationPage extends EventEmitter<{
             ...this.#idle_monitor.state,
             may_play_notification_sounds: may_play_notification_sounds(this.#settings.current),
         });
+    }
+
+    // Does nothing while the user is logged out, because no web app listens.
+    send_command(command: WebAppCommand): void {
+        send_web_app_command(this.view.webContents, command);
     }
 
     // Call this when the user comes back to the page.

@@ -8,6 +8,7 @@ import {silence_notification_sounds} from "./notification_sounds.ts";
 import {new_notification} from "./notifications.ts";
 import {send} from "./page_messages.ts";
 import {page_state} from "./page_state.ts";
+import {on_event} from "./web_app_commands.ts";
 
 // Unlike the main process, this file runs next to the web app, so it only
 // translates between electron_bridge and messages.  The main process checks
@@ -27,9 +28,7 @@ const electron_bridge: ElectronBridge = {
         }
         return true;
     },
-    on_event() {
-        // The app has no events for the web app yet.
-    },
+    on_event,
     new_notification,
     get_idle_on_system: () => page_state.is_idle,
     get_last_active_on_system: () => page_state.last_active_at,

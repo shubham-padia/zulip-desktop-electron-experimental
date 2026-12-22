@@ -28,6 +28,11 @@ export function page_message_channel(name: PageMessageName): string {
     return `page-message:${name}`;
 }
 
+// What the app can ask of the web app.  The web app chose these names.
+export type WebAppCommand = "logout" | "show-keyboard-shortcuts" | "show-notification-settings";
+
+export const WEB_APP_COMMAND_CHANNEL = "web-app-command";
+
 // The page sends its key, and gets the decrypted token or undefined.
 export const LOGIN_TOKEN_CHANNEL = "page-request:login_token";
 

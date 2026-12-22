@@ -111,3 +111,24 @@ test("ignores messages from other sites", async ({app, shell, servers}) => {
     await send_unread_count("https://example.com", 2);
     await expect(shell.getByRole("button", {name: "Example (1 unread message)"})).toBeVisible();
 });
+
+test("passes commands from the app to the web app", async ({app, servers}) => {
+    const page = await wait_for_page(app, servers[0]!.url);
+    const received = await page.evaluateHandle(() => {
+        const commands: string[] = [];
+        for (const command of ["logout", "show-keyboard-shortcuts"]) {
+            electron_bridge.on_event(command, () => {
+                commands.push(command);
+            });
+        }
+        return commands;
+    });
+    // The menu sends this.
+    await app.evaluate(({webContents}, url) => {
+        webContents
+            .getAllWebContents()
+            .find((contents) => contents.getURL().startsWith(url))!
+            .send("web-app-command", "show-keyboard-shortcuts");
+    }, servers[0]!.url);
+    await expect.poll(async () => received.jsonValue()).toEqual(["show-keyboard-shortcuts"]);
+});
