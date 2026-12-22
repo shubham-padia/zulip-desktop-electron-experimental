@@ -1,14 +1,16 @@
 import path from "node:path";
 
-import {BrowserWindow, type WebContents, session} from "electron/main";
+import {BrowserWindow, type WebContents, nativeTheme, session} from "electron/main";
 
+import {background_color} from "./background_color.ts";
 import {set_permission_policy} from "./permissions.ts";
+import type {SettingsStore} from "./settings_store.ts";
 import {SHELL_ORIGIN} from "./shell_protocol.ts";
 
 const SHELL_URL = `${SHELL_ORIGIN}/index.html`;
 const LINUX_ICON_PATH = path.join(import.meta.dirname, "../../resources/icon-linux.png");
 
-export function create_shell_window(): BrowserWindow {
+export function create_shell_window(settings: SettingsStore): BrowserWindow {
     set_permission_policy(session.defaultSession, () => false);
 
     const window = new BrowserWindow({
@@ -20,16 +22,26 @@ export function create_shell_window(): BrowserWindow {
         minWidth: 500,
         minHeight: 400,
         show: false,
+        backgroundColor: background_color("window", settings.current),
         webPreferences: {
             preload: path.join(import.meta.dirname, "../preload/shell.cjs"),
             // A download can end before the user has clicked in the shell.
             autoplayPolicy: "no-user-gesture-required",
         },
     });
+    follow_theme(window, settings);
     stay_on_shell_page(window.webContents);
     recover_from_crashes(window.webContents);
     void window.loadURL(SHELL_URL);
     return window;
+}
+
+function follow_theme(window: BrowserWindow, settings: SettingsStore): void {
+    const update = (): void => {
+        window.setBackgroundColor(background_color("window", settings.current));
+    };
+    settings.on("change", update);
+    nativeTheme.on("updated", update);
 }
 
 function recover_from_crashes(contents: WebContents): void {

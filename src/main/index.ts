@@ -126,7 +126,7 @@ async function run_app(): Promise<void> {
         bundle_directory: path.join(import.meta.dirname, "../shell"),
         icons_directory,
     });
-    const window = create_shell_window();
+    const window = create_shell_window(settings);
     log_shell_problems(window.webContents);
     const window_file = new JsonFile(path.join(state_directory(), "window.json"));
     import_window_state(zulip_desktop_directory, window_file, window.getBounds());

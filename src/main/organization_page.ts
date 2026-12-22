@@ -8,6 +8,7 @@ import {failure_from_error, is_failure} from "../shared/connection.ts";
 import {ORGANIZATION_ORIGIN_SWITCH, type WebAppCommand} from "../shared/organization_ipc.ts";
 import {may_play_notification_sounds} from "../shared/settings.ts";
 
+import {background_color} from "./background_color.ts";
 import {apply_custom_css} from "./custom_css.ts";
 import {open_in_browser} from "./external_browser.ts";
 import type {IdleMonitor} from "./idle_monitor.ts";
@@ -137,6 +138,7 @@ export class OrganizationPage extends EventEmitter<{
                 additionalArguments: [`${ORGANIZATION_ORIGIN_SWITCH}${origin}`],
             },
         });
+        this.update_background_color();
         this.#handle_links(organization.url);
         handle_page_messages(this.view.webContents, origin, {
             unread_count: (unread_count) => {
@@ -182,6 +184,11 @@ export class OrganizationPage extends EventEmitter<{
     // Also true while a page that the user can see loads again.
     get is_loading(): boolean {
         return this.view.webContents.isLoadingMainFrame();
+    }
+
+    // What the user sees until the page has something to show.
+    update_background_color(): void {
+        this.view.setBackgroundColor(background_color("organization", this.#settings.current));
     }
 
     send_state(): void {

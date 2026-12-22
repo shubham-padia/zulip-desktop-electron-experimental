@@ -1,9 +1,16 @@
 import * as z from "zod/mini";
 
+// "automatic" follows the operating system.
+const theme_schema = z.enum(["automatic", "light", "dark"]);
+
+export type Theme = z.infer<typeof theme_schema>;
+
 export const settings_schema = z.object({
     // Null means the language of the computer.
     language: z.nullable(z.string()),
     start_at_login: z.boolean(),
+    // How the app itself looks.  Each organization has its own setting.
+    theme: theme_schema,
     start_hidden: z.boolean(),
     quit_on_close: z.boolean(),
     show_notifications: z.boolean(),
@@ -48,6 +55,7 @@ export type SettingName = z.infer<typeof setting_name_schema>;
 export const default_settings: Settings = {
     language: null,
     start_at_login: false,
+    theme: "automatic",
     start_hidden: false,
     quit_on_close: false,
     show_notifications: true,

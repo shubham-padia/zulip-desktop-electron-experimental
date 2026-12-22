@@ -1,7 +1,13 @@
 import {EventEmitter} from "node:events";
 import {setTimeout} from "node:timers/promises";
 
-import {type BrowserWindow, type Rectangle, type WebContents, net} from "electron/main";
+import {
+    type BrowserWindow,
+    type Rectangle,
+    type WebContents,
+    nativeTheme,
+    net,
+} from "electron/main";
 
 import {is_failure} from "../shared/connection.ts";
 
@@ -73,7 +79,14 @@ export class OrganizationPages extends EventEmitter<{
                 page.send_state();
             }
         };
+        const update_background_colors = (): void => {
+            for (const page of this.#pages.values()) {
+                page.update_background_color();
+            }
+        };
         settings.on("change", send_state);
+        settings.on("change", update_background_colors);
+        nativeTheme.on("updated", update_background_colors);
         this.#idle_monitor.on("change", send_state);
     }
 

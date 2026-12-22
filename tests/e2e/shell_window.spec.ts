@@ -56,3 +56,12 @@ test("the shell comes back after a crash", async ({app, shell}) => {
         .toBe(true);
     await expect.poll(has_content).toBe(true);
 });
+
+test("the window has the color of the theme while it loads", async ({app, shell}) => {
+    const window_color = async (): Promise<string> =>
+        app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0]!.getBackgroundColor());
+    await shell.evaluate(async () => desktop_app.update_settings({theme: "dark"}));
+    await expect.poll(window_color).toBe("#383267");
+    await shell.evaluate(async () => desktop_app.update_settings({theme: "light"}));
+    await expect.poll(window_color).toBe("#2A264A");
+});

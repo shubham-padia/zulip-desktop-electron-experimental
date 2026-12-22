@@ -73,6 +73,7 @@ connects to nothing.
 
 The names are those of zulip-desktop, so the same file works for both apps. The
 app ignores a name that it does not know, and a language that it does not have.
+The theme has no name there, so users always choose it themselves.
 
 With `autoUpdate` set to `false`, users can still look for an update themselves
 and install it.
