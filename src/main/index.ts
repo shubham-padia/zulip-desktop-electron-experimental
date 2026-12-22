@@ -23,7 +23,7 @@ import {delete_removed_data} from "./removed_data.ts";
 import {secure_fetch} from "./secure_fetch.ts";
 import type {Fetch} from "./server_settings.ts";
 import {SettingsStore} from "./settings_store.ts";
-import {handle_shell_requests, send_shell_state} from "./shell_ipc.ts";
+import {handle_shell_requests, send_shell_command, send_shell_state} from "./shell_ipc.ts";
 import {register_shell_scheme, serve_shell} from "./shell_protocol.ts";
 import {create_shell_window} from "./shell_window.ts";
 import {handle_closing, show_window} from "./window_visibility.ts";
@@ -79,7 +79,7 @@ async function run_app(): Promise<void> {
               ]
             : []),
     ]);
-    const pages = new OrganizationPages(window, organizations);
+    const pages = new OrganizationPages(window, organizations, settings);
     handle_closing(window, pages, settings);
     delete_removed_data({
         organizations,
@@ -87,6 +87,9 @@ async function run_app(): Promise<void> {
         report_failure() {
             void report_undeleted_data(window);
         },
+    });
+    pages.on("notification_clicked", () => {
+        show_window(window);
     });
     powerMonitor.on("resume", () => {
         pages.retry_failed_connections();
@@ -253,6 +256,9 @@ function connect_shell({
     });
     organizations.on("change", send_state);
     pages.on("change", send_state);
+    pages.on("notification_clicked", () => {
+        send_shell_command(shell, "show_organization");
+    });
     settings.on("change", send_state);
 }
 

@@ -9,16 +9,19 @@ import {OrganizationPage} from "./organization_page.ts";
 import {OrganizationRefresher} from "./organization_refresher.ts";
 import type {OrganizationStore} from "./organization_store.ts";
 import {secure_fetch} from "./secure_fetch.ts";
+import type {SettingsStore} from "./settings_store.ts";
 
 // Saving a draft takes a few milliseconds, but a page can hang.
 const UNLOAD_LIMIT_MILLISECONDS = 1000;
 
 // Keeps one page for each organization in the store, and shows the page of the
 // active one in the area that the shell leaves free.
-// Emits "change" when something changes in one of the pages.
-export class OrganizationPages extends EventEmitter<{change: []}> {
+// Emits "change" when something changes in one of the pages, and
+// "notification_clicked" after making the page that sent it active.
+export class OrganizationPages extends EventEmitter<{change: []; notification_clicked: []}> {
     readonly #window: BrowserWindow;
     readonly #organizations: OrganizationStore;
+    readonly #settings: SettingsStore;
     readonly #pages = new Map<string, OrganizationPage>();
     // These stay when a server moves and gets a new page.
     readonly #refreshers = new Map<string, OrganizationRefresher>();
@@ -26,10 +29,11 @@ export class OrganizationPages extends EventEmitter<{change: []}> {
     // Set once the pages may go away, because the app is about to quit.
     #closing: Promise<void> | undefined;
 
-    constructor(window: BrowserWindow, organizations: OrganizationStore) {
+    constructor(window: BrowserWindow, organizations: OrganizationStore, settings: SettingsStore) {
         super();
         this.#window = window;
         this.#organizations = organizations;
+        this.#settings = settings;
         this.#update();
         organizations.on("change", () => {
             this.#update();
@@ -104,6 +108,7 @@ export class OrganizationPages extends EventEmitter<{change: []}> {
             if (!this.#pages.has(organization_id)) {
                 const page: OrganizationPage = new OrganizationPage({
                     organization,
+                    settings: this.#settings,
                     is_in_use: () => this.#window.isFocused() && this.#is_shown(page),
                     is_known_origin: (origin) =>
                         this.#is_origin_in_session(origin, organization.session_partition),
@@ -130,6 +135,12 @@ export class OrganizationPages extends EventEmitter<{change: []}> {
                 );
                 page.on("outdated", () => {
                     refresher.refresh();
+                });
+                page.on("notification_clicked", () => {
+                    this.#organizations.set_active(organization_id);
+                    this.emit("notification_clicked");
+                    // The window did not have the focus before.
+                    page.view.webContents.focus();
                 });
                 this.#pages.set(organization_id, page);
             }

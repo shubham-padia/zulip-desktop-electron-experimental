@@ -1,5 +1,7 @@
 import type {Session} from "electron/main";
 
+import {type Settings, may_notify} from "../shared/settings.ts";
+
 // Whether a page of this origin may use a permission, such as "notifications".
 type PermissionPolicy = (permission: string, origin: string) => boolean;
 
@@ -20,7 +22,7 @@ function origin_of(url: string): string {
 
 export function organization_page_may_use(
     permission: string,
-    {is_known_origin}: {is_known_origin: boolean},
+    {is_known_origin, settings}: {is_known_origin: boolean; settings: Settings},
 ): boolean {
     switch (permission) {
         case "fullscreen":
@@ -28,7 +30,7 @@ export function organization_page_may_use(
             // app decides which of its frames may ask for this.
             return true;
         case "notifications":
-            return is_known_origin;
+            return is_known_origin && may_notify(settings);
         default:
             return false;
     }

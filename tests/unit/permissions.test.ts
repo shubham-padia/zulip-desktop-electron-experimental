@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import {test} from "node:test";
 
 import {organization_page_may_use} from "../../src/main/permissions.ts";
+import {default_settings} from "../../src/shared/settings.ts";
 
 test("allows only the permissions that an organization needs", () => {
-    const own_page = {is_known_origin: true};
-    const embedded_page = {is_known_origin: false};
+    const own_page = {is_known_origin: true, settings: default_settings};
+    const embedded_page = {is_known_origin: false, settings: default_settings};
     // The end-to-end tests cannot check this, because the window would cover
     // the screen of the person who runs them.
     assert.equal(organization_page_may_use("fullscreen", own_page), true);

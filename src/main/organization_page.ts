@@ -16,6 +16,7 @@ import {organization_page_may_use, set_permission_policy} from "./permissions.ts
 import {PRESS_EVENT_TYPES} from "./press_events.ts";
 import {retry_delay} from "./retry_delay.ts";
 import {fetch_server_settings} from "./server_settings.ts";
+import type {SettingsStore} from "./settings_store.ts";
 
 // Chromium reports this when something else replaces a navigation, such as a
 // download.
@@ -32,6 +33,7 @@ export class OrganizationPage extends EventEmitter<{
     // The server may have a new name, icon, version or address for the
     // organization.
     outdated: [];
+    notification_clicked: [];
 }> {
     // A server that moves gets a new page.
     readonly url: string;
@@ -54,10 +56,12 @@ export class OrganizationPage extends EventEmitter<{
 
     constructor({
         organization,
+        settings,
         is_in_use,
         is_known_origin,
     }: {
         organization: Organization;
+        settings: SettingsStore;
         // Whether the user could be clicking in the page right now.
         is_in_use: () => boolean;
         // A session has a single permission policy.  Organizations can share
@@ -72,6 +76,7 @@ export class OrganizationPage extends EventEmitter<{
         set_permission_policy(organization_session, (permission, requesting_origin) =>
             organization_page_may_use(permission, {
                 is_known_origin: is_known_origin(requesting_origin),
+                settings: settings.current,
             }),
         );
         this.view = new WebContentsView({
@@ -88,6 +93,9 @@ export class OrganizationPage extends EventEmitter<{
             },
             organization_changed: () => {
                 this.emit("outdated");
+            },
+            notification_clicked: () => {
+                this.emit("notification_clicked");
             },
         });
         this.#watch_connection();

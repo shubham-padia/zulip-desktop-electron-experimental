@@ -37,15 +37,25 @@ export const legacy_settings_schema = z.partial(
 // zulip-desktop used other names for its settings.  They are still in the
 // configuration files that administrators deploy.
 const NEW_NAMES: ReadonlyMap<string, keyof Settings> = new Map([
+    ["dnd", "do_not_disturb"],
     ["quitOnClose", "quit_on_close"],
+    ["showNotification", "show_notifications"],
     ["startMinimized", "start_hidden"],
 ]);
 
 export function convert_legacy_settings(
     legacy_settings: Record<string, unknown>,
 ): Record<string, unknown> {
+    // While Do Not Disturb was on, zulip-desktop turned other settings off, and
+    // kept what the user had chosen here.
+    const settings_before_dnd =
+        legacy_settings["dnd"] === true &&
+        typeof legacy_settings["dndPreviousSettings"] === "object"
+            ? legacy_settings["dndPreviousSettings"]
+            : {};
+    const user_settings = {...legacy_settings, ...settings_before_dnd};
     const settings: Record<string, unknown> = {};
-    for (const [name, value] of Object.entries(legacy_settings)) {
+    for (const [name, value] of Object.entries(user_settings)) {
         const new_name = NEW_NAMES.get(name);
         if (new_name !== undefined) {
             settings[new_name] = value;

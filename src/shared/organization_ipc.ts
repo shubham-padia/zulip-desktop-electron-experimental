@@ -8,6 +8,7 @@ export type PageMessages = {
     // There is a new name or icon.  Does not say which, because the app asks the
     // server, as it does when a page loads.
     organization_changed: undefined;
+    notification_clicked: undefined;
 };
 
 export type PageMessageName = keyof PageMessages;
@@ -17,6 +18,7 @@ export const page_message_schemas: {
 } = {
     unread_count: z.int().check(z.minimum(0)),
     organization_changed: z.undefined(),
+    notification_clicked: z.undefined(),
 };
 
 export function page_message_channel(name: PageMessageName): string {

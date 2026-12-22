@@ -1,12 +1,10 @@
-import {contextBridge, ipcRenderer} from "electron/renderer";
+import {contextBridge} from "electron/renderer";
 
-import {
-    ORGANIZATION_ORIGIN_SWITCH,
-    type PageMessageName,
-    page_message_channel,
-} from "../shared/organization_ipc.ts";
+import {ORGANIZATION_ORIGIN_SWITCH} from "../shared/organization_ipc.ts";
 
 import type {ElectronBridge} from "./electron_bridge.ts";
+import {new_notification} from "./notifications.ts";
+import {send} from "./page_messages.ts";
 
 // Unlike the main process, this file runs next to the web app, so it only
 // translates between electron_bridge and messages.  The main process checks
@@ -29,11 +27,8 @@ const electron_bridge: ElectronBridge = {
     on_event() {
         // The app has no events for the web app yet.
     },
+    new_notification,
 };
-
-function send(name: PageMessageName, value?: unknown): void {
-    ipcRenderer.send(page_message_channel(name), value);
-}
 
 // An organization's view can show another site while the user logs in.  That
 // site must not reach the app.

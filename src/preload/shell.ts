@@ -2,7 +2,9 @@ import {contextBridge, ipcRenderer} from "electron/renderer";
 
 import {
     type DesktopApp,
+    SHELL_COMMAND_CHANNEL,
     SHELL_STATE_CHANNEL,
+    type ShellCommand,
     type ShellRequestName,
     type ShellRequests,
     type ShellState,
@@ -20,6 +22,11 @@ const desktop_app: DesktopApp = {
     on_state(listener) {
         ipcRenderer.on(SHELL_STATE_CHANNEL, (_event, state: ShellState) => {
             listener(state);
+        });
+    },
+    on_command(listener) {
+        ipcRenderer.on(SHELL_COMMAND_CHANNEL, (_event, command: ShellCommand) => {
+            listener(command);
         });
     },
 };

@@ -4,4 +4,14 @@
 export type ElectronBridge = {
     send_event: (event_name: string | symbol, ...args: unknown[]) => boolean;
     on_event: (event_name: string, listener: (...args: unknown[]) => void) => void;
+    new_notification: (
+        title: string,
+        options: NotificationOptions,
+        dispatch: (type: string, event_init: EventInit) => boolean,
+    ) => NotificationData;
 };
+
+type NotificationData = Pick<
+    Notification,
+    "body" | "close" | "data" | "dir" | "icon" | "lang" | "tag" | "title"
+>;

@@ -79,6 +79,12 @@ export function shell_request_channel(name: ShellRequestName): string {
 
 export const SHELL_STATE_CHANNEL = "shell-state";
 
+// What the main process asks of the shell.  "show_organization" closes
+// anything that covers the active organization.
+export type ShellCommand = "show_organization";
+
+export const SHELL_COMMAND_CHANNEL = "shell-command";
+
 // The type of window.desktop_app in the shell.
 export type DesktopApp = {
     [Name in ShellRequestName]: ShellRequests[Name]["params"] extends undefined
@@ -86,4 +92,5 @@ export type DesktopApp = {
         : (params: ShellRequests[Name]["params"]) => Promise<ShellRequests[Name]["result"]>;
 } & {
     on_state: (listener: (state: ShellState) => void) => void;
+    on_command: (listener: (command: ShellCommand) => void) => void;
 };

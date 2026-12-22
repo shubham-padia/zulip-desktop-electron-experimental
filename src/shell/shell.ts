@@ -132,5 +132,12 @@ desktop_app.on_state((new_state) => {
     state = new_state;
     render();
 });
+desktop_app.on_command((command) => {
+    switch (command) {
+        case "show_organization":
+            close_form();
+            break;
+    }
+});
 new ResizeObserver(report_content_bounds).observe(content);
 render();

@@ -1,7 +1,9 @@
 import type {IpcMainInvokeEvent, WebContents} from "electron/main";
 
 import {
+    SHELL_COMMAND_CHANNEL,
     SHELL_STATE_CHANNEL,
+    type ShellCommand,
     type ShellRequestName,
     type ShellRequests,
     type ShellState,
@@ -43,6 +45,10 @@ export function handle_shell_requests(shell: WebContents, handlers: ShellRequest
 
 export function send_shell_state(shell: WebContents, state: ShellState): void {
     shell.send(SHELL_STATE_CHANNEL, state);
+}
+
+export function send_shell_command(shell: WebContents, command: ShellCommand): void {
+    shell.send(SHELL_COMMAND_CHANNEL, command);
 }
 
 function is_from_shell_page(event: IpcMainInvokeEvent): boolean {

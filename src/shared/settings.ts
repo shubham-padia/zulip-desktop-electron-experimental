@@ -3,6 +3,8 @@ import * as z from "zod/mini";
 export const settings_schema = z.object({
     start_hidden: z.boolean(),
     quit_on_close: z.boolean(),
+    show_notifications: z.boolean(),
+    do_not_disturb: z.boolean(),
 });
 
 export const settings_changes_schema = z.partial(settings_schema);
@@ -18,4 +20,12 @@ export type SettingName = z.infer<typeof setting_name_schema>;
 export const default_settings: Settings = {
     start_hidden: false,
     quit_on_close: false,
+    show_notifications: true,
+    do_not_disturb: false,
 };
+
+// Do Not Disturb does not change the other settings, so there is nothing to
+// restore when it ends.
+export function may_notify(settings: Settings): boolean {
+    return settings.show_notifications && !settings.do_not_disturb;
+}
