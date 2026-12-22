@@ -20,6 +20,7 @@
     "Organization shortcuts": "Organisation shortcuts",
     "Organizations": "Organisations",
     "Previous organization": "Previous organisation",
+    "Removes all organizations and settings from this computer. Your Zulip accounts aren't affected.": "Removes all organisations and settings from this computer. Your Zulip accounts aren't affected.",
     "Saved. Your organizations are reloading.": "Saved. Your organisations are reloading.",
     "Saves a zip file to your downloads folder. It includes your organizations' addresses and your app settings.": "Saves a zip file to your downloads folder. It includes your organisations' addresses and your app settings.",
     "Show or hide the organization list": "Show or hide the organisation list",
@@ -31,6 +32,8 @@
     "Switch to organization 1 to 9": "Switch to organisation 1 to 9",
     "Switch to previous organization": "Switch to previous organisation",
     "The list of your organizations is damaged. You may have to add your previous organizations again. The damaged list is still in {directory}.": "The list of your organisations is damaged. You may have to add your previous organisations again. The damaged list is still in {directory}.",
+    "This logs you out of every organization and removes all app settings from this computer. You can't undo it.": "This logs you out of every organisation and removes all app settings from this computer. You can't undo it.",
+    "This logs you out of every organization and removes all app settings from this computer. You can't undo it. Your administrator's organizations and settings will come back.": "This logs you out of every organisation and removes all app settings from this computer. You can't undo it. Your administrator's organisations and settings will come back.",
     "Zulip could not import everything from its previous version. You can add the missing organizations again. The old list is still in {directory}.": "Zulip could not import everything from its previous version. You can add the missing organisations again. The old list is still in {directory}.",
     "Zulip's other shortcuts are in each organization. Press ? there to see them.": "Zulip's other shortcuts are in each organisation. Press ? there to see them."
 }

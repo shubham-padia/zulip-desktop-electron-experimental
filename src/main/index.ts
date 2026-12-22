@@ -33,7 +33,7 @@ import {OrganizationPages} from "./organization_pages.ts";
 import {OrganizationStore} from "./organization_store.ts";
 import {ProxySwitch, find_unusable_field} from "./proxy.ts";
 import {delete_removed_data} from "./removed_data.ts";
-import {reset_app, restart_this_app} from "./reset_app.ts";
+import {confirm_reset, reset_app, restart_this_app} from "./reset_app.ts";
 import {save_and_show_logs, save_logs} from "./save_logs.ts";
 import {secure_fetch} from "./secure_fetch.ts";
 import {type Fetch, UNKNOWN_VERSION} from "./server_settings.ts";
@@ -472,6 +472,24 @@ function connect_shell({
         }
     }
 
+    async function ask_and_reset(): Promise<void> {
+        const is_managed =
+            settings.locked_names.length > 0 ||
+            organizations.organizations.some((organization) =>
+                managed_organizations.is_managed(organization),
+            );
+        if (await confirm_reset(window, {is_managed})) {
+            changes.save(
+                () => {
+                    reset_app(settings, updater);
+                },
+                () => {
+                    void ask_and_reset();
+                },
+            );
+        }
+    }
+
     handle_shell_requests(shell, {
         get_state,
         get_translation: () => app_language.translation,
@@ -593,10 +611,8 @@ function connect_shell({
         async restart_app() {
             await restart_this_app(updater);
         },
-        reset_app() {
-            changes.save(() => {
-                reset_app(settings, updater);
-            });
+        async reset_app() {
+            await ask_and_reset();
         },
         set_unread_image(image) {
             unread_total.set_image(image);

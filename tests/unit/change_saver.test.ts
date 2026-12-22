@@ -73,3 +73,20 @@ test("says which folder the app may not write to", (t) => {
     });
     assert.deepEqual(saver.failure, {reason: "not_allowed", folder});
 });
+
+test("asks again before it tries some changes again", (t) => {
+    t.mock.method(console, "error", () => undefined);
+    const saver = new ChangeSaver();
+    const events: string[] = [];
+    saver.save(
+        () => {
+            events.push("change");
+            throw new Error("No space");
+        },
+        () => {
+            events.push("question");
+        },
+    );
+    saver.retry();
+    assert.deepEqual(events, ["change", "question"]);
+});

@@ -6,7 +6,13 @@ import path from "node:path";
 
 import type {ElectronApplication} from "@playwright/test";
 
-import {REPOSITORY_ROOT, test as base, expect, test_switches} from "./lib/fixtures.ts";
+import {
+    REPOSITORY_ROOT,
+    answer_questions,
+    test as base,
+    expect,
+    test_switches,
+} from "./lib/fixtures.ts";
 
 const test = base.extend<{is_reset_requested: boolean}>({
     is_reset_requested: [false, {option: true}],
@@ -45,10 +51,19 @@ test.describe("with a setting that a reset has to turn off", () => {
         user_data_directory,
     }) => {
         const calls = await record_restart(app);
+        await shell.getByRole("button", {name: "Settings", exact: true}).click();
+        await shell.getByRole("button", {name: "Advanced"}).click();
+        const reset_button = shell.getByRole("button", {name: "Reset app"});
+        const refused_questions = await answer_questions(app, "Cancel");
+        await reset_button.click();
+        await expect.poll(refused_questions).toEqual(["Reset the app?"]);
+        expect(await fs.readdir(user_data_directory)).not.toContain("reset-requested");
+
+        await answer_questions(app, "Reset app");
         const state_directory = path.join(user_data_directory, "state");
         await fs.chmod(state_directory, 0o500);
         try {
-            await shell.evaluate(async () => desktop_app.reset_app());
+            await reset_button.click();
             await expect.poll(calls).toEqual(["relaunch", "quit"]);
         } finally {
             await fs.chmod(state_directory, 0o700);
@@ -60,6 +75,7 @@ test.describe("with a setting that a reset has to turn off", () => {
 test("says so when it cannot start a reset", async ({app, shell, user_data_directory}) => {
     test.skip(process.platform === "win32", "Windows ignores the mode of a folder");
     const calls = await record_restart(app);
+    await answer_questions(app, "Reset app");
     await fs.chmod(user_data_directory, 0o500);
     try {
         await shell.evaluate(async () => desktop_app.reset_app());
@@ -67,6 +83,12 @@ test("says so when it cannot start a reset", async ({app, shell, user_data_direc
         // On macOS, the temporary folder is behind a link, which the app resolves.
         const folder = await fs.realpath(user_data_directory);
         expect(save_failure).toEqual({reason: "not_allowed", folder});
+        expect(await calls()).toEqual([]);
+
+        // The user may have changed their mind since the first question.
+        const questions = await answer_questions(app, "Cancel");
+        await shell.getByRole("button", {name: "Try again"}).click();
+        await expect.poll(questions).toEqual(["Reset the app?"]);
         expect(await calls()).toEqual([]);
     } finally {
         await fs.chmod(user_data_directory, 0o700);

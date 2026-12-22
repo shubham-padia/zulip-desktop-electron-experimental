@@ -161,7 +161,8 @@ export type ShellRequests = {
     // Shows the last saved file in its folder.
     show_saved_logs: {params: undefined; result: undefined};
     restart_app: {params: undefined; result: undefined};
-    // Deletes every login and setting, and restarts the app.  Ask the user first.
+    // Deletes every login and setting, and restarts the app, if the user
+    // confirms that.
     reset_app: {params: undefined; result: undefined};
     set_unread_image: {params: UnreadImage; result: undefined};
     check_for_updates: {params: undefined; result: undefined};

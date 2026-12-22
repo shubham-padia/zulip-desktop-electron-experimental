@@ -10,23 +10,27 @@ const NOT_ALLOWED_CODES = new Set(["EACCES", "EPERM", "EROFS"]);
 // a failed change has no effect.  Emits "change" when `failure` changes.
 export class ChangeSaver extends EventEmitter<{change: []}> {
     failure: SaveFailure | null = null;
-    #failed_change: (() => void) | undefined;
+    #retry: (() => void) | undefined;
 
-    save(change: () => void): void {
+    // A change that needs a question also needs another way to try it again.
+    save(
+        change: () => void,
+        retry = (): void => {
+            this.save(change);
+        },
+    ): void {
         try {
             change();
         } catch (error) {
             console.error("Could not save a change.", error);
-            this.#set_failure(describe_failure(error), change);
+            this.#set_failure(describe_failure(error), retry);
             return;
         }
         this.dismiss();
     }
 
     retry(): void {
-        if (this.#failed_change !== undefined) {
-            this.save(this.#failed_change);
-        }
+        this.#retry?.();
     }
 
     dismiss(): void {
@@ -35,9 +39,9 @@ export class ChangeSaver extends EventEmitter<{change: []}> {
         }
     }
 
-    #set_failure(failure: SaveFailure | null, failed_change: (() => void) | undefined): void {
+    #set_failure(failure: SaveFailure | null, retry: (() => void) | undefined): void {
         this.failure = failure;
-        this.#failed_change = failed_change;
+        this.#retry = retry;
         this.emit("change");
     }
 }
