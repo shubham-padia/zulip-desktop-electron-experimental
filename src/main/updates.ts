@@ -7,7 +7,9 @@ import {autoUpdater} from "electron-updater";
 import {JsonFile} from "./json_file.ts";
 import type {OrganizationPages} from "./organization_pages.ts";
 import type {SettingsStore} from "./settings_store.ts";
+import {show_system_notification} from "./system_notifications.ts";
 import {UpdateHistory} from "./update_history.ts";
+import {UpdateMessages} from "./update_messages.ts";
 import {make_update_source} from "./update_source.ts";
 import {Updater} from "./updater.ts";
 
@@ -37,6 +39,12 @@ export function start_updates({
     const updater = new Updater(source, settings, history);
     app.on("will-quit", () => {
         updater.record_quit();
+    });
+    new UpdateMessages({
+        updater,
+        settings,
+        history,
+        show_notification: show_system_notification,
     });
     return updater;
 }
