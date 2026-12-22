@@ -1,3 +1,6 @@
+import type {OrganizationSummary} from "../../src/shared/shell_ipc.ts";
+
+import {FakeZulipServer} from "./lib/fake_zulip_server.ts";
 import {expect, test, wait_for_page} from "./lib/fixtures.ts";
 
 test.use({organization_names: ["Broken", "Working"]});
@@ -45,6 +48,34 @@ test("lets the user try again after the server was down", async ({app, shell, se
     await server!.start(port);
     await shell.getByRole("button", {name: "Try again"}).click();
     await expect(shell.getByRole("button", {name: "Try again"})).toBeHidden();
+});
+
+test("loads a missing icon once the server is back", async ({app, shell}) => {
+    const server = new FakeZulipServer("New");
+    server.broken_paths.add("/icon.png");
+    await server.start();
+    const new_organization = async (): Promise<OrganizationSummary | undefined> => {
+        const {organizations} = await shell.evaluate(async () => desktop_app.get_state());
+        return organizations.find(({name}) => name === "New");
+    };
+    await shell.evaluate(async (url) => desktop_app.add_organization({address: url}), server.url);
+    const page = await wait_for_page(app, server.url);
+    await expect.poll(async () => (await new_organization())?.connection.status).toBe("ready");
+    expect((await new_organization())!.icon_url).toBeNull();
+
+    server.status = 503;
+    await page.reload();
+    await expect
+        .poll(async () => (await new_organization())?.connection.status)
+        .toBe("server_error");
+    server.status = 200;
+    server.broken_paths.delete("/icon.png");
+    const {organization_id} = (await new_organization())!;
+    await shell.evaluate(async (params) => desktop_app.retry_connection(params), {
+        organization_id,
+    });
+    await expect.poll(async () => (await new_organization())?.icon_url).not.toBeNull();
+    await server.stop();
 });
 
 test("ignores a late answer after the page works again", async ({app, shell, servers}) => {

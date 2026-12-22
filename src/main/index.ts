@@ -18,6 +18,7 @@ import {add_organization} from "./add_organization.ts";
 import {ChangeSaver} from "./change_saver.ts";
 import {JsonFile} from "./json_file.ts";
 import {managed_configuration_path, read_managed_configuration} from "./managed_configuration.ts";
+import {OrganizationIcons} from "./organization_icons.ts";
 import {OrganizationPages} from "./organization_pages.ts";
 import {OrganizationStore} from "./organization_store.ts";
 import {delete_removed_data} from "./removed_data.ts";
@@ -25,7 +26,7 @@ import {secure_fetch} from "./secure_fetch.ts";
 import type {Fetch} from "./server_settings.ts";
 import {SettingsStore} from "./settings_store.ts";
 import {handle_shell_requests, send_shell_command, send_shell_state} from "./shell_ipc.ts";
-import {register_shell_scheme, serve_shell} from "./shell_protocol.ts";
+import {icon_address, register_shell_scheme, serve_shell} from "./shell_protocol.ts";
 import {create_shell_window} from "./shell_window.ts";
 import {handle_closing, show_window} from "./window_visibility.ts";
 
@@ -42,7 +43,11 @@ async function run_app(): Promise<void> {
     // and use a login page that works with the desktop app.
     app.userAgentFallback = `ZulipElectron/${app.getVersion()} ${app.userAgentFallback}`;
     await app.whenReady();
-    serve_shell(path.join(import.meta.dirname, "../shell"));
+    const icons_directory = path.join(app.getPath("userData"), "organization-icons");
+    serve_shell({
+        bundle_directory: path.join(import.meta.dirname, "../shell"),
+        icons_directory,
+    });
 
     const managed_configuration = read_managed_configuration(
         managed_configuration_path(process.platform),
@@ -80,6 +85,11 @@ async function run_app(): Promise<void> {
               ]
             : []),
     ]);
+    const icons = new OrganizationIcons({
+        directory: icons_directory,
+        organizations,
+        fetch: async (url, options) => net.fetch(url, options),
+    });
     const pages = new OrganizationPages(window, organizations, settings);
     handle_closing(window, pages, settings);
     delete_removed_data({
@@ -92,10 +102,13 @@ async function run_app(): Promise<void> {
     pages.on("notification_clicked", () => {
         show_window(window);
     });
+    pages.on("recovered", ({icon_url}) => {
+        icons.retry(icon_url);
+    });
     powerMonitor.on("resume", () => {
         pages.retry_failed_connections();
     });
-    connect_shell({shell: window.webContents, settings, organizations, pages});
+    connect_shell({shell: window.webContents, settings, organizations, icons, pages});
     if (!app.commandLine.hasSwitch(HIDDEN_SWITCH) && !settings.current.start_hidden) {
         window.once("ready-to-show", () => {
             window.show();
@@ -206,31 +219,37 @@ function connect_shell({
     shell,
     settings,
     organizations,
+    icons,
     pages,
 }: {
     shell: WebContents;
     settings: SettingsStore;
     organizations: OrganizationStore;
+    icons: OrganizationIcons;
     pages: OrganizationPages;
 }): void {
     const changes = new ChangeSaver();
 
     function get_state(): ShellState {
         return {
-            organizations: organizations.organizations.map(({organization_id, name, url}) => {
-                const page = pages.get(organization_id);
-                return {
-                    organization_id,
-                    name,
-                    url,
-                    connection: page?.connection ?? {status: "loading"},
-                    next_try_at: page?.next_try_at ?? null,
-                    unread_count: page?.unread_count ?? 0,
-                    is_loading: page?.is_loading ?? false,
-                    is_logged_out: page?.is_logged_out ?? false,
-                    can_go_back: page?.can_go_back ?? false,
-                };
-            }),
+            organizations: organizations.organizations.map(
+                ({organization_id, name, url, icon_url}) => {
+                    const icon_name = icons.file_name(icon_url);
+                    const page = pages.get(organization_id);
+                    return {
+                        organization_id,
+                        name,
+                        url,
+                        icon_url: icon_name && icon_address(icon_name),
+                        connection: page?.connection ?? {status: "loading"},
+                        next_try_at: page?.next_try_at ?? null,
+                        unread_count: page?.unread_count ?? 0,
+                        is_loading: page?.is_loading ?? false,
+                        is_logged_out: page?.is_logged_out ?? false,
+                        can_go_back: page?.can_go_back ?? false,
+                    };
+                },
+            ),
             active_organization_id: organizations.active_organization?.organization_id ?? null,
             settings: settings.current,
             locked_settings: settings.locked_names,
@@ -279,6 +298,7 @@ function connect_shell({
         },
     });
     organizations.on("change", send_state);
+    icons.on("change", send_state);
     pages.on("change", send_state);
     pages.on("notification_clicked", () => {
         send_shell_command(shell, "show_organization");

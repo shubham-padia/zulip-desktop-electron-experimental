@@ -41,6 +41,8 @@ export class OrganizationPage extends EventEmitter<{
     // The server may have a new name, icon, version or address for the
     // organization.
     outdated: [];
+    // The page loads again after a failure.
+    recovered: [];
     notification_clicked: [];
 }> {
     // A server that moves gets a new page.
@@ -65,6 +67,7 @@ export class OrganizationPage extends EventEmitter<{
     // Whether the user has done anything since the page last opened such a link.
     #may_open_login_link = true;
     #failed_attempts = 0;
+    #has_failed = false;
     #retry_timer: NodeJS.Timeout | undefined;
     // Aborted when it is too late for the answer of a server check to matter.
     #check_abort_controller = new AbortController();
@@ -249,6 +252,10 @@ export class OrganizationPage extends EventEmitter<{
                     this.#crashed_url = undefined;
                 }, STABLE_AFTER_MILLISECONDS);
                 this.#set_connection({status: "ready"});
+                if (this.#has_failed) {
+                    this.#has_failed = false;
+                    this.emit("recovered");
+                }
                 // Also on another site, which can be the new address of the server.
                 this.emit("outdated");
             }
@@ -293,6 +300,7 @@ export class OrganizationPage extends EventEmitter<{
 
     #fail(failure: PageFailure): void {
         this.#stop_retrying();
+        this.#has_failed = true;
         this.#failed_attempts += 1;
         const delay = retry_delay(this.#failed_attempts);
         this.next_try_at = Date.now() + delay;

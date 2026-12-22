@@ -51,5 +51,18 @@ test.describe("without organizations", () => {
         );
         await wait_for_page(app, server.url);
         await server.stop();
+
+        // The app has its own copy of the icon, which the shell may load.
+        const load_icon = async (): Promise<number> =>
+            shell.evaluate(async () => {
+                const {organizations} = await desktop_app.get_state();
+                const image = new Image();
+                image.src = organizations[0]!.icon_url ?? "";
+                await image.decode();
+                return image.naturalWidth;
+            });
+        await expect(async () => {
+            expect(await load_icon()).toBe(1);
+        }).toPass();
     });
 });

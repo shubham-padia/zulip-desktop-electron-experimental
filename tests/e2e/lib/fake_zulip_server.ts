@@ -1,6 +1,12 @@
 import http from "node:http";
 import type {AddressInfo} from "node:net";
 
+// One transparent pixel.
+const ICON = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+    "base64",
+);
+
 // Stands in for a Zulip server.  Tests change its fields to choose how it
 // answers.
 export class FakeZulipServer {
@@ -87,6 +93,9 @@ export class FakeZulipServer {
                     zulip_feature_level: 400,
                 }),
             );
+        } else if (request.url === "/icon.png") {
+            response.setHeader("Content-Type", "image/png");
+            response.end(ICON);
         } else {
             response.setHeader("Content-Type", "text/html");
             response.end(`<!doctype html><title>${this.realm_name}</title>${this.page_html}`);

@@ -8,7 +8,7 @@ import {is_failure} from "../shared/connection.ts";
 import {IdleMonitor} from "./idle_monitor.ts";
 import {OrganizationPage} from "./organization_page.ts";
 import {OrganizationRefresher} from "./organization_refresher.ts";
-import type {OrganizationStore} from "./organization_store.ts";
+import type {Organization, OrganizationStore} from "./organization_store.ts";
 import {secure_fetch} from "./secure_fetch.ts";
 import type {SettingsStore} from "./settings_store.ts";
 
@@ -19,7 +19,12 @@ const UNLOAD_LIMIT_MILLISECONDS = 1000;
 // active one in the area that the shell leaves free.
 // Emits "change" when something changes in one of the pages, and
 // "notification_clicked" after making the page that sent it active.
-export class OrganizationPages extends EventEmitter<{change: []; notification_clicked: []}> {
+export class OrganizationPages extends EventEmitter<{
+    change: [];
+    notification_clicked: [];
+    // The page of this organization loads again after a failure.
+    recovered: [Organization];
+}> {
     readonly #window: BrowserWindow;
     readonly #organizations: OrganizationStore;
     readonly #settings: SettingsStore;
@@ -146,6 +151,12 @@ export class OrganizationPages extends EventEmitter<{change: []; notification_cl
                 );
                 page.on("outdated", () => {
                     refresher.refresh();
+                });
+                page.on("recovered", () => {
+                    const recovered_organization = this.#organizations.get(organization_id);
+                    if (recovered_organization !== undefined) {
+                        this.emit("recovered", recovered_organization);
+                    }
                 });
                 page.on("notification_clicked", () => {
                     this.#organizations.set_active(organization_id);

@@ -13,6 +13,8 @@ export type OrganizationSummary = {
     organization_id: string;
     name: string;
     url: string;
+    // Null while the app has no copy of the icon.
+    icon_url: string | null;
     connection: Connection;
     // When the app will try to connect again, in milliseconds like Date.now().
     next_try_at: number | null;
