@@ -16,6 +16,7 @@ export type OrganizationSummary = {
     // When the app will try to connect again, in milliseconds like Date.now().
     next_try_at: number | null;
     unread_count: number;
+    is_loading: boolean;
     is_logged_out: boolean;
     can_go_back: boolean;
 };

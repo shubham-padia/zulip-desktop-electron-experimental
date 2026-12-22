@@ -142,6 +142,11 @@ export class OrganizationPage extends EventEmitter<{
         return this.view.webContents.navigationHistory.canGoBack();
     }
 
+    // Also true while a page that the user can see loads again.
+    get is_loading(): boolean {
+        return this.view.webContents.isLoadingMainFrame();
+    }
+
     send_state(): void {
         send_page_state(this.view.webContents, {
             ...this.#idle_monitor.state,
@@ -254,6 +259,11 @@ export class OrganizationPage extends EventEmitter<{
                 this.emit("change");
             }
         });
+        const emit_change = (): void => {
+            this.emit("change");
+        };
+        contents.on("did-start-loading", emit_change);
+        contents.on("did-stop-loading", emit_change);
         contents.on("did-fail-load", (_event, error_code, error, _url, is_main_frame) => {
             if (is_main_frame && error_code !== ERR_ABORTED) {
                 this.#fail(failure_from_error(error));

@@ -10,6 +10,8 @@ export class FakeZulipServer {
     readonly broken_paths = new Set<string>();
     // Requests for the server settings wait for this.
     settings_gate: Promise<void> = Promise.resolve();
+    // Requests for everything else wait for this.
+    page_gate: Promise<void> = Promise.resolve();
     page_html = "<h1>Zulip web app</h1>";
     // The address that the server calls its own, if it has moved.
     new_url: string | undefined;
@@ -66,6 +68,8 @@ export class FakeZulipServer {
         this.user_agents.set(request.url ?? "", request.headers["user-agent"]);
         if (request.url === "/api/v1/server_settings") {
             await this.settings_gate;
+        } else {
+            await this.page_gate;
         }
         response.statusCode = this.broken_paths.has(request.url ?? "") ? 500 : this.status;
         const redirect = this.redirects.get(request.url ?? "");

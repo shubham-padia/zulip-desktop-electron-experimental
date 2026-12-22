@@ -186,3 +186,20 @@ test("goes back in the history of an organization", async ({app, shell, servers}
     await page.waitForURL(`${servers[0]!.url}/`);
     await expect.poll(can_go_back).toEqual([false, false]);
 });
+
+test("knows whether a page is loading", async ({app, shell, servers}) => {
+    const [server] = servers;
+    const page = await wait_for_page(app, server!.url);
+    const is_loading = async (): Promise<boolean> =>
+        shell.evaluate(async () => (await desktop_app.get_state()).organizations[0]!.is_loading);
+    await expect.poll(is_loading).toBe(false);
+
+    const answer = Promise.withResolvers<undefined>();
+    server!.page_gate = answer.promise;
+    await page.evaluate(() => {
+        location.reload();
+    });
+    await expect.poll(is_loading).toBe(true);
+    answer.resolve(undefined);
+    await expect.poll(is_loading).toBe(false);
+});
