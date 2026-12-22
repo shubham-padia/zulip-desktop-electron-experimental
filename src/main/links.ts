@@ -45,6 +45,16 @@ export function is_browser_login_link({
     );
 }
 
+// Whether a link leads to a view of an organization's web app, such as a
+// message, and not to another page on its server.
+export function is_web_app_link(organization_url: string, target_url: string): boolean {
+    const {origin} = new URL(organization_url);
+    const target = URL.parse(target_url);
+    // Anything else in the address, even an empty query, would load the web app
+    // again.
+    return target !== null && target.hash !== "" && target.href === `${origin}/${target.hash}`;
+}
+
 // Zulip sends everyone who is not logged in to a page below one of these.
 const LOGIN_PATHS = ["/login/", "/accounts/"];
 

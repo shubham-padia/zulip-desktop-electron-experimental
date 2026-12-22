@@ -59,6 +59,7 @@ export class OrganizationPage extends EventEmitter<{
     readonly #settings: SettingsStore;
     readonly #idle_monitor: IdleMonitor;
     readonly #is_in_use: () => boolean;
+    readonly #open_in_app: (url: string) => boolean;
     readonly #link_limiter = new LinkLimiter();
     // Ends the wait for a login token when the page no longer needs it.
     #login_abort_controller = new AbortController();
@@ -83,6 +84,7 @@ export class OrganizationPage extends EventEmitter<{
         idle_monitor,
         is_in_use,
         is_known_origin,
+        open_in_app,
     }: {
         organization: Organization;
         settings: SettingsStore;
@@ -92,12 +94,16 @@ export class OrganizationPage extends EventEmitter<{
         // A session has a single permission policy.  Organizations can share
         // one, so this has to accept the origins of all of them.
         is_known_origin: (origin: string) => boolean;
+        // Shows a link in the organization that it leads to.  Returns false if
+        // it does not lead to one in the app.
+        open_in_app: (url: string) => boolean;
     }) {
         super();
         this.url = organization.url;
         this.#settings = settings;
         this.#idle_monitor = idle_monitor;
         this.#is_in_use = is_in_use;
+        this.#open_in_app = open_in_app;
         const {origin} = new URL(organization.url);
         const organization_session = session.fromPartition(organization.session_partition);
         set_permission_policy(organization_session, (permission, requesting_origin) =>
@@ -171,8 +177,24 @@ export class OrganizationPage extends EventEmitter<{
         this.#may_open_login_link = true;
         const url = this.#waiting_login_link;
         if (url !== undefined && this.#is_in_use()) {
-            this.#open_in_browser(url);
+            this.#open_link(url);
         }
+    }
+
+    // Shows a view of the web app.  If the web app is already there, this does
+    // not load it again.
+    open_view(url: string): void {
+        if (this.connection.status === "unresponsive") {
+            // The page may still recover, with the user's work.
+            return;
+        }
+        this.#may_open_login_link = true;
+        this.#may_open_login_link = true;
+        if (is_failure(this.connection)) {
+            this.#stop_retrying();
+            this.#set_connection({status: "loading"});
+        }
+        void this.#load(url);
     }
 
     // For a user who does not want to wait any longer.
@@ -261,10 +283,16 @@ export class OrganizationPage extends EventEmitter<{
             }
         });
         contents.on("did-navigate-in-page", (_event, _url, is_main_frame) => {
-            if (is_main_frame) {
-                // The user can go back from here.
-                this.emit("change");
+            if (!is_main_frame) {
+                return;
             }
+            if (this.connection.status === "loading") {
+                // Only the part after the "#" has changed, so this is still the
+                // error page of the server.
+                contents.reload();
+            }
+            // The user can go back from here.
+            this.emit("change");
         });
         const emit_change = (): void => {
             this.emit("change");
@@ -374,16 +402,16 @@ export class OrganizationPage extends EventEmitter<{
             });
             if (action === "open_in_browser") {
                 event.preventDefault();
-                this.#open_in_browser(event.url);
+                this.#open_link(event.url);
             }
         });
         contents.setWindowOpenHandler(({url}) => {
-            this.#open_in_browser(url);
+            this.#open_link(url);
             return {action: "deny"};
         });
     }
 
-    #open_in_browser(url: string): void {
+    #open_link(url: string): void {
         // Zulip's login page opens a link without a click, so this cannot ask
         // for one.  The page may have loaded slowly, and says that the user has
         // to go on in the browser.
@@ -401,10 +429,12 @@ export class OrganizationPage extends EventEmitter<{
             this.#may_open_login_link = false;
             this.#waiting_login_link = undefined;
         }
-        if (this.#is_in_use() && this.#link_limiter.try_to_open()) {
-            void open_in_browser(url);
-        } else {
+        if (!this.#is_in_use() || !this.#link_limiter.try_to_open()) {
             console.error("Ignoring a link that nobody clicked.");
+            return;
+        }
+        if (!this.#open_in_app(url)) {
+            void open_in_browser(url);
         }
     }
 }

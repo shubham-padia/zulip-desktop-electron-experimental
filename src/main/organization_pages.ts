@@ -6,6 +6,7 @@ import {type BrowserWindow, type Rectangle, net} from "electron/main";
 import {is_failure} from "../shared/connection.ts";
 
 import {IdleMonitor} from "./idle_monitor.ts";
+import {is_web_app_link} from "./links.ts";
 import {OrganizationPage} from "./organization_page.ts";
 import {OrganizationRefresher} from "./organization_refresher.ts";
 import type {Organization, OrganizationStore} from "./organization_store.ts";
@@ -128,6 +129,7 @@ export class OrganizationPages extends EventEmitter<{
                     is_in_use: () => this.#window.isFocused() && this.#is_shown(page),
                     is_known_origin: (origin) =>
                         this.#is_origin_in_session(origin, organization.session_partition),
+                    open_in_app: (url) => this.#open_in_app(url),
                 });
                 page.on("change", () => {
                     this.#update();
@@ -183,6 +185,19 @@ export class OrganizationPages extends EventEmitter<{
         this.#hide(page);
         this.#pages.delete(organization_id);
         page.close();
+    }
+
+    #open_in_app(link: string): boolean {
+        const organization = this.#organizations.organizations.find(({url}) =>
+            is_web_app_link(url, link),
+        );
+        if (organization === undefined) {
+            return false;
+        }
+        const {organization_id} = organization;
+        this.#organizations.set_active(organization_id);
+        this.#pages.get(organization_id)?.open_view(link);
+        return true;
     }
 
     #is_origin_in_session(origin: string, session_partition: string): boolean {

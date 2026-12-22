@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
 
-import {action_for_navigation, is_browser_login_link, is_login_page} from "../../src/main/links.ts";
+import {
+    action_for_navigation,
+    is_browser_login_link,
+    is_login_page,
+    is_web_app_link,
+} from "../../src/main/links.ts";
 
 const organization_url = "https://chat.example.com";
 
@@ -39,6 +44,26 @@ test("lets the user finish a login on another site", () => {
             action,
             target_url,
         );
+    }
+});
+
+test("recognizes links to a view of the web app", () => {
+    const links = {
+        "https://chat.example.com/#narrow/channel/1-general/near/5": true,
+        "https://CHAT.example.com:443/#inbox": true,
+        "https://chat.example.com/": false,
+        "https://chat.example.com/#": false,
+        "https://chat.example.com/?#inbox": false,
+        "https://chat.example.com/?reload#inbox": false,
+        "https://chat.example.com/help/#section": false,
+        "https://chat.example.com/user_uploads/2/ab/report.pdf#page=2": false,
+        "http://chat.example.com/#inbox": false,
+        "https://user:password@chat.example.com/#inbox": false,
+        "https://chat.example.com.evil.example/#inbox": false,
+        "vscode://chat.example.com/#inbox": false,
+    };
+    for (const [link, is_expected] of Object.entries(links)) {
+        assert.equal(is_web_app_link(organization_url, link), is_expected, link);
     }
 });
 

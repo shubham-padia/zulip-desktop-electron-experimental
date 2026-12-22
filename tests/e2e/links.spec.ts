@@ -67,8 +67,68 @@ test("a page cannot open links while the user is elsewhere", async ({app, server
     await expect.poll(opened_links).toEqual(["https://example.com/back"]);
 });
 
+test("a link to the same organization stays in the app", async ({app, servers}) => {
+    const opened_links = await record_opened_links(app);
+    const page = await wait_for_shown_page(app, servers[0]!.url);
+    const message_url = `${servers[0]!.url}/#narrow/channel/1-general/near/5`;
+    await page.evaluate((url) => {
+        window.open(url);
+    }, message_url);
+    await page.waitForURL(message_url);
+    expect(await opened_links()).toEqual([]);
+});
+
 test.describe("with two organizations", () => {
     test.use({organization_names: ["First", "Second"]});
+
+    test("a link opens in an organization that could not load", async ({app, shell, servers}) => {
+        await record_opened_links(app);
+        const [first_server, second_server] = servers;
+        const first_page = await wait_for_shown_page(app, first_server!.url);
+        const second_page = await wait_for_page(app, second_server!.url);
+        async function second_status(): Promise<string> {
+            const state = await shell.evaluate(async () => desktop_app.get_state());
+            return state.organizations[1]!.connection.status;
+        }
+        second_server!.status = 503;
+        await second_page.reload();
+        await expect.poll(second_status).toBe("server_error");
+
+        second_server!.status = 200;
+        const slow_page = Promise.withResolvers<undefined>();
+        second_server!.page_gate = slow_page.promise;
+        const message_url = `${second_server!.url}/#narrow/channel/1-general/near/5`;
+        await first_page.evaluate((url) => {
+            window.open(url);
+        }, message_url);
+        // The old problem goes away at once.
+        await expect.poll(second_status).toBe("loading");
+        slow_page.resolve(undefined);
+        await second_page.waitForURL(message_url);
+        await expect.poll(second_status).toBe("ready");
+        await wait_for_shown_page(app, second_server!.url);
+    });
+
+    test("a link to another organization opens there", async ({app, shell, servers}) => {
+        const opened_links = await record_opened_links(app);
+        const first_page = await wait_for_shown_page(app, servers[0]!.url);
+        const second_page = await wait_for_page(app, servers[1]!.url);
+        await second_page.evaluate(() => {
+            document.title = "Not loaded again";
+        });
+        const message_url = `${servers[1]!.url}/#narrow/channel/1-general/near/5`;
+        await first_page.evaluate((url) => {
+            window.open(url);
+        }, message_url);
+
+        await second_page.waitForURL(message_url);
+        await expect(shell.getByRole("button", {name: "Second"})).toHaveAttribute(
+            "aria-current",
+            "true",
+        );
+        expect(await second_page.title()).toBe("Not loaded again");
+        expect(await opened_links()).toEqual([]);
+    });
 
     test("only the organization on screen can open links", async ({app, servers}) => {
         const opened_links = await record_opened_links(app);
