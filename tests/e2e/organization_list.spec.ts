@@ -138,6 +138,9 @@ test("organizations have a menu", async ({app, shell, servers}) => {
         {label: "Disconnect organization", enabled: true},
         {label: "Notification settings", enabled: true},
         {label: "Copy Zulip URL", enabled: true},
+        {label: "", enabled: true},
+        {label: "Move up", enabled: true},
+        {label: "Move down", enabled: false},
     ]);
     await expect(second_button).not.toHaveAttribute("aria-current");
 
@@ -155,6 +158,36 @@ test("organizations have a menu", async ({app, shell, servers}) => {
     await menus.click("Notification settings");
     await expect(second_button).toHaveAttribute("aria-current", "page");
     await expect(second_page).toHaveTitle("Notification settings");
+});
+
+test("the menu of an organization moves it", async ({app, shell, servers}) => {
+    const pages = await Promise.all(servers.map(async ({url}) => wait_for_page(app, url)));
+    for (const page of pages) {
+        await page.evaluate(() => {
+            document.title = "Not loaded again";
+        });
+    }
+    const menus = await record_menus(app);
+    const buttons = shell.locator(".org");
+    await buttons.nth(1).click({button: "right"});
+    await expect.poll(menus.items).toContainEqual({label: "Move up", enabled: true});
+    await menus.click("Move up");
+    await expect(buttons).toHaveText([/⌘1|Ctrl\+1/, /⌘2|Ctrl\+2/]);
+    await expect(buttons.nth(0)).toHaveAccessibleName("Second");
+    await expect(buttons.nth(1)).toHaveAccessibleName("First");
+    await expect(buttons.nth(1)).toHaveAttribute("aria-current", "page");
+    for (const page of pages) {
+        await expect(page).toHaveTitle("Not loaded again");
+    }
+
+    // The shortcuts in the menu follow the list.
+    await app.evaluate(({Menu}) => {
+        const second = Menu.getApplicationMenu()!
+            .items.flatMap(({submenu}) => submenu?.items ?? [])
+            .find(({accelerator}) => accelerator === "CommandOrControl+1")!;
+        Reflect.apply(second.click, second, []);
+    });
+    await expect(buttons.nth(0)).toHaveAttribute("aria-current", "page");
 });
 
 test("a page that cannot load has no notification settings", async ({app, shell, servers}) => {

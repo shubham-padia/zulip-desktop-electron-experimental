@@ -13,18 +13,25 @@ export function show_organization_menu(
     window: BrowserWindow,
     {
         organization,
+        position,
+        organization_count,
         x,
         y,
         are_notification_settings_available,
         open_notification_settings,
         disconnect,
+        move_by,
     }: {
         organization: Organization;
+        position: number;
+        organization_count: number;
         x: number;
         y: number;
         are_notification_settings_available: boolean;
         open_notification_settings: () => void;
         disconnect: () => void;
+        // Down the list, or up if this is negative.
+        move_by: (step_count: number) => void;
     },
 ): void {
     Menu.buildFromTemplate([
@@ -38,6 +45,21 @@ export function show_organization_menu(
             label: $t({defaultMessage: "Copy Zulip URL"}),
             click() {
                 void clipboard.writeText(organization.url);
+            },
+        },
+        {type: "separator"},
+        {
+            label: $t({defaultMessage: "Move up"}),
+            enabled: position > 0,
+            click() {
+                move_by(-1);
+            },
+        },
+        {
+            label: $t({defaultMessage: "Move down"}),
+            enabled: position < organization_count - 1,
+            click() {
+                move_by(1);
             },
         },
     ]).popup({window, x: Math.round(x), y: Math.round(y)});

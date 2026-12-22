@@ -456,6 +456,15 @@ function connect_shell({
         send_shell_state(shell, get_state());
     }
 
+    function move_organization(organization_id: string, step_count: number): void {
+        // Saving nothing says nothing about the disk, so an older problem stays.
+        if (organizations.can_move_by(organization_id, step_count)) {
+            changes.save(() => {
+                organizations.move_by(organization_id, step_count);
+            });
+        }
+    }
+
     async function disconnect_organization(organization_id: string): Promise<void> {
         const organization = organizations.get(organization_id);
         if (organization === undefined) {
@@ -531,6 +540,8 @@ function connect_shell({
             }
             show_organization_menu(window, {
                 organization,
+                position: organizations.organizations.indexOf(organization),
+                organization_count: organizations.organizations.length,
                 x,
                 y,
                 are_notification_settings_available:
@@ -542,6 +553,9 @@ function connect_shell({
                 },
                 disconnect() {
                     void disconnect_organization(organization_id);
+                },
+                move_by(step_count) {
+                    move_organization(organization_id, step_count);
                 },
             });
         },

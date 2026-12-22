@@ -129,6 +129,26 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
         );
     }
 
+    // Moves an organization down the list, or up if the number is negative.  It
+    // stops at the ends.
+    move_by(organization_id: string, step_count: number): void {
+        const {old_position, new_position} = this.#find_move(organization_id, step_count);
+        if (new_position === old_position) {
+            return;
+        }
+        const moved = this.#organizations[old_position]!;
+        this.#save(
+            this.#organizations.toSpliced(old_position, 1).toSpliced(new_position, 0, moved),
+            // Without a choice, the first one is active.
+            this.active_organization?.organization_id,
+        );
+    }
+
+    can_move_by(organization_id: string, step_count: number): boolean {
+        const {old_position, new_position} = this.#find_move(organization_id, step_count);
+        return new_position !== old_position;
+    }
+
     // If this is the active organization, the one that takes its place in the
     // list becomes active, or else the last one.
     remove(organization_id: string): void {
@@ -182,6 +202,23 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
             this.#active_organization_id = organization_id;
             report_change(this.rawListeners("change"));
         }
+    }
+
+    #find_move(
+        organization_id: string,
+        step_count: number,
+    ): {old_position: number; new_position: number} {
+        const old_position = this.#organizations.findIndex(
+            (organization) => organization.organization_id === organization_id,
+        );
+        const last_position = this.#organizations.length - 1;
+        return {
+            old_position,
+            new_position:
+                old_position === -1
+                    ? old_position
+                    : Math.max(0, Math.min(old_position + step_count, last_position)),
+        };
     }
 
     // One damaged organization must not take the others with it.

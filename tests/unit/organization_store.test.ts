@@ -102,6 +102,34 @@ test("keeps what it cannot read in the file until the user knows", (t) => {
     assert.equal(next_store.is_incomplete, false);
 });
 
+test("moves organizations", (t) => {
+    const file = make_file(t);
+    const store = new OrganizationStore(file);
+    const [first, , third] = ["first", "second", "third"].map((name) =>
+        store.add(make_server_settings(name)),
+    );
+    // Nobody has chosen this one.  It is active because it is the first.
+    assert.deepEqual(store.active_organization, first);
+
+    store.move_by(third!.organization_id, -1);
+    assert.deepEqual(names(store), ["first", "third", "second"]);
+    store.move_by(first!.organization_id, 2);
+    assert.deepEqual(names(store), ["third", "second", "first"]);
+    assert.deepEqual(store.active_organization, first);
+
+    assert.equal(store.can_move_by(first!.organization_id, -1), true);
+    assert.equal(store.can_move_by(first!.organization_id, 1), false);
+    assert.equal(store.can_move_by("unknown", 1), false);
+    store.move_by(first!.organization_id, 1);
+    store.move_by(third!.organization_id, -5);
+    store.move_by("unknown", 1);
+    assert.deepEqual(names(store), ["third", "second", "first"]);
+
+    const reloaded_store = new OrganizationStore(file);
+    assert.deepEqual(reloaded_store.organizations, store.organizations);
+    assert.deepEqual(reloaded_store.active_organization, first);
+});
+
 test("changes nothing when saving fails", (t) => {
     const file = make_file(t);
     const store = new OrganizationStore(file);
@@ -113,6 +141,9 @@ test("changes nothing when saving fails", (t) => {
     assert.throws(() => store.add(make_server_settings("third")), /disk is full/);
     assert.throws(() => {
         store.remove(first.organization_id);
+    }, /disk is full/);
+    assert.throws(() => {
+        store.move_by(first.organization_id, 1);
     }, /disk is full/);
     assert.deepEqual(names(store), ["first", "second"]);
 });
