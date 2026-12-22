@@ -13,7 +13,7 @@
   },
   "scripts": {
     "build": "electron-vite build",
-    "lint": "tsc && tsc -p src/main && tsc -p src/shell && tsc -p tests/e2e && eslint . && prettier --check --log-level=warn .",
+    "lint": "tsc && tsc -p src/shared && tsc -p src/main && tsc -p src/preload && tsc -p src/shell && tsc -p tests/e2e && eslint . && prettier --check --log-level=warn .",
     "lint-fix": "eslint --fix . && prettier --write --log-level=warn .",
     "start": "node --run build && electron .",
     "test": "node --test \"tests/unit/**/*.test.ts\"",

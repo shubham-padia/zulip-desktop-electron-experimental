@@ -1,10 +1,13 @@
 import path from "node:path";
 
-import {app} from "electron/main";
+import {type WebContents, app} from "electron/main";
+
+import type {ShellState} from "../shared/shell_ipc.ts";
 
 import {JsonFile} from "./json_file.ts";
 import {managed_configuration_path, read_managed_configuration} from "./managed_configuration.ts";
 import {SettingsStore} from "./settings_store.ts";
+import {handle_shell_requests, send_shell_state} from "./shell_ipc.ts";
 import {register_shell_scheme, serve_shell} from "./shell_protocol.ts";
 import {create_shell_window} from "./shell_window.ts";
 import {hide_on_close, show_window} from "./window_visibility.ts";
@@ -30,6 +33,7 @@ async function run_app(): Promise<void> {
 
     const window = create_shell_window();
     hide_on_close(window, settings);
+    connect_shell(window.webContents, settings);
     if (!app.commandLine.hasSwitch(HIDDEN_SWITCH) && !settings.current.start_hidden) {
         window.once("ready-to-show", () => {
             window.show();
@@ -46,6 +50,22 @@ async function run_app(): Promise<void> {
     });
     app.on("window-all-closed", () => {
         app.quit();
+    });
+}
+
+function connect_shell(shell: WebContents, settings: SettingsStore): void {
+    function get_state(): ShellState {
+        return {settings: settings.current, locked_settings: settings.locked_names};
+    }
+
+    handle_shell_requests(shell, {
+        get_state,
+        update_settings(changes) {
+            settings.update(changes);
+        },
+    });
+    settings.on("change", () => {
+        send_shell_state(shell, get_state());
     });
 }
 

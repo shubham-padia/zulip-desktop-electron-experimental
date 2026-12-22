@@ -5,6 +5,7 @@ import * as z from "zod/mini";
 import {
     type SettingName,
     type Settings,
+    type SettingsChanges,
     default_settings,
     setting_name_schema,
     settings_schema,
@@ -45,7 +46,7 @@ export class SettingsStore extends EventEmitter<{change: [current: Settings, pre
         return settings_schema.parse({...this.#user_settings, ...this.#managed_settings});
     }
 
-    update(changes: Partial<Settings>): void {
+    update(changes: SettingsChanges): void {
         const previous = this.current;
         const allowed_changes = Object.entries(changes).filter(
             ([name]) => !Object.hasOwn(this.#managed_settings, name),

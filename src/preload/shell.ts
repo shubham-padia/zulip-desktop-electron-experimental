@@ -1,0 +1,30 @@
+import {contextBridge, ipcRenderer} from "electron/renderer";
+
+import {
+    type DesktopApp,
+    SHELL_STATE_CHANNEL,
+    type ShellRequestName,
+    type ShellRequests,
+    type ShellState,
+    shell_request_channel,
+} from "../shared/shell_ipc.ts";
+
+const desktop_app: DesktopApp = {
+    get_state: async () => request("get_state", undefined),
+    update_settings: async (changes) => request("update_settings", changes),
+    on_state(listener) {
+        ipcRenderer.on(SHELL_STATE_CHANNEL, (_event, state: ShellState) => {
+            listener(state);
+        });
+    },
+};
+
+contextBridge.exposeInMainWorld("desktop_app", desktop_app);
+
+async function request<Name extends ShellRequestName>(
+    name: Name,
+    params: ShellRequests[Name]["params"],
+): Promise<ShellRequests[Name]["result"]> {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return -- The main process has checked types.
+    return ipcRenderer.invoke(shell_request_channel(name), params);
+}

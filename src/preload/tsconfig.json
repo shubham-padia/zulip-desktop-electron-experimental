@@ -1,0 +1,10 @@
+{
+    // A sandboxed preload script has the DOM and a few Electron modules, but
+    // not Node.js.
+    "extends": "../../tsconfig.base.json",
+    "compilerOptions": {
+        "lib": ["ESNext", "DOM", "DOM.Iterable"],
+        "types": ["electron"],
+    },
+    "include": ["./**/*.ts", "../shared/**/*.ts"],
+}

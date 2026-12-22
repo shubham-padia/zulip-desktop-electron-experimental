@@ -1,0 +1,5 @@
+{
+    // Only the language itself, because this code runs in every process.
+    "extends": "../../tsconfig.base.json",
+    "include": ["./**/*.ts"],
+}

@@ -1,3 +1,5 @@
+import path from "node:path";
+
 import {BrowserWindow, type WebContents, session} from "electron/main";
 
 import {SHELL_ORIGIN} from "./shell_protocol.ts";
@@ -14,6 +16,9 @@ export function create_shell_window(): BrowserWindow {
         minWidth: 500,
         minHeight: 400,
         show: false,
+        webPreferences: {
+            preload: path.join(import.meta.dirname, "../preload/shell.cjs"),
+        },
     });
     stay_on_shell_page(window.webContents);
     recover_from_crashes(window.webContents);

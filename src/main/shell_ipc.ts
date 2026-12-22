@@ -1,0 +1,45 @@
+import type {IpcMainInvokeEvent, WebContents} from "electron/main";
+
+import {
+    SHELL_STATE_CHANNEL,
+    type ShellRequestName,
+    type ShellRequests,
+    type ShellState,
+    shell_request_channel,
+    shell_request_schemas,
+} from "../shared/shell_ipc.ts";
+
+import {SHELL_ORIGIN} from "./shell_protocol.ts";
+
+export type ShellRequestHandlers = {
+    [Name in ShellRequestName]: (
+        params: ShellRequests[Name]["params"],
+    ) => ShellRequests[Name]["result"] | Promise<ShellRequests[Name]["result"]>;
+};
+
+// Listens on the shell's own WebContents, so that no other page can send these
+// requests.
+export function handle_shell_requests(shell: WebContents, handlers: ShellRequestHandlers): void {
+    function handle<Name extends ShellRequestName>(
+        name: Name,
+        handler: ShellRequestHandlers[Name],
+    ): void {
+        shell.ipc.handle(shell_request_channel(name), async (event, params: unknown) => {
+            if (!is_from_shell_page(event)) {
+                throw new Error("This page may not send requests.");
+            }
+            return handler(shell_request_schemas[name].parse(params));
+        });
+    }
+
+    handle("get_state", handlers.get_state);
+    handle("update_settings", handlers.update_settings);
+}
+
+export function send_shell_state(shell: WebContents, state: ShellState): void {
+    shell.send(SHELL_STATE_CHANNEL, state);
+}
+
+function is_from_shell_page(event: IpcMainInvokeEvent): boolean {
+    return event.senderFrame?.parent === null && event.senderFrame.origin === SHELL_ORIGIN;
+}
