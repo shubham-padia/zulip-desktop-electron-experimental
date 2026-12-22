@@ -1,0 +1,38 @@
+import type {WebContents} from "electron/main";
+
+import {
+    type PageMessageName,
+    type PageMessages,
+    page_message_channel,
+    page_message_schemas,
+} from "../shared/organization_ipc.ts";
+
+type PageMessageHandlers = {
+    [Name in PageMessageName]: (value: PageMessages[Name]) => void;
+};
+
+export function handle_page_messages(
+    contents: WebContents,
+    organization_origin: string,
+    handlers: PageMessageHandlers,
+): void {
+    function handle<Name extends PageMessageName>(
+        name: Name,
+        handler: PageMessageHandlers[Name],
+    ): void {
+        contents.ipc.on(page_message_channel(name), (event, value: unknown) => {
+            const {senderFrame: frame} = event;
+            if (frame?.parent !== null || frame.origin !== organization_origin) {
+                return;
+            }
+            const result = page_message_schemas[name].safeParse(value);
+            if (result.success) {
+                handler(result.data);
+            } else {
+                console.error(`A page sent an invalid ${name}.`);
+            }
+        });
+    }
+
+    handle("unread_count", handlers.unread_count);
+}

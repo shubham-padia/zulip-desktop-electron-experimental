@@ -204,12 +204,16 @@ function connect_shell({
 }): void {
     function get_state(): ShellState {
         return {
-            organizations: organizations.organizations.map(({organization_id, name, url}) => ({
-                organization_id,
-                name,
-                url,
-                connection: pages.get(organization_id)?.connection ?? {status: "loading"},
-            })),
+            organizations: organizations.organizations.map(({organization_id, name, url}) => {
+                const page = pages.get(organization_id);
+                return {
+                    organization_id,
+                    name,
+                    url,
+                    connection: page?.connection ?? {status: "loading"},
+                    unread_count: page?.unread_count ?? 0,
+                };
+            }),
             active_organization_id: organizations.active_organization?.organization_id ?? null,
             settings: settings.current,
             locked_settings: settings.locked_names,

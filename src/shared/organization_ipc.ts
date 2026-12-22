@@ -1,0 +1,24 @@
+import * as z from "zod/mini";
+
+// What an organization's page can tell the main process.  This is all that a
+// server can do to the app, so keep it small, and treat every value as
+// untrusted.
+export type PageMessages = {
+    unread_count: number;
+};
+
+export type PageMessageName = keyof PageMessages;
+
+export const page_message_schemas: {
+    [Name in PageMessageName]: z.ZodMiniType<PageMessages[Name]>;
+} = {
+    unread_count: z.int().check(z.minimum(0)),
+};
+
+export function page_message_channel(name: PageMessageName): string {
+    return `page-message:${name}`;
+}
+
+// The preload script finds the organization's origin in this command line
+// switch, before the page starts.
+export const ORGANIZATION_ORIGIN_SWITCH = "--organization-origin=";

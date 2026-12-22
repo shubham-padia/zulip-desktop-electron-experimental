@@ -12,7 +12,7 @@ export default defineConfig({
             // ES module.
             isolatedEntries: true,
             rolldownOptions: {
-                input: "src/preload/shell.ts",
+                input: ["src/preload/organization.ts", "src/preload/shell.ts"],
                 output: {format: "cjs", entryFileNames: "[name].cjs"},
             },
         },

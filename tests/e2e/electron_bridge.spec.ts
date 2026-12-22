@@ -1,0 +1,52 @@
+import {expect, test, wait_for_page} from "./lib/fixtures.ts";
+
+test.use({organization_names: ["Example"]});
+
+test("shows the unread count until the page changes", async ({app, shell, servers}) => {
+    const page = await wait_for_page(app, servers[0]!.url);
+    await page.evaluate(() => {
+        electron_bridge.send_event("total_unread_count", 2);
+    });
+    await expect(shell.getByRole("button", {name: "Example (2 unread messages)"})).toBeVisible();
+
+    await page.reload();
+    await expect(shell.getByRole("button", {name: "Example", exact: true})).toBeVisible();
+});
+
+test("another site in the same view has no bridge", async ({app, servers}) => {
+    const [server] = servers;
+    const page = await wait_for_page(app, server!.url);
+    expect(await page.evaluate(() => "electron_bridge" in window)).toBe(true);
+
+    const other_url = `${server!.url.replace("localhost", "127.0.0.1")}/`;
+    server!.redirects.set("/start-login", other_url);
+    await page.evaluate(() => {
+        location.assign("/start-login");
+    });
+    await page.waitForURL(other_url);
+    expect(await page.evaluate(() => "electron_bridge" in window)).toBe(false);
+});
+
+test("ignores messages from other sites", async ({app, shell, servers}) => {
+    const {url} = servers[0]!;
+    await wait_for_page(app, url);
+    // Other sites do not get the bridge, so send the message without it.
+    async function send_unread_count(origin: string, unread_count: number): Promise<void> {
+        await app.evaluate(
+            ({webContents}, options) => {
+                webContents
+                    .getAllWebContents()
+                    .find((contents) => contents.getURL().startsWith(options.url))!
+                    .ipc.emit(
+                        "page-message:unread_count",
+                        {senderFrame: {parent: null, origin: options.origin}},
+                        options.unread_count,
+                    );
+            },
+            {url, origin, unread_count},
+        );
+    }
+    await send_unread_count(url, 1);
+    await send_unread_count("https://example.com", 2);
+    await expect(shell.getByRole("button", {name: "Example (1 unread message)"})).toBeVisible();
+});

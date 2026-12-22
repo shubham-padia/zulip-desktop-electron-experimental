@@ -11,7 +11,7 @@ const content = document.querySelector("#content")!;
 
 const add_button = make_add_button();
 // The elements stay the same while the state changes.  Otherwise, a keyboard
-// user would lose the focus with every change.
+// user would lose the focus whenever a message arrives.
 const organization_buttons = new Map<string, HTMLButtonElement>();
 let shown_problem: {description: string; element: HTMLElement} | undefined;
 let add_organization_form: HTMLFormElement | undefined;
@@ -87,9 +87,18 @@ function make_organization_button(organization_id: string): HTMLButtonElement {
 
 function update_organization_button(
     button: HTMLButtonElement,
-    {organization_id, name}: OrganizationSummary,
+    {organization_id, name, unread_count}: OrganizationSummary,
 ): void {
     button.textContent = name;
+    if (unread_count > 0) {
+        button.textContent = $t(
+            {
+                defaultMessage:
+                    "{name} ({count, plural, one {# unread message} other {# unread messages}})",
+            },
+            {name, count: unread_count},
+        );
+    }
     button.ariaCurrent = String(organization_id === state.active_organization_id);
 }
 

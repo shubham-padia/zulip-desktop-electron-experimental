@@ -1,13 +1,16 @@
 import {EventEmitter, once} from "node:events";
+import path from "node:path";
 
 import {WebContentsView, session} from "electron/main";
 
 import type {Connection, PageFailure} from "../shared/connection.ts";
 import {is_failure} from "../shared/connection.ts";
+import {ORGANIZATION_ORIGIN_SWITCH} from "../shared/organization_ipc.ts";
 
 import {open_in_browser} from "./external_browser.ts";
 import {LinkLimiter} from "./link_limiter.ts";
 import {action_for_navigation} from "./links.ts";
+import {handle_page_messages} from "./organization_ipc.ts";
 import type {Organization} from "./organization_store.ts";
 import {organization_page_may_use, set_permission_policy} from "./permissions.ts";
 import {retry_delay} from "./retry_delay.ts";
@@ -22,10 +25,11 @@ const STABLE_AFTER_MILLISECONDS = 60_000;
 
 // The web app of one organization.  It keeps running while another
 // organization is on screen, so that its notifications and unread count work.
-// Emits "change" when the connection changes.
+// Emits "change" when one of its public fields changes.
 export class OrganizationPage extends EventEmitter<{change: []}> {
     readonly view: WebContentsView;
     connection: Connection = {status: "loading"};
+    unread_count = 0;
     readonly #url: string;
     readonly #is_in_use: () => boolean;
     readonly #link_limiter = new LinkLimiter();
@@ -54,12 +58,26 @@ export class OrganizationPage extends EventEmitter<{change: []}> {
         super();
         this.#url = organization.url;
         this.#is_in_use = is_in_use;
+        const {origin} = new URL(organization.url);
         const organization_session = session.fromPartition(organization.session_partition);
-        set_permission_policy(organization_session, (permission, origin) =>
-            organization_page_may_use(permission, {is_known_origin: is_known_origin(origin)}),
+        set_permission_policy(organization_session, (permission, requesting_origin) =>
+            organization_page_may_use(permission, {
+                is_known_origin: is_known_origin(requesting_origin),
+            }),
         );
-        this.view = new WebContentsView({webPreferences: {session: organization_session}});
+        this.view = new WebContentsView({
+            webPreferences: {
+                session: organization_session,
+                preload: path.join(import.meta.dirname, "../preload/organization.cjs"),
+                additionalArguments: [`${ORGANIZATION_ORIGIN_SWITCH}${origin}`],
+            },
+        });
         this.#handle_links(organization.url);
+        handle_page_messages(this.view.webContents, origin, {
+            unread_count: (unread_count) => {
+                this.#set_unread_count(unread_count);
+            },
+        });
         this.#watch_connection();
         void this.#load(this.#url);
     }
@@ -117,6 +135,8 @@ export class OrganizationPage extends EventEmitter<{change: []}> {
         const contents = this.view.webContents;
         contents.on("did-navigate", (_event, _url, http_status) => {
             const previous_return_url = this.#return_url;
+            // The new page may be a login page, which has no unread messages.
+            this.#set_unread_count(0);
             if (http_status >= 500) {
                 this.#fail({status: "server_error", http_status});
                 if (contents.getURL() === previous_return_url) {
@@ -201,6 +221,11 @@ export class OrganizationPage extends EventEmitter<{change: []}> {
         }
         this.#set_connection({status: "loading"});
         await this.#load(this.#return_url ?? this.#url);
+    }
+
+    #set_unread_count(unread_count: number): void {
+        this.unread_count = unread_count;
+        this.emit("change");
     }
 
     #set_connection(connection: Connection): void {

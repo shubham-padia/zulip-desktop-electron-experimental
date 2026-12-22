@@ -13,6 +13,7 @@ export type OrganizationSummary = {
     name: string;
     url: string;
     connection: Connection;
+    unread_count: number;
 };
 
 export type AddOrganizationResult =
