@@ -499,11 +499,14 @@ function connect_shell({
                 },
             });
         },
-        async disconnect_organization({organization_id}) {
-            await disconnect_organization(organization_id);
-        },
         focus_page() {
             pages.focus_active_page();
+        },
+        open_organization_settings({organization_id}) {
+            pages.get(organization_id)?.open_settings();
+        },
+        async disconnect_organization({organization_id}) {
+            await disconnect_organization(organization_id);
         },
         reload({organization_id}) {
             pages.get(organization_id)?.reload();

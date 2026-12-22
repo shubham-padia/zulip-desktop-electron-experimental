@@ -3,8 +3,9 @@ import {ifDefined} from "lit-html/directives/if-defined.js";
 import {keyed} from "lit-html/directives/keyed.js";
 import {live} from "lit-html/directives/live.js";
 
-import {$t} from "../../shared/i18n.ts";
-import type {ShellState} from "../../shared/shell_ipc.ts";
+import {$t, isolate} from "../../shared/i18n.ts";
+import type {OrganizationSummary, ShellState} from "../../shared/shell_ipc.ts";
+import {run} from "../requests.ts";
 import {show_view} from "../view.ts";
 
 import {general_section} from "./general.ts";
@@ -23,8 +24,11 @@ export function settings_page(state: ShellState): TemplateResult {
     const query = current_query().trim();
     const is_searching = query !== "";
     const current = sections.find(({section_id}) => section_id === current_section_id())!;
+    const active_organization = state.organizations.find(
+        ({organization_id}) => organization_id === state.active_organization_id,
+    );
     return html`<div class="settings">
-        ${navigation(sections, is_searching ? undefined : current)}
+        ${navigation(sections, is_searching ? undefined : current, active_organization)}
         <header>
             <h2>${is_searching ? $t({defaultMessage: "Search results"}) : current.name}</h2>
         </header>
@@ -51,7 +55,11 @@ export function handle_escape(): void {
     }
 }
 
-function navigation(sections: Section[], current: Section | undefined): TemplateResult {
+function navigation(
+    sections: Section[],
+    current: Section | undefined,
+    active_organization: OrganizationSummary | undefined,
+): TemplateResult {
     return html`<nav aria-label=${$t({defaultMessage: "App settings"})}>
         <h1>
             <button
@@ -98,7 +106,30 @@ function navigation(sections: Section[], current: Section | undefined): Template
                     </li>`,
             )}
         </ul>
+        ${
+            active_organization === undefined
+                ? nothing
+                : organization_settings_link(active_organization)
+        }
     </nav>`;
+}
+
+function organization_settings_link({name, organization_id}: OrganizationSummary): TemplateResult {
+    const label = $t({defaultMessage: "{name} settings"}, {name: isolate(name)});
+    return html`<footer>
+        <button
+            type="button"
+            title=${label}
+            @click=${() => {
+                // Not the page to add an organization, which can be behind the
+                // settings.
+                show_view("organization");
+                run(desktop_app.open_organization_settings({organization_id}));
+            }}
+        >
+            ${settings_icon("external-link")}<span>${label}</span>
+        </button>
+    </footer>`;
 }
 
 function move_between_sections(event: KeyboardEvent): void {

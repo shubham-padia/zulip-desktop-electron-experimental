@@ -2,7 +2,7 @@ import type {Locator} from "@playwright/test";
 
 import {setting_name_schema} from "../../src/shared/settings.ts";
 
-import {answer_questions, expect, show_state, test} from "./lib/fixtures.ts";
+import {answer_questions, expect, show_state, test, wait_for_page} from "./lib/fixtures.ts";
 
 test.use({organization_names: ["First", "Second", "Third", "Fourth"]});
 
@@ -53,6 +53,29 @@ test("moves between the sections with the arrow keys", async ({shell}) => {
     await expect(notifications_button).toBeFocused();
     await notifications_button.press("Enter");
     await expect(shell.getByRole("heading", {name: "Notifications"})).toBeVisible();
+});
+
+test("opens the settings of the organization", async ({app, shell, servers}) => {
+    const page = await wait_for_page(app, servers[0]!.url);
+    await shell.getByRole("button", {name: "Settings", exact: true}).click();
+    await shell.getByRole("button", {name: /First.* settings/u}).click();
+    await page.waitForURL(`${servers[0]!.url}/#settings`);
+    await expect(shell.getByRole("navigation", {name: "App settings"})).toBeHidden();
+});
+
+test("shows the organization's settings also from the page to add another one", async ({
+    app,
+    shell,
+    servers,
+}) => {
+    const page = await wait_for_page(app, servers[0]!.url);
+    await shell.getByRole("button", {name: "Add organization"}).click();
+    const address = shell.getByLabel("Organization URL");
+    await expect(address).toBeVisible();
+    await shell.getByRole("button", {name: "Settings", exact: true}).click();
+    await shell.getByRole("button", {name: /First.* settings/u}).click();
+    await page.waitForURL(`${servers[0]!.url}/#settings`);
+    await expect(address).toBeHidden();
 });
 
 test("disconnects an organization", async ({app, shell}) => {

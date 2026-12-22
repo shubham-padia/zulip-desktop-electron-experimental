@@ -112,6 +112,10 @@ a.link:hover {
     min-height: 0;
 }
 
+.settings > nav footer span {
+    overflow-wrap: anywhere;
+}
+
 /* The sidebar is dark in both themes. */
 .settings > nav ul {
     color-scheme: dark;

@@ -2,6 +2,7 @@
     "{count, number} more": "{count, number} more",
     "{count, number} more, {unread_count, number} unread": "{count, number} more, {unread_count, number} unread",
     "{count, plural, one {# unread message} other {# unread messages}}": "{count, plural, one {# unread message} other {# unread messages}}",
+    "{name} settings": "{name} settings",
     "{name} will load when you're back online.": "{name} will load when you're back online.",
     "{name}, {problem}": "{name}, {problem}",
     "{name}, {problem}, {unread_count, number} unread": "{name}, {problem}, {unread_count, number} unread",

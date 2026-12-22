@@ -223,6 +223,11 @@ export class OrganizationPage extends EventEmitter<{
         }
     }
 
+    // Opens the web app's own settings.
+    open_settings(): void {
+        this.open_view(new URL("#settings", this.url).href);
+    }
+
     // Shows a view of the web app.  If the web app is already there, this does
     // not load it again.
     open_view(url: string): void {

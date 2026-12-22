@@ -24,6 +24,7 @@ const desktop_app: DesktopApp = {
     set_organization_shown: async (is_shown) => request("set_organization_shown", is_shown),
     open_organization_menu: async (params) => request("open_organization_menu", params),
     focus_page: async () => request("focus_page", undefined),
+    open_organization_settings: async (params) => request("open_organization_settings", params),
     disconnect_organization: async (params) => request("disconnect_organization", params),
     reload: async (params) => request("reload", params),
     go_back: async (params) => request("go_back", params),

@@ -110,6 +110,7 @@ export type ShellRequests = {
     };
     // Does nothing while the user works in another app.
     focus_page: {params: undefined; result: undefined};
+    open_organization_settings: {params: {organization_id: string}; result: undefined};
     // Asks the user first.
     disconnect_organization: {params: {organization_id: string}; result: undefined};
     reload: {params: {organization_id: string}; result: undefined};
@@ -154,6 +155,7 @@ export const shell_request_schemas: {
         y: z.number(),
     }),
     focus_page: z.undefined(),
+    open_organization_settings: z.object({organization_id: z.string()}),
     disconnect_organization: z.object({organization_id: z.string()}),
     reload: z.object({organization_id: z.string()}),
     go_back: z.object({organization_id: z.string()}),
