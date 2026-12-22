@@ -1,6 +1,6 @@
 {
     "{count, plural, one {# unread message} other {# unread messages}}": "{count, plural, one {# unread message} other {# unread messages}}",
-    "{name} ({count, plural, one {# unread message} other {# unread messages}})": "{name} ({count, plural, one {# unread message} other {# unread messages}})",
+    "{name}, {unread_count, number} unread": "{name}, {unread_count, number} unread",
     "A new version of Zulip is ready.": "A new version of Zulip is ready.",
     "About Zulip": "About Zulip",
     "Actual size": "Actual size",

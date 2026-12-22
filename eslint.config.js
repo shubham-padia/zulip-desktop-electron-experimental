@@ -142,6 +142,8 @@ export default defineConfig(
             "unicorn/prefer-event-target": "off",
             "unicorn/prefer-global-this": "off",
             "unicorn/prefer-https": "off",
+            // Its fix would put a condition inside a message for translators.
+            "unicorn/prefer-minimal-ternary": "off",
             "unicorn/prefer-private-class-fields": "off",
             "unicorn/prefer-simple-condition-first": "off",
             "unicorn/prefer-smaller-scope": "off",

@@ -88,7 +88,7 @@ test("clicking a silent notification shows its organization", async ({app, shell
 
     await expect(shell.getByRole("button", {name: "Second"})).toHaveAttribute(
         "aria-current",
-        "true",
+        "page",
     );
     await expect(shell.getByLabel("Organization URL")).toBeHidden();
     expect(await is_window_shown()).toBe(true);

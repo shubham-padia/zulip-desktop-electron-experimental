@@ -7,7 +7,7 @@ test("shows the unread count until the page changes", async ({app, shell, server
     await page.evaluate(() => {
         electron_bridge.send_event("total_unread_count", 2);
     });
-    await expect(shell.getByRole("button", {name: "Example (2 unread messages)"})).toBeVisible();
+    await expect(shell.getByRole("button", {name: "Example, 2 unread"})).toBeVisible();
 
     await page.reload();
     await expect(shell.getByRole("button", {name: "Example", exact: true})).toBeVisible();
@@ -20,7 +20,7 @@ test("ignores invalid and unknown events", async ({app, shell, servers}) => {
         electron_bridge.send_event("total_unread_count", "2");
         electron_bridge.send_event("unknown_event");
     });
-    await expect(shell.getByRole("button", {name: "Example (1 unread message)"})).toBeVisible();
+    await expect(shell.getByRole("button", {name: "Example, 1 unread"})).toBeVisible();
 });
 
 test("follows a new name and icon", async ({app, shell, servers}) => {
@@ -109,7 +109,7 @@ test("ignores messages from other sites", async ({app, shell, servers}) => {
     }
     await send_unread_count(url, 1);
     await send_unread_count("https://example.com", 2);
-    await expect(shell.getByRole("button", {name: "Example (1 unread message)"})).toBeVisible();
+    await expect(shell.getByRole("button", {name: "Example, 1 unread"})).toBeVisible();
 });
 
 test("passes commands from the app to the web app", async ({app, servers}) => {

@@ -11,10 +11,15 @@ The app's own UI (organization switcher, settings, dialogs, error pages)
 should look like part of the Zulip web app, and be the same in the
 Electron and Tauri apps.
 
-- Use the design tokens. Component CSS has no raw colors.
+- `src/shell/design/` has the styles that both apps share. Change these
+  files in both repositories. What only this app needs goes into
+  `src/shell/shell.css`.
+- Use the design tokens in `tokens.css`. Other CSS has no colors of its
+  own, except for shades of black and white.
 - Define each color once, with `light-dark()`. Don't add a separate
   dark-theme override.
-- Size text and spacing in `em` or `rem`, not `px`, so it scales.
+- The shared styles use `px`. Check that nothing is cut off with large
+  text, at 200% scaling and with long words.
 - Select by class, in kebab-case (`.organization-button`). Don't select
   by tag, or by ID for styling.
 - Reuse an existing component before adding one. When you change shared

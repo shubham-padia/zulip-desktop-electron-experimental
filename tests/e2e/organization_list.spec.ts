@@ -42,9 +42,24 @@ test("removing an organization deletes its data", async ({app, shell, servers}) 
     await expect(shell.getByRole("button", {name: "First"})).toBeHidden();
     await expect(shell.getByRole("button", {name: "Second"})).toHaveAttribute(
         "aria-current",
-        "true",
+        "page",
     );
     await expect.poll(count_cookies).toBe(0);
+});
+
+test("opens another organization without showing the old one", async ({shell}) => {
+    await shell.getByRole("button", {name: "Add organization"}).click();
+    const titles = await shell.evaluateHandle(() => {
+        const new_titles: string[] = [];
+        new MutationObserver(() => {
+            new_titles.push(document.title);
+        }).observe(document.querySelector("title")!, {childList: true});
+        return new_titles;
+    });
+    const second_button = shell.getByRole("button", {name: "Second"});
+    await second_button.click();
+    await expect(second_button).toHaveAttribute("aria-current", "page");
+    expect(await titles.jsonValue()).not.toContain("Zulip - First");
 });
 
 test.describe("with a damaged list", () => {

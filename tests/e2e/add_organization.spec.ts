@@ -47,7 +47,7 @@ test.describe("without organizations", () => {
         await shell.getByRole("button", {name: "Add", exact: true}).click();
         await expect(shell.getByRole("button", {name: "New organization"})).toHaveAttribute(
             "aria-current",
-            "true",
+            "page",
         );
         await wait_for_page(app, server.url);
         await server.stop();

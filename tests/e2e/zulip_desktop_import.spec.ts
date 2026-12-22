@@ -52,7 +52,7 @@ test("the first start takes over from zulip-desktop", async ({app, shell, server
     await expect(shell.getByRole("button", {name: "First"})).toBeVisible();
     await expect(shell.getByRole("button", {name: "Second"})).toHaveAttribute(
         "aria-current",
-        "true",
+        "page",
     );
     const {settings} = await shell.evaluate(async () => desktop_app.get_state());
     expect(settings.quit_on_close).toBe(true);

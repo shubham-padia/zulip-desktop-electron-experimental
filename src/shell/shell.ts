@@ -2,11 +2,12 @@ import {type TemplateResult, html, render} from "lit-html";
 import {guard} from "lit-html/directives/guard.js";
 
 import {is_failure} from "../shared/connection.ts";
-import {set_language} from "../shared/i18n.ts";
-import type {OrganizationSummary} from "../shared/shell_ipc.ts";
+import {$t, set_language} from "../shared/i18n.ts";
+import type {OrganizationSummary, ShellState} from "../shared/shell_ipc.ts";
 
 import {make_add_organization_form} from "./add_organization_form.ts";
 import {make_connection_problem} from "./connection_problem.ts";
+import {retry_failed_icons} from "./organization.ts";
 import {rail_element, render_rail} from "./rail.ts";
 import {set_draw} from "./redraw.ts";
 import {run} from "./requests.ts";
@@ -45,18 +46,37 @@ function send_unread_image(): void {
 }
 
 function draw(): void {
+    show_theme(state);
     const active = state.organizations.find(
         ({organization_id}) => organization_id === state.active_organization_id,
     );
     const page = current_page(active);
+    document.title = window_title(page, active);
     render_rail(state);
     render(page_template(page, active), pane);
     follow_web_area();
     follow_page(page);
 }
 
+function show_theme({settings: {theme}}: ShellState): void {
+    if (theme === "automatic") {
+        delete document.documentElement.dataset["theme"];
+    } else {
+        document.documentElement.dataset["theme"] = theme;
+    }
+}
+
 function current_page(active: OrganizationSummary | undefined): Page {
     return active === undefined ? "welcome" : current_view();
+}
+
+function window_title(page: Page, active: OrganizationSummary | undefined): string {
+    const titles = {
+        add_organization: $t({defaultMessage: "Add organization"}),
+        organization: active?.name ?? "",
+        welcome: $t({defaultMessage: "Add organization"}),
+    };
+    return `Zulip - ${titles[page]}`;
 }
 
 function page_template(page: Page, active: OrganizationSummary | undefined): unknown {
@@ -64,7 +84,7 @@ function page_template(page: Page, active: OrganizationSummary | undefined): unk
         case "add_organization":
         case "welcome":
             add_organization_form ??= make_add_organization_form({on_added: close_form});
-            return html`<main>${add_organization_form}</main>`;
+            return html`<main class="page"><div class="card">${add_organization_form}</div></main>`;
         case "organization":
             return organization_page(active!);
     }
@@ -79,7 +99,7 @@ function organization_page(organization: OrganizationSummary): TemplateResult {
             [shown_locale, organization_id, name, JSON.stringify(connection)],
             () => make_connection_problem(organization, connection),
         );
-        return html`<main>${problem}</main>`;
+        return html`<main class="page"><div class="card">${problem}</div></main>`;
     }
     return html`<div class="web-area"></div>`;
 }
@@ -125,7 +145,10 @@ function follow_page(page: Page): void {
 
 window.addEventListener("online", () => {
     run(desktop_app.retry_failed_connections());
+    retry_failed_icons();
+    draw();
 });
+window.addEventListener("offline", draw);
 desktop_app.on_state((new_state) => {
     state = new_state;
     if (state.locale === shown_locale) {

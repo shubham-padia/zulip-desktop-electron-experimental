@@ -124,7 +124,7 @@ test.describe("with two organizations", () => {
         await second_page.waitForURL(message_url);
         await expect(shell.getByRole("button", {name: "Second"})).toHaveAttribute(
             "aria-current",
-            "true",
+            "page",
         );
         expect(await second_page.title()).toBe("Not loaded again");
         expect(await opened_links()).toEqual([]);

@@ -25,14 +25,14 @@ test("switches between organizations that all stay open", async ({app, shell, se
         );
     }
 
-    await expect(first_button).toHaveAttribute("aria-current", "true");
+    await expect(first_button).toHaveAttribute("aria-current", "page");
     await expect.poll(visible_url).toEqual([first_page!.url()]);
 
     await first_page!.evaluate(() => {
         document.title = "Not loaded again";
     });
     await second_button.click();
-    await expect(second_button).toHaveAttribute("aria-current", "true");
+    await expect(second_button).toHaveAttribute("aria-current", "page");
     await expect.poll(visible_url).toEqual([second_page!.url()]);
 
     await first_button.click();
@@ -57,7 +57,7 @@ test("keeps the keyboard focus when the state changes", async ({shell}) => {
     await shell.evaluate(async () =>
         desktop_app.set_active_organization({organization_id: "id-of-Second"}),
     );
-    await expect(second_button).toHaveAttribute("aria-current", "true");
+    await expect(second_button).toHaveAttribute("aria-current", "page");
     await expect(second_button).toBeFocused();
 });
 
