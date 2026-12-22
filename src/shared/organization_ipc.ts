@@ -84,6 +84,6 @@ export type PageState = IdleState & {
 
 export const PAGE_STATE_CHANNEL = "page-state";
 
-// The preload script finds the organization's origin in this command line
-// switch, before the page starts.
+// The preload script finds these in the command line, before the page starts.
+export const ORGANIZATION_ID_SWITCH = "--organization-id=";
 export const ORGANIZATION_ORIGIN_SWITCH = "--organization-origin=";

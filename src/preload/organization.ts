@@ -8,6 +8,7 @@ import {silence_notification_sounds} from "./notification_sounds.ts";
 import {new_notification} from "./notifications.ts";
 import {send} from "./page_messages.ts";
 import {page_state} from "./page_state.ts";
+import {switch_value} from "./switch_value.ts";
 import {report_user} from "./user.ts";
 import {on_event} from "./web_app_commands.ts";
 import {hide_website_frame} from "./website_frame.ts";
@@ -39,10 +40,7 @@ const electron_bridge: ElectronBridge = {
 
 // An organization's view can show another site while the user logs in.  That
 // site must not reach the app.
-const organization_origin = process.argv
-    .find((arg) => arg.startsWith(ORGANIZATION_ORIGIN_SWITCH))
-    ?.slice(ORGANIZATION_ORIGIN_SWITCH.length);
-if (location.origin === organization_origin) {
+if (location.origin === switch_value(ORGANIZATION_ORIGIN_SWITCH)) {
     hide_website_frame();
     // The web app has more urgent questions for the server while it loads.
     window.addEventListener("load", () => {

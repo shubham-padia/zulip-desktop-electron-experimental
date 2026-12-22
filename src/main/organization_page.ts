@@ -6,6 +6,7 @@ import {WebContentsView, session} from "electron/main";
 import type {Connection, PageFailure} from "../shared/connection.ts";
 import {failure_from_error, is_failure} from "../shared/connection.ts";
 import {
+    ORGANIZATION_ID_SWITCH,
     ORGANIZATION_ORIGIN_SWITCH,
     type User,
     type WebAppCommand,
@@ -150,7 +151,10 @@ export class OrganizationPage extends EventEmitter<{
             webPreferences: {
                 session: organization_session,
                 preload: path.join(import.meta.dirname, "../preload/organization.cjs"),
-                additionalArguments: [`${ORGANIZATION_ORIGIN_SWITCH}${origin}`],
+                additionalArguments: [
+                    `${ORGANIZATION_ID_SWITCH}${organization.organization_id}`,
+                    `${ORGANIZATION_ORIGIN_SWITCH}${origin}`,
+                ],
             },
         });
         this.update_background_color();

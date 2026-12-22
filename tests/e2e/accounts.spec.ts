@@ -1,6 +1,8 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
+import type {Page} from "@playwright/test";
+
 import {replace_notifications} from "./lib/fake_notifications.ts";
 import {
     SECOND_ACCOUNT_ID,
@@ -146,5 +148,25 @@ test.describe("with two accounts on one server", () => {
         expect(counts.second_page).toBe(2);
         // Its own name has not changed.
         expect(counts.first_page).toBe(0);
+    });
+
+    test("both accounts can show a notification for the same message", async ({app, servers}) => {
+        const {first_page, second_page} = await wait_for_accounts(app, servers[0]!.url);
+        const show = async (page: Page, tag: string): Promise<string> =>
+            page.evaluate(
+                (options) => electron_bridge.new_notification("Title", options, () => true).tag,
+                {tag},
+            );
+        const first_notifications = await replace_notifications(app, "id-of-Example");
+        const second_notifications = await replace_notifications(app, SECOND_ACCOUNT_ID);
+        // The web app finds its own tag in the notification.
+        expect(await show(first_page, "17")).toBe("17");
+        expect(await show(second_page, "17")).toBe("17");
+        expect(await first_notifications.last()).toMatchObject({tag: "id-of-Example:17"});
+        expect(await second_notifications.last()).toMatchObject({tag: `${SECOND_ACCOUNT_ID}:17`});
+
+        // Without a tag, no notification replaces another.
+        expect(await show(first_page, "")).toBe("");
+        expect(await first_notifications.last()).toMatchObject({tag: ""});
     });
 });
