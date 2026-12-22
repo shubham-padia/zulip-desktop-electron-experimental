@@ -37,6 +37,7 @@ export const legacy_settings_schema = z.partial(
 // zulip-desktop used other names for its settings.  They are still in the
 // configuration files that administrators deploy.
 const NEW_NAMES: ReadonlyMap<string, keyof Settings> = new Map([
+    ["autoHideMenubar", "auto_hide_menu_bar"],
     ["badgeOption", "show_badge"],
     ["dnd", "do_not_disturb"],
     ["downloadsPath", "download_directory"],

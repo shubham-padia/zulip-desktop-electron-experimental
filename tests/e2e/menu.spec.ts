@@ -173,6 +173,17 @@ test("does not show a setting that could not be saved", async ({
     }
 });
 
+test("hides the menu bar if the user wants that", async ({app, shell}) => {
+    test.skip(process.platform === "darwin", "macOS has no menu bar in the window");
+    const is_hidden = async (): Promise<boolean> =>
+        app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0]!.isMenuBarAutoHide());
+    expect(await is_hidden()).toBe(false);
+    await click_menu_item(app, "Auto hide menu bar");
+    await expect.poll(is_hidden).toBe(true);
+    await shell.evaluate(async () => desktop_app.update_settings({auto_hide_menu_bar: false}));
+    await expect.poll(is_hidden).toBe(false);
+});
+
 test("passes commands to the web app of the active organization", async ({app, servers}) => {
     const pages = await Promise.all(servers.map(async ({url}) => wait_for_page(app, url)));
     await record_window_shown(app);

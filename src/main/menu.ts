@@ -32,7 +32,7 @@ type MenuContext = {
 };
 
 export function show_application_menu(context: MenuContext): void {
-    const {organizations, pages, settings, changes} = context;
+    const {window, organizations, pages, settings, changes} = context;
     let shown_state: unknown;
 
     function update(): void {
@@ -50,7 +50,14 @@ export function show_application_menu(context: MenuContext): void {
         }
     }
 
+    function update_menu_bar(): void {
+        // Alt shows a hidden menu bar.
+        window.setAutoHideMenuBar(settings.current.auto_hide_menu_bar);
+        window.setMenuBarVisibility(!settings.current.auto_hide_menu_bar);
+    }
+
     update();
+    update_menu_bar();
     organizations.on("change", update);
     pages.on("change", update);
     changes.on("change", () => {
@@ -58,7 +65,10 @@ export function show_application_menu(context: MenuContext): void {
         shown_state = undefined;
         update();
     });
-    settings.on("change", update);
+    settings.on("change", () => {
+        update();
+        update_menu_bar();
+    });
 }
 
 function menu_template(context: MenuContext): MenuItemConstructorOptions[] {
@@ -271,6 +281,14 @@ function appearance_items(context: MenuContext): MenuItemConstructorOptions[] {
             label: $t({defaultMessage: "Show tray icon"}),
             ...setting_checkbox(context, "show_tray_icon"),
         },
+        ...(process.platform === "darwin"
+            ? []
+            : [
+                  {
+                      label: $t({defaultMessage: "Auto hide menu bar"}),
+                      ...setting_checkbox(context, "auto_hide_menu_bar"),
+                  },
+              ]),
     ];
 }
 
@@ -420,7 +438,7 @@ function help_items(): MenuItemConstructorOptions[] {
     ];
 }
 
-type BooleanSetting = "do_not_disturb" | "show_tray_icon";
+type BooleanSetting = "auto_hide_menu_bar" | "do_not_disturb" | "show_tray_icon";
 
 function setting_checkbox(
     {settings, changes}: MenuContext,
