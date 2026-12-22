@@ -172,6 +172,23 @@ export async function record_window_shown(
     return async () => record.evaluate(({is_shown}) => is_shown);
 }
 
+// Makes the app believe that the user is in its window, which stays hidden.
+export async function pretend_window_is_focused(app: ElectronApplication): Promise<void> {
+    // Waits until there is a window.
+    await app.firstWindow();
+    await app.evaluate(({app: electron_app, BrowserWindow, webContents}) => {
+        // The app would also give the focus to a page, which could bring the
+        // window to the front of the developer's screen.
+        for (const contents of webContents.getAllWebContents()) {
+            contents.focus = () => undefined;
+        }
+        electron_app.on("web-contents-created", (_event, contents) => {
+            contents.focus = () => undefined;
+        });
+        BrowserWindow.getAllWindows()[0]!.isFocused = () => true;
+    });
+}
+
 // Collects the links that the app opens in the browser, instead of opening
 // them.  Pretends that the user is in the window, because the app ignores links
 // otherwise.

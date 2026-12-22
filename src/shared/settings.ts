@@ -8,6 +8,9 @@ export const settings_schema = z.object({
     do_not_disturb: z.boolean(),
     auto_update: z.boolean(),
     beta_updates: z.boolean(),
+    // Null means the Downloads folder of the computer.
+    download_directory: z.nullable(z.string()),
+    ask_where_to_save_downloads: z.boolean(),
 });
 
 export const settings_changes_schema = z.partial(settings_schema);
@@ -28,6 +31,8 @@ export const default_settings: Settings = {
     do_not_disturb: false,
     auto_update: true,
     beta_updates: false,
+    download_directory: null,
+    ask_where_to_save_downloads: false,
 };
 
 // Do Not Disturb does not change the other settings, so there is nothing to

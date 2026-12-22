@@ -16,6 +16,7 @@ import type {ShellState} from "../shared/shell_ipc.ts";
 
 import {add_organization} from "./add_organization.ts";
 import {ChangeSaver} from "./change_saver.ts";
+import {handle_downloads} from "./downloads.ts";
 import {JsonFile} from "./json_file.ts";
 import {managed_configuration_path, read_managed_configuration} from "./managed_configuration.ts";
 import {ManagedOrganizations} from "./managed_organizations.ts";
@@ -81,6 +82,7 @@ async function run_app(): Promise<void> {
         unsaved_settings,
     );
 
+    handle_downloads(settings, (contents) => pages.get_url_of_organization_in_use(contents));
     const window = create_shell_window();
     remember_window_state(
         window,

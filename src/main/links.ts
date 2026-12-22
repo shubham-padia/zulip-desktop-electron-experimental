@@ -92,7 +92,7 @@ export function action_for_new_window({
         : "open_in_browser";
 }
 
-function is_uploaded_file(organization_url: string, target_url: string): boolean {
+export function is_uploaded_file(organization_url: string, target_url: string): boolean {
     const target = URL.parse(target_url);
     return (
         target?.origin === new URL(organization_url).origin &&

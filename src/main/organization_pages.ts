@@ -1,7 +1,7 @@
 import {EventEmitter} from "node:events";
 import {setTimeout} from "node:timers/promises";
 
-import {type BrowserWindow, type Rectangle, net} from "electron/main";
+import {type BrowserWindow, type Rectangle, type WebContents, net} from "electron/main";
 
 import {is_failure} from "../shared/connection.ts";
 
@@ -12,6 +12,8 @@ import {OrganizationRefresher} from "./organization_refresher.ts";
 import type {Organization, OrganizationStore} from "./organization_store.ts";
 import {secure_fetch} from "./secure_fetch.ts";
 import type {SettingsStore} from "./settings_store.ts";
+
+const JUST_LEFT_MILLISECONDS = 10_000;
 
 // Saving a draft takes a few milliseconds, but a page can hang.
 const UNLOAD_LIMIT_MILLISECONDS = 1000;
@@ -33,6 +35,8 @@ export class OrganizationPages extends EventEmitter<{
     readonly #pages = new Map<string, OrganizationPage>();
     // These stay when a server moves and gets a new page.
     readonly #refreshers = new Map<string, OrganizationRefresher>();
+    // When the user stopped using each page, like Date.now().
+    readonly #left_at = new WeakMap<OrganizationPage, number>();
     #content_bounds: Rectangle | null = null;
     // Set once the pages may go away, because the app is about to quit.
     #closing: Promise<void> | undefined;
@@ -54,6 +58,12 @@ export class OrganizationPages extends EventEmitter<{
             }
             this.active_page?.open_waiting_login_link();
         });
+        window.on("blur", () => {
+            const page = this.active_page;
+            if (page !== undefined && this.#is_shown(page)) {
+                this.#left_at.set(page, Date.now());
+            }
+        });
         const send_state = (): void => {
             for (const page of this.#pages.values()) {
                 page.send_state();
@@ -66,6 +76,16 @@ export class OrganizationPages extends EventEmitter<{
     get active_page(): OrganizationPage | undefined {
         const {active_organization} = this.#organizations;
         return active_organization && this.#pages.get(active_organization.organization_id);
+    }
+
+    // Returns nothing for a page that the user cannot have clicked in recently.
+    get_url_of_organization_in_use(contents: WebContents): string | undefined {
+        for (const [organization_id, page] of this.#pages) {
+            if (page.view.webContents === contents && this.#was_just_in_use(page)) {
+                return this.#organizations.get(organization_id)?.url;
+            }
+        }
+        return undefined;
     }
 
     get(organization_id: string): OrganizationPage | undefined {
@@ -126,7 +146,7 @@ export class OrganizationPages extends EventEmitter<{
                     organization,
                     settings: this.#settings,
                     idle_monitor: this.#idle_monitor,
-                    is_in_use: () => this.#window.isFocused() && this.#is_shown(page),
+                    is_in_use: () => this.#is_in_use(page),
                     is_known_origin: (origin) =>
                         this.#is_origin_in_session(origin, organization.session_partition),
                     open_in_app: (url) => this.#open_in_app(url),
@@ -208,7 +228,21 @@ export class OrganizationPages extends EventEmitter<{
         );
     }
 
+    #is_in_use(page: OrganizationPage): boolean {
+        return this.#window.isFocused() && this.#is_shown(page);
+    }
+
+    // A server can need a moment to answer a click, and the user may do something
+    // else in the meantime.
+    #was_just_in_use(page: OrganizationPage): boolean {
+        const left_at = this.#left_at.get(page) ?? -Infinity;
+        return this.#is_in_use(page) || Date.now() - left_at < JUST_LEFT_MILLISECONDS;
+    }
+
     #hide(page: OrganizationPage): void {
+        if (this.#is_in_use(page)) {
+            this.#left_at.set(page, Date.now());
+        }
         // Without this, the keyboard would do nothing after the page goes away.
         if (page.view.webContents.isFocused()) {
             this.#window.webContents.focus();

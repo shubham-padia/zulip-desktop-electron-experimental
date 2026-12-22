@@ -19,6 +19,14 @@ export class FakeZulipServer {
     // Requests for everything else wait for this.
     page_gate: Promise<void> = Promise.resolve();
     page_html = "<h1>Zulip web app</h1>";
+    // The content of files to download, by path.
+    readonly files = new Map<string, string>();
+    // Their names, unless "../report.txt" will do.
+    readonly file_names = new Map<string, string>();
+    // Breaks the connection in the middle of a file.
+    is_cutting_off_files = false;
+    // The last byte of a file waits for this.
+    files_gate: Promise<void> = Promise.resolve();
     // The address that the server calls its own, if it has moved.
     new_url: string | undefined;
     readonly redirects = new Map<string, string>();
@@ -81,6 +89,10 @@ export class FakeZulipServer {
         const redirect = this.redirects.get(request.url ?? "");
         if (redirect !== undefined) {
             response.writeHead(302, {Location: redirect}).end();
+        } else if (this.files.has(request.url ?? "")) {
+            const file_name = this.file_names.get(request.url ?? "") ?? "../report.txt";
+            response.setHeader("Content-Disposition", `attachment; filename="${file_name}"`);
+            await this.#send_file(response, this.files.get(request.url ?? "")!);
         } else if (request.url === "/api/v1/server_settings") {
             response.setHeader("Content-Type", "application/json");
             response.end(
@@ -99,6 +111,19 @@ export class FakeZulipServer {
         } else {
             response.setHeader("Content-Type", "text/html");
             response.end(`<!doctype html><title>${this.realm_name}</title>${this.page_html}`);
+        }
+    }
+
+    async #send_file(response: http.ServerResponse, content: string): Promise<void> {
+        response.setHeader("Content-Length", content.length);
+        if (this.is_cutting_off_files) {
+            response.write(content.slice(0, -1), () => {
+                response.destroy();
+            });
+        } else {
+            response.write(content.slice(0, -1));
+            await this.files_gate;
+            response.end(content.slice(-1));
         }
     }
 }

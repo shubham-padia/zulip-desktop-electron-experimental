@@ -38,6 +38,8 @@ export const legacy_settings_schema = z.partial(
 // configuration files that administrators deploy.
 const NEW_NAMES: ReadonlyMap<string, keyof Settings> = new Map([
     ["dnd", "do_not_disturb"],
+    ["downloadsPath", "download_directory"],
+    ["promptDownload", "ask_where_to_save_downloads"],
     ["quitOnClose", "quit_on_close"],
     ["showNotification", "show_notifications"],
     ["startMinimized", "start_hidden"],
