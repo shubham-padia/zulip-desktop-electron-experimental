@@ -101,6 +101,8 @@ export type ShellRequests = {
         params: z.infer<typeof content_bounds_schema> | null;
         result: undefined;
     };
+    // Also true if it shows what is wrong with the connection.
+    set_organization_shown: {params: boolean; result: undefined};
     remove_organization: {params: {organization_id: string}; result: undefined};
     go_back: {params: {organization_id: string}; result: undefined};
     // Repeats the change that could not be saved.
@@ -135,6 +137,7 @@ export const shell_request_schemas: {
     retry_connection: z.object({organization_id: z.string()}),
     set_active_organization: z.object({organization_id: z.string()}),
     set_content_bounds: z.nullable(content_bounds_schema),
+    set_organization_shown: z.boolean(),
     remove_organization: z.object({organization_id: z.string()}),
     go_back: z.object({organization_id: z.string()}),
     retry_save: z.undefined(),

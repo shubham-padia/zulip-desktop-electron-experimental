@@ -446,9 +446,14 @@ function connect_shell({
         },
         set_active_organization({organization_id}) {
             organizations.set_active(organization_id);
+            // After the new state, so that the old organization does not appear.
+            send_shell_command(shell, "show_organization");
         },
         set_content_bounds(content_bounds) {
             pages.set_content_bounds(content_bounds);
+        },
+        set_organization_shown(is_organization_shown) {
+            pages.set_organization_shown(is_organization_shown);
         },
         remove_organization({organization_id}) {
             const organization = organizations.get(organization_id);

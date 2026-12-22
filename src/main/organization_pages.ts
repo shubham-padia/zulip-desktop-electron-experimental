@@ -48,6 +48,7 @@ export class OrganizationPages extends EventEmitter<{
     // When the user stopped using each page, like Date.now().
     readonly #left_at = new WeakMap<OrganizationPage, number>();
     #content_bounds: Rectangle | null = null;
+    #is_organization_shown = false;
     // Set once the pages may go away, because the app is about to quit.
     #closing: Promise<void> | undefined;
 
@@ -99,6 +100,12 @@ export class OrganizationPages extends EventEmitter<{
     // the whole window, for example to add an organization.
     get open_page(): OrganizationPage | undefined {
         return this.#content_bounds === null ? undefined : this.active_page;
+    }
+
+    // The page whose place the window shows.  If the page has nothing to show, the
+    // shell takes that place, to explain what is wrong.
+    get page_in_window(): OrganizationPage | undefined {
+        return this.#is_organization_shown ? this.active_page : undefined;
     }
 
     get total_unread_count(): number {
@@ -159,6 +166,11 @@ export class OrganizationPages extends EventEmitter<{
     open_all(): void {
         this.#closing = undefined;
         this.#update();
+        this.emit("change");
+    }
+
+    set_organization_shown(is_organization_shown: boolean): void {
+        this.#is_organization_shown = is_organization_shown;
         this.emit("change");
     }
 

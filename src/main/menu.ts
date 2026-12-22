@@ -45,6 +45,7 @@ export function show_application_menu(context: MenuContext): void {
             organizations.organizations.map(({organization_id, name}) => [organization_id, name]),
             organizations.active_organization?.organization_id,
             pages.open_page !== undefined,
+            pages.page_in_window !== undefined,
             settings.current,
         ];
         // Pages change with each new message, and replacing the menu would
@@ -158,7 +159,8 @@ function organization_items(context: MenuContext): MenuItemConstructorOptions[] 
         {
             label: $t({defaultMessage: "Copy Zulip URL"}),
             accelerator: "CommandOrControl+Shift+C",
-            enabled: context.pages.open_page !== undefined,
+            // This also works, and helps, when the page cannot load.
+            enabled: context.pages.page_in_window !== undefined,
             click() {
                 const organization = context.organizations.active_organization;
                 if (organization !== undefined) {
@@ -230,9 +232,9 @@ function reload_items(context: MenuContext): MenuItemConstructorOptions[] {
         {
             label: $t({defaultMessage: "Reload"}),
             accelerator: "CommandOrControl+R",
-            enabled: pages.open_page !== undefined,
+            enabled: pages.page_in_window !== undefined,
             click() {
-                pages.open_page?.reload();
+                pages.page_in_window?.reload();
             },
         },
         ...with_extra_shortcuts(
@@ -342,11 +344,11 @@ function developer_items({window, pages}: MenuContext): MenuItemConstructorOptio
         {
             label: $t({defaultMessage: "Toggle DevTools for active tab"}),
             accelerator: is_macos ? "Alt+Command+U" : "Ctrl+Shift+U",
-            enabled: pages.open_page !== undefined,
+            enabled: pages.page_in_window !== undefined,
             click() {
-                const {open_page} = pages;
-                if (open_page !== undefined) {
-                    toggle_developer_tools(open_page.view.webContents);
+                const {page_in_window} = pages;
+                if (page_in_window !== undefined) {
+                    toggle_developer_tools(page_in_window.view.webContents);
                 }
             },
         },
@@ -389,7 +391,7 @@ const MAX_NUMBERED_SHORTCUTS = 9;
 function organization_list_items(context: MenuContext): MenuItemConstructorOptions[] {
     const {organizations, active_organization} = context.organizations;
     const shown_organization =
-        context.pages.open_page === undefined ? undefined : active_organization;
+        context.pages.page_in_window === undefined ? undefined : active_organization;
     return organizations.map(({organization_id, name}, index) => ({
         label: menu_label(name),
         type: "checkbox",

@@ -4,6 +4,10 @@ body {
     margin: 0;
 }
 
-#content {
+.pane {
     flex: 1;
+}
+
+.web-area {
+    height: 100%;
 }

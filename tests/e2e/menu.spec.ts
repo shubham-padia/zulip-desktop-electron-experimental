@@ -47,7 +47,7 @@ async function get_menu_item(
 // menu of Electron, which is there first, has no such item.
 async function wait_for_open_page(app: ElectronApplication): Promise<void> {
     await expect
-        .poll(async () => get_menu_item(app, "Copy Zulip URL"))
+        .poll(async () => get_menu_item(app, "Log out of organization"))
         .toMatchObject({enabled: true});
 }
 
