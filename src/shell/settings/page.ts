@@ -17,6 +17,7 @@ import {organizations_section} from "./organizations.ts";
 import type {Group, Section} from "./rows.ts";
 import {shortcuts_section} from "./shortcuts.ts";
 import {current_query, current_section_id, search_settings, show_section} from "./state.ts";
+import {updates_section} from "./updates.ts";
 
 export function settings_page(state: ShellState): TemplateResult {
     const sections = [
@@ -26,6 +27,7 @@ export function settings_page(state: ShellState): TemplateResult {
         files_section(state),
         network_section(state),
         shortcuts_section(),
+        updates_section(state),
     ];
     const query = current_query().trim();
     const is_searching = query !== "";

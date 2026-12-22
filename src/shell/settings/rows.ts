@@ -5,7 +5,7 @@ import {ifDefined} from "lit-html/directives/if-defined.js";
 import {live} from "lit-html/directives/live.js";
 
 import {$t} from "../../shared/i18n.ts";
-import type {Settings} from "../../shared/settings.ts";
+import type {Settings, SettingsChanges} from "../../shared/settings.ts";
 import type {ShellState} from "../../shared/shell_ipc.ts";
 import {redraw} from "../redraw.ts";
 import {change_settings} from "../requests.ts";
@@ -70,6 +70,7 @@ export function setting_row({
     is_field = false,
     control,
     error,
+    below,
 }: {
     id: string;
     label: string;
@@ -80,6 +81,7 @@ export function setting_row({
     is_field?: boolean;
     control: unknown;
     error?: string | undefined;
+    below?: TemplateResult | undefined;
 }): Row {
     return {
         label,
@@ -97,9 +99,16 @@ export function setting_row({
                     : html`<p class="field-error" id="${id}-error">
                           ${settings_icon("circle-alert")}${error}
                       </p>`
-            }${is_locked ? locked_line(`${id}-lock`) : nothing}
+            }${below ?? nothing}${is_locked ? locked_line(`${id}-lock`) : nothing}
         </div>`,
     };
+}
+
+// Says how something went that the user started with a button.
+export function result_text(text: string, {is_failed}: {is_failed: boolean}): TemplateResult {
+    return html`<span class=${is_failed ? "field-error" : "result"} role="status"
+        >${is_failed ? settings_icon("circle-alert") : nothing}${text}</span
+    >`;
 }
 
 type Option = {value: string; name: string};
@@ -150,12 +159,18 @@ export function checkbox_row(
         label,
         hint,
         is_inverted = false,
+        is_available = true,
+        other_changes,
         value_while_do_not_disturb,
     }: {
         label: string;
         hint?: string | undefined;
         // Whether a checked box means that the setting is off.
         is_inverted?: boolean;
+        // Some settings only matter while another one is on.
+        is_available?: boolean;
+        // What else changes with this setting.
+        other_changes?: (value: boolean) => SettingsChanges;
         // Do not disturb decides about some settings while it is on.
         value_while_do_not_disturb?: boolean;
     },
@@ -163,8 +178,8 @@ export function checkbox_row(
     const id = `setting-${name}`;
     const is_locked = locked_settings.includes(name);
     const is_quiet = settings.do_not_disturb && value_while_do_not_disturb !== undefined;
-    const is_disabled = is_locked || is_quiet;
-    const value = is_quiet ? value_while_do_not_disturb : settings[name];
+    const is_disabled = is_locked || is_quiet || !is_available;
+    const value = is_quiet ? value_while_do_not_disturb : is_available && settings[name];
     const shown_hint =
         is_quiet && !is_locked ? $t({defaultMessage: "Set by Do not disturb."}) : hint;
     const described_by = description_ids(id, {hint: shown_hint, is_locked});
@@ -184,7 +199,7 @@ export function checkbox_row(
                     @change=${({currentTarget: input}: Event) => {
                         if (input instanceof HTMLInputElement) {
                             const new_value = input.checked !== is_inverted;
-                            change_settings({[name]: new_value});
+                            change_settings({...other_changes?.(new_value), [name]: new_value});
                         }
                     }}
                 /><i>${settings_icon("check")}</i

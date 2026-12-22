@@ -205,6 +205,7 @@ test("nobody can change what the administrator has set", async ({app, shell}) =>
     await show_state(app, shell, {
         locked_settings: setting_name_schema.options,
         settings: {...settings, language: "de-AT", proxy_mode: "manual"},
+        update: {status: "idle"},
     });
     await expect(shell.getByRole("combobox", {name: "Language", exact: true})).toHaveValue("de-AT");
 
@@ -213,6 +214,7 @@ test("nobody can change what the administrator has set", async ({app, shell}) =>
         Notifications: [],
         Files: [],
         Network: [],
+        Updates: ["Check for updates"],
     };
     const page = shell.getByRole("main");
     for (const [name, buttons] of Object.entries(buttons_without_setting)) {

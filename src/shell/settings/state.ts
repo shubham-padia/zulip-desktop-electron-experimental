@@ -4,7 +4,7 @@ import {redraw} from "../redraw.ts";
 import {current_view, show_view} from "../view.ts";
 
 export type SectionId =
-    "general" | "notifications" | "organizations" | "files" | "network" | "shortcuts";
+    "general" | "notifications" | "organizations" | "files" | "network" | "shortcuts" | "updates";
 
 let section_id: SectionId = "general";
 let query = "";
