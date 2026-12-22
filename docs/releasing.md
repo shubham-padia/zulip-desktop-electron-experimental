@@ -26,12 +26,17 @@ there. The options are in `electron-builder.yml`.
 1. In one commit, set `version` in `package.json` and add the notes to
    `changelog.md`, under a heading such as `### v6.0.1 --2027-01-31`.
    A beta version looks like `6.1.0-beta.1`. The workflow marks its release as
-   a pre-release, so only people who asked for beta versions get it. Leave the
-   mark on when you publish it.
+   a pre-release, so only people who asked for beta versions get it.
 2. Push a tag with the same version, such as `v6.0.1`. The release workflow
    builds and signs the installers, and adds them to a draft release.
 3. Install the draft's files on each system and check them.
-4. Publish the draft. The app finds it within six hours.
+4. Publish the draft. For a beta version, leave the mark on. For a fix to an
+   older version, turn off "Set as the latest release". Another workflow
+   corrects both marks if they are wrong, but apps can see them until then.
+   The app finds the release within six hours.
+
+To stop offering a version, mark its release as a pre-release. Only people who
+asked for beta versions get it then.
 
 To test the workflow without a release, start it by hand on `main`. It signs
 everything and uploads nothing.

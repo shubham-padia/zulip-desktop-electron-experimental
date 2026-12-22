@@ -1,0 +1,44 @@
+name: Release marks
+
+# Installed apps get the release that GitHub calls the latest.  By default, that
+# is the one that was published last, even if it fixes an old version, or is a
+# beta version whose mark got lost.
+on:
+  release:
+    types: [published, edited]
+
+permissions: {}
+
+concurrency:
+  group: release-marks
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  correct:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The tag can be older than this tool.
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Correct the marks of the releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release list --exclude-drafts --limit=1000 --json=tagName,isPrerelease,isLatest >releases.json
+          node tools/release-marks.ts <releases.json >marks.txt
+          while read -r tag mark; do
+            echo "Setting $mark on $tag."
+            gh release edit "$tag" "$mark"
+          done <marks.txt
