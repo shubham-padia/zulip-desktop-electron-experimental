@@ -1,0 +1,127 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import {type TestContext, test} from "node:test";
+
+import {JsonFile} from "../../src/main/json_file.ts";
+import {OrganizationStore} from "../../src/main/organization_store.ts";
+
+import {make_temporary_directory} from "./lib/temporary_directory.ts";
+
+function make_file(t: TestContext): JsonFile {
+    return new JsonFile(path.join(make_temporary_directory(t), "organizations.json"));
+}
+
+function make_server_settings(name: string): Parameters<OrganizationStore["add"]>[0] {
+    return {
+        url: "https://chat.example.com",
+        name,
+        icon_url: "https://chat.example.com/icon.png",
+        server_version: "12.0",
+        feature_level: 400,
+    };
+}
+
+function names(store: OrganizationStore): string[] {
+    return store.organizations.map((organization) => organization.name);
+}
+
+test("saves the organizations", (t) => {
+    const file = make_file(t);
+    const store = new OrganizationStore(file);
+    const [first] = ["first", "second", "third"].map((name) =>
+        store.add(make_server_settings(name)),
+    );
+    store.update(first!.organization_id, {name: "renamed"});
+    const reloaded_store = new OrganizationStore(file);
+    assert.deepEqual(names(reloaded_store), ["renamed", "second", "third"]);
+    assert.deepEqual(reloaded_store.organizations, store.organizations);
+});
+
+test("gives each organization its own ID and session", (t) => {
+    const store = new OrganizationStore(make_file(t));
+    const first = store.add(make_server_settings("first"));
+    const second = store.add(make_server_settings("second"));
+    assert.notEqual(first.organization_id, second.organization_id);
+    assert.notEqual(first.session_partition, second.session_partition);
+});
+
+test("remembers the active organization", (t) => {
+    const file = make_file(t);
+    const store = new OrganizationStore(file);
+    assert.equal(store.active_organization, undefined);
+
+    const first = store.add(make_server_settings("first"));
+    const second = store.add(make_server_settings("second"));
+    assert.deepEqual(store.active_organization, first);
+
+    store.set_active(second.organization_id);
+    assert.deepEqual(new OrganizationStore(file).active_organization, second);
+
+    store.remove(second.organization_id);
+    assert.deepEqual(store.active_organization, first);
+});
+
+test("keeps what it cannot read in the file", (t) => {
+    const log_error = t.mock.method(console, "error", () => undefined);
+    const file = make_file(t);
+    const good_organization = {
+        ...new OrganizationStore(file).add(make_server_settings("good")),
+        field_of_a_newer_version: 1,
+    };
+    const damaged_organizations = [null, {...good_organization, url: "file:///etc/passwd"}];
+    file.write({
+        organizations: [damaged_organizations[0], good_organization, damaged_organizations[1]],
+        active_organization_id: 1,
+    });
+    const store = new OrganizationStore(file);
+    assert.deepEqual(names(store), ["good"]);
+    assert.equal(log_error.mock.callCount(), 2);
+
+    store.set_active(good_organization.organization_id);
+    assert.deepEqual(file.read()?.["organizations"], [good_organization, ...damaged_organizations]);
+});
+
+test("changes nothing when saving fails", (t) => {
+    const file = make_file(t);
+    const store = new OrganizationStore(file);
+    const first = store.add(make_server_settings("first"));
+    store.add(make_server_settings("second"));
+    t.mock.method(file, "write", () => {
+        throw new Error("The disk is full.");
+    });
+    assert.throws(() => store.add(make_server_settings("third")), /disk is full/);
+    assert.throws(() => {
+        store.remove(first.organization_id);
+    }, /disk is full/);
+    assert.deepEqual(names(store), ["first", "second"]);
+});
+
+test("opens another organization even when that cannot be saved", (t) => {
+    t.mock.method(console, "error", () => undefined);
+    const file = make_file(t);
+    const store = new OrganizationStore(file);
+    store.add(make_server_settings("first"));
+    const second = store.add(make_server_settings("second"));
+    t.mock.method(file, "write", () => {
+        throw new Error("The disk is full.");
+    });
+    store.set_active(second.organization_id);
+    assert.equal(store.active_organization, second);
+});
+
+test("goes back to the last good file if the list is damaged", (t) => {
+    t.mock.method(console, "error", () => undefined);
+    const file = make_file(t);
+    new OrganizationStore(file).add(make_server_settings("good"));
+    fs.writeFileSync(file.file_path, JSON.stringify({organizations: "damaged"}));
+    assert.deepEqual(names(new OrganizationStore(file)), ["good"]);
+    assert.deepEqual(names(new OrganizationStore(file)), ["good"]);
+});
+
+test("keeps what a newer version of the app has written", (t) => {
+    const file = make_file(t);
+    file.write({organizations: [], field_of_a_newer_version: 1});
+    new OrganizationStore(file).add(make_server_settings("new"));
+    assert.equal(file.read()?.["field_of_a_newer_version"], 1);
+});

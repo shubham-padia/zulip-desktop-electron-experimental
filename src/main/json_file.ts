@@ -24,8 +24,11 @@ export class JsonFile {
         this.#damaged_path = `${file_path}.damaged`;
     }
 
-    // Returns undefined if there is nothing to read.
-    read(): Record<string, unknown> | undefined {
+    // Returns undefined if there is nothing to read.  A file that fails the
+    // check counts as damaged.
+    read(
+        is_valid: (value: Record<string, unknown>) => boolean = () => true,
+    ): Record<string, unknown> | undefined {
         this.damage = "none";
         const content = read_if_exists(this.file_path);
         if (content === undefined) {
@@ -33,7 +36,7 @@ export class JsonFile {
         }
 
         const value = parse(content);
-        if (value !== undefined) {
+        if (value !== undefined && is_valid(value)) {
             this.#write_backup(content);
             return value;
         }
@@ -47,8 +50,12 @@ export class JsonFile {
             console.error(`Could not copy ${this.file_path}.`, error);
         }
         const backup_value = this.#read_backup();
-        this.damage = backup_value === undefined ? "lost" : "restored";
-        return backup_value;
+        if (backup_value !== undefined && is_valid(backup_value)) {
+            this.damage = "restored";
+            return backup_value;
+        }
+        this.damage = "lost";
+        return undefined;
     }
 
     write(value: Record<string, unknown>): void {
