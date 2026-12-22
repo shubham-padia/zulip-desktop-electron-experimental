@@ -1,5 +1,6 @@
 import type {Page} from "@playwright/test";
 
+import {replace_notifications} from "./lib/fake_notifications.ts";
 import {expect, record_window_shown, test, wait_for_page} from "./lib/fixtures.ts";
 
 test.use({organization_names: ["First", "Second"]});
@@ -48,32 +49,7 @@ test("clicking a silent notification shows its organization", async ({app, shell
     const is_window_shown = await record_window_shown(app);
     await shell.getByRole("button", {name: "Add organization"}).click();
 
-    // A real notification would appear on the screen of the person who runs the
-    // tests, so replace the class that the preload script uses.
-    async function run_in_preload_world(code: string): Promise<unknown> {
-        return app.evaluate(
-            async ({webContents}, options) => {
-                const preload_world = 999;
-                const result: unknown = await webContents
-                    .getAllWebContents()
-                    .find((contents) => contents.getURL().startsWith(options.url))!
-                    .executeJavaScriptInIsolatedWorld(preload_world, [{code: options.code}]);
-                return result;
-            },
-            {url: servers[1]!.url, code},
-        );
-    }
-    await run_in_preload_world(`
-        globalThis.Notification = class extends EventTarget {
-            constructor(title, options) {
-                super();
-                Object.assign(this, options);
-                this.title = title;
-                globalThis.last_notification = this;
-            }
-        };
-        undefined;
-    `);
+    const notifications = await replace_notifications(app, "id-of-Second");
     const events = await page.evaluateHandle(() => {
         const types: string[] = [];
         electron_bridge.new_notification("Title", {body: "Body"}, (type) => {
@@ -83,8 +59,8 @@ test("clicking a silent notification shows its organization", async ({app, shell
         return types;
     });
     // The web app plays the sound.
-    expect(await run_in_preload_world("last_notification.silent")).toBe(true);
-    await run_in_preload_world('last_notification.dispatchEvent(new Event("click")); 0');
+    expect(await notifications.last()).toMatchObject({silent: true});
+    await notifications.click_last();
 
     await expect(shell.getByRole("button", {name: "Second"})).toHaveAttribute(
         "aria-current",
