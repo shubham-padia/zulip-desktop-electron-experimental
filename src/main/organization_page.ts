@@ -25,6 +25,7 @@ import {
     send_web_app_command,
 } from "./organization_ipc.ts";
 import type {Organization} from "./organization_store.ts";
+import {zoom_with_mouse_wheel} from "./page_zoom.ts";
 import {organization_page_may_use, set_permission_policy} from "./permissions.ts";
 import {PRESS_EVENT_TYPES} from "./press_events.ts";
 import {retry_delay} from "./retry_delay.ts";
@@ -148,6 +149,7 @@ export class OrganizationPage extends EventEmitter<{
                 this.#login_abort_controller.signal,
             );
         });
+        zoom_with_mouse_wheel(this.view.webContents);
         this.#watch_connection();
         void this.#load(this.url);
     }

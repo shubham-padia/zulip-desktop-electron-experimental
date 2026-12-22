@@ -27,3 +27,14 @@ export function zoom_out(contents: Zoomable): void {
 export function reset_zoom(contents: WebContents): void {
     contents.setZoomLevel(0);
 }
+
+// Lets the user zoom with the mouse wheel while they hold Ctrl.
+export function zoom_with_mouse_wheel(contents: WebContents): void {
+    contents.on("zoom-changed", (_event, direction) => {
+        if (direction === "in") {
+            zoom_in(contents);
+        } else {
+            zoom_out(contents);
+        }
+    });
+}

@@ -184,6 +184,22 @@ test("hides the menu bar if the user wants that", async ({app, shell}) => {
     await expect.poll(is_hidden).toBe(false);
 });
 
+test("zooms with Ctrl and the mouse wheel", async ({app, servers}) => {
+    const {url} = servers[0]!;
+    await wait_for_page(app, url);
+    // On macOS, the mouse wheel of Playwright does not cause this event.
+    const zoom_level = await app.evaluate(({webContents}, page_url) => {
+        const contents = webContents
+            .getAllWebContents()
+            .find((candidate) => candidate.getURL().startsWith(page_url))!;
+        contents.emit("zoom-changed", {}, "in");
+        contents.emit("zoom-changed", {}, "in");
+        contents.emit("zoom-changed", {}, "out");
+        return contents.getZoomLevel();
+    }, url);
+    expect(zoom_level).toBe(0.5);
+});
+
 test("passes commands to the web app of the active organization", async ({app, servers}) => {
     const pages = await Promise.all(servers.map(async ({url}) => wait_for_page(app, url)));
     await record_window_shown(app);
