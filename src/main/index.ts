@@ -165,7 +165,7 @@ async function run_app(): Promise<void> {
     });
     const unread_total = new UnreadTotal(pages);
     show_unread_badge(window, unread_total, settings);
-    show_tray_icon(window, settings);
+    show_tray_icon(window, unread_total, settings);
     const changes = new ChangeSaver();
     show_application_menu({window, organizations, pages, settings, changes});
     proxy_switch.on("change", () => {

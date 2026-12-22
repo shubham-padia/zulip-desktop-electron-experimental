@@ -29,9 +29,9 @@ export class UnreadTotal extends EventEmitter<{change: []}> {
         });
     }
 
-    // The number to draw, on the one system that needs a picture.
+    // The number to draw, on the systems that need a picture.
     get wanted_image(): number | null {
-        return process.platform === "win32" && this.count > 0 && this.image === null
+        return process.platform !== "darwin" && this.count > 0 && this.image === null
             ? this.count
             : null;
     }
