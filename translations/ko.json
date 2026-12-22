@@ -43,6 +43,7 @@
     "Select all": "모두 선택",
     "Services": "서비스들",
     "Settings": "설정",
+    "Show desktop notifications": "바탕 화면 알림 표시",
     "Switch to next organization": "다음 조직으로 전환",
     "Switch to previous organization": "이전 조직으로 전환",
     "Toggle DevTools for Zulip app": "Zulip App 용 DevTools 토글",

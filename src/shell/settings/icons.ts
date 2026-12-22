@@ -4,6 +4,7 @@ import {type SVGTemplateResult, svg} from "lit-html";
 
 const drawings = {
     "arrow-left": svg`<path d="m12 19-7-7 7-7" /><path d="M19 12H5" />`,
+    bell: svg`<path d="M10.268 21a2 2 0 0 0 3.464 0" /><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />`,
     check: svg`<path d="M20 6 9 17l-5-5" />`,
     lock: svg`<rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />`,
     monitor: svg`<rect width="20" height="14" x="2" y="3" rx="2" /><line x1="8" x2="16" y1="21" y2="21" /><line x1="12" x2="12" y1="17" y2="21" />`,

@@ -14,7 +14,10 @@ import type {SectionId} from "./state.ts";
 
 export type Group = {
     title: string;
+    // A title that only repeats another one is for screen readers.
+    is_title_hidden?: boolean;
     rows: TemplateResult[];
+    note?: string;
 };
 
 export type Section = {
@@ -40,36 +43,50 @@ export function checkbox_row(
     {
         label,
         hint,
+        is_inverted = false,
+        value_while_do_not_disturb,
     }: {
         label: string;
         hint?: string | undefined;
+        // Whether a checked box means that the setting is off.
+        is_inverted?: boolean;
+        // Do not disturb decides about some settings while it is on.
+        value_while_do_not_disturb?: boolean;
     },
 ): TemplateResult {
     const id = `setting-${name}`;
     const is_locked = locked_settings.includes(name);
+    const is_quiet = settings.do_not_disturb && value_while_do_not_disturb !== undefined;
+    const is_disabled = is_locked || is_quiet;
+    const value = is_quiet ? value_while_do_not_disturb : settings[name];
+    const shown_hint =
+        is_quiet && !is_locked ? $t({defaultMessage: "Set by Do not disturb."}) : hint;
     const description_ids = [
-        ...(hint === undefined ? [] : [`${id}-hint`]),
+        ...(shown_hint === undefined ? [] : [`${id}-hint`]),
         ...(is_locked ? [`${id}-lock`] : []),
     ];
 
-    return html`<div class="setting is-check ${is_locked ? "is-off" : ""}">
+    return html`<div class="setting is-check ${is_disabled ? "is-off" : ""}">
         <label class="checkbox"
             ><input
                 type="checkbox"
                 id=${id}
-                .checked=${live(settings[name])}
-                ?disabled=${is_locked}
+                .checked=${live(value !== is_inverted)}
+                ?disabled=${is_disabled}
                 aria-labelledby="${id}-label"
                 aria-describedby=${ifDefined(description_ids.join(" ") || undefined)}
                 @change=${({currentTarget: input}: Event) => {
                     if (input instanceof HTMLInputElement) {
-                        change_settings({[name]: input.checked});
+                        const new_value = input.checked !== is_inverted;
+                        change_settings({[name]: new_value});
                     }
                 }}
             /><i>${settings_icon("check")}</i
             ><span
                 ><span id="${id}-label">${label}</span>${
-                    hint === undefined ? nothing : html`<small id="${id}-hint">${hint}</small>`
+                    shown_hint === undefined
+                        ? nothing
+                        : html`<small id="${id}-hint">${shown_hint}</small>`
                 }</span
             ></label
         >${is_locked ? locked_line(`${id}-lock`) : nothing}

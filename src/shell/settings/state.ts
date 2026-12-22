@@ -3,7 +3,7 @@
 import {redraw} from "../redraw.ts";
 import {show_view} from "../view.ts";
 
-export type SectionId = "general";
+export type SectionId = "general" | "notifications";
 
 let section_id: SectionId = "general";
 

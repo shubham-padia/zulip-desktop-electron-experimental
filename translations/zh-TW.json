@@ -58,6 +58,7 @@
     "Select file": "選擇檔案",
     "Services": "服務",
     "Settings": "設定",
+    "Show desktop notifications": "顯示桌面版通知",
     "Switch to next organization": "切換至下一個組織",
     "Switch to previous organization": "切換至上一個組織",
     "Toggle DevTools for Zulip app": "切換到 Zulip 應用程式層級的 DevTools",
