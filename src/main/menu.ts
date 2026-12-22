@@ -21,6 +21,7 @@ import type {OrganizationStore} from "./organization_store.ts";
 import {reset_zoom, zoom_in, zoom_out} from "./page_zoom.ts";
 import type {SettingsStore} from "./settings_store.ts";
 import {send_shell_command} from "./shell_ipc.ts";
+import type {UpdateMessages} from "./update_messages.ts";
 import {show_window} from "./window_visibility.ts";
 
 type MenuContext = {
@@ -30,6 +31,9 @@ type MenuContext = {
     settings: SettingsStore;
     changes: ChangeSaver;
     save_logs: () => void;
+    // Undefined if this copy of the app does not know where its updates come
+    // from.
+    update_messages: UpdateMessages | undefined;
 };
 
 export function show_application_menu(context: MenuContext): void {
@@ -296,6 +300,14 @@ function appearance_items(context: MenuContext): MenuItemConstructorOptions[] {
 function tools_items(context: MenuContext): MenuItemConstructorOptions[] {
     return join_groups([
         [
+            {
+                label: $t({defaultMessage: "Check for updates"}),
+                enabled: context.update_messages !== undefined,
+                click() {
+                    show_window(context.window);
+                    void context.update_messages?.check();
+                },
+            },
             {
                 label: $t({defaultMessage: "Release notes"}),
                 click() {

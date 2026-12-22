@@ -219,6 +219,11 @@ test("passes commands to the web app of the active organization", async ({app, s
     await expect(pages[1]!).toHaveTitle("Second");
 });
 
+test("a build from source cannot check for updates", async ({app}) => {
+    await wait_for_open_page(app);
+    expect(await get_menu_item(app, "Check for updates")).toMatchObject({enabled: false});
+});
+
 test("reloads an organization while the shell explains a problem", async ({
     app,
     shell,

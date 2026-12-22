@@ -204,6 +204,7 @@ async function run_app(): Promise<void> {
     const save_app_logs = (): void => {
         save_logs(logs_directory(), settings);
     };
+    const updates = start_updates({window, pages, settings, state_directory: state_directory()});
     show_application_menu({
         window,
         organizations,
@@ -211,6 +212,7 @@ async function run_app(): Promise<void> {
         settings,
         changes,
         save_logs: save_app_logs,
+        update_messages: updates?.messages,
     });
     proxy_switch.on("change", () => {
         pages.reload_all();
@@ -228,7 +230,6 @@ async function run_app(): Promise<void> {
         managed_configuration.organization_addresses,
     );
     void managed_organizations.add_missing();
-    const updater = start_updates({window, pages, settings, state_directory: state_directory()});
     connect_shell({
         window,
         settings,
@@ -236,7 +237,7 @@ async function run_app(): Promise<void> {
         managed_organizations,
         icons,
         pages,
-        updater,
+        updater: updates?.updater,
         changes,
         unread_total,
         app_language,

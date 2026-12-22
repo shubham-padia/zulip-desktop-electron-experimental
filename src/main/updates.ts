@@ -28,7 +28,7 @@ export function start_updates({
     pages: OrganizationPages;
     settings: SettingsStore;
     state_directory: string;
-}): Updater | undefined {
+}): {updater: Updater; messages: UpdateMessages} | undefined {
     if (!fs.existsSync(path.join(process.resourcesPath, "app-update.yml"))) {
         return undefined;
     }
@@ -48,7 +48,7 @@ export function start_updates({
     app.on("will-quit", () => {
         updater.record_quit();
     });
-    new UpdateMessages({
+    const messages = new UpdateMessages({
         updater,
         settings,
         history,
@@ -58,5 +58,5 @@ export function start_updates({
         open_link: open_in_browser,
         wait_for_user: async () => wait_for_focus(window),
     });
-    return updater;
+    return {updater, messages};
 }
