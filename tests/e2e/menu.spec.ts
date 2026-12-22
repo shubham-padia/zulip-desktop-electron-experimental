@@ -1,0 +1,247 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+
+import type {ElectronApplication, Page} from "@playwright/test";
+
+import {
+    expect,
+    record_opened_links,
+    record_window_shown,
+    test,
+    wait_for_page,
+} from "./lib/fixtures.ts";
+import {PAGE_WITH_DRAFT} from "./lib/page_with_draft.ts";
+
+test.use({organization_names: ["First", "Second", "Third"]});
+
+type MenuItemState = {enabled: boolean; checked: boolean; accelerator: string | null};
+
+async function click_menu_item(app: ElectronApplication, label: string): Promise<void> {
+    await app.evaluate(({Menu}, wanted_label) => {
+        const found = Menu.getApplicationMenu()!
+            .items.flatMap((menu) => menu.submenu?.items ?? [])
+            .find((item) => item.label === wanted_label)!;
+        Reflect.apply(found.click, found, []);
+    }, label);
+}
+
+async function get_menu_item(
+    app: ElectronApplication,
+    label: string,
+): Promise<MenuItemState | undefined> {
+    return app.evaluate(({Menu}, wanted_label) => {
+        const found = Menu.getApplicationMenu()!
+            .items.flatMap((menu) => menu.submenu?.items ?? [])
+            .find((item) => item.label === wanted_label);
+        return (
+            found && {
+                enabled: found.enabled,
+                checked: found.checked,
+                accelerator: found.accelerator ?? null,
+            }
+        );
+    }, label);
+}
+
+// The items for the page of an organization are off before this.  The default
+// menu of Electron, which is there first, has no such item.
+async function wait_for_open_page(app: ElectronApplication): Promise<void> {
+    await expect
+        .poll(async () => get_menu_item(app, "Copy Zulip URL"))
+        .toMatchObject({enabled: true});
+}
+
+async function active_organization_id(shell: Page): Promise<string | null> {
+    return shell.evaluate(async () => (await desktop_app.get_state()).active_organization_id);
+}
+
+test("switches between organizations, in both directions", async ({app, shell}) => {
+    const is_window_shown = await record_window_shown(app);
+    await click_menu_item(app, "Switch to previous organization");
+    expect(await active_organization_id(shell)).toBe("id-of-Third");
+    await click_menu_item(app, "Switch to next organization");
+    expect(await active_organization_id(shell)).toBe("id-of-First");
+    await click_menu_item(app, "Second");
+    expect(await active_organization_id(shell)).toBe("id-of-Second");
+    expect(await is_window_shown()).toBe(true);
+    expect(await get_menu_item(app, "Second")).toEqual({
+        enabled: true,
+        checked: true,
+        accelerator: "CommandOrControl+2",
+    });
+    expect(await get_menu_item(app, "First")).toMatchObject({checked: false});
+    await click_menu_item(app, "Second");
+    expect(await get_menu_item(app, "Second")).toMatchObject({checked: true});
+});
+
+test("opens the form to add an organization, and leaves it", async ({app, shell}) => {
+    await record_window_shown(app);
+    await wait_for_open_page(app);
+    await click_menu_item(app, "Add organization");
+    await expect(shell.getByLabel("Organization URL")).toBeVisible();
+    // This would change an organization that the user cannot see.
+    await expect
+        .poll(async () => get_menu_item(app, "Log out of organization"))
+        .toMatchObject({enabled: false});
+    await expect.poll(async () => get_menu_item(app, "First")).toMatchObject({checked: false});
+    await click_menu_item(app, "First");
+    await expect(shell.getByLabel("Organization URL")).toBeHidden();
+    await wait_for_open_page(app);
+    await expect.poll(async () => get_menu_item(app, "First")).toMatchObject({checked: true});
+});
+
+test("shows the version in the help menu", async ({app}) => {
+    await wait_for_open_page(app);
+    const items = await app.evaluate(({Menu, app}) => {
+        const help_menu = Menu.getApplicationMenu()!.items.find(({label}) => label === "Help")!;
+        const version_label = `Zulip Desktop v${app.getVersion()}`;
+        return help_menu.submenu!.items.map(({label, enabled}) => ({
+            label: label === version_label ? "the version" : label,
+            enabled,
+        }));
+    });
+    expect(items).toEqual([
+        {label: "the version", enabled: false},
+        {label: "About Zulip", enabled: true},
+        {label: "Help center", enabled: true},
+        {label: "Report an issue", enabled: true},
+    ]);
+});
+
+test("zooms and reloads only the active organization", async ({app, servers}) => {
+    const [first_page, second_page] = await Promise.all(
+        servers.map(async (server) => wait_for_page(app, server.url)),
+    );
+    const zoom_levels = async (): Promise<number[]> =>
+        app.evaluate(
+            ({webContents}, urls) =>
+                urls.map((url) =>
+                    webContents
+                        .getAllWebContents()
+                        .find((contents) => contents.getURL().startsWith(url))!
+                        .getZoomLevel(),
+                ),
+            servers.slice(0, 2).map((server) => server.url),
+        );
+    await wait_for_open_page(app);
+    await click_menu_item(app, "Zoom in");
+    await expect.poll(zoom_levels).toEqual([0.5, 0]);
+    await click_menu_item(app, "Zoom out");
+    await click_menu_item(app, "Zoom out");
+    await expect.poll(zoom_levels).toEqual([-0.5, 0]);
+    await click_menu_item(app, "Actual size");
+    await expect.poll(zoom_levels).toEqual([0, 0]);
+
+    for (const page of [first_page!, second_page!]) {
+        await page.evaluate(() => {
+            document.title = "Not reloaded";
+        });
+    }
+    await click_menu_item(app, "Reload");
+    await expect(first_page!).toHaveTitle("First");
+    await expect(second_page!).toHaveTitle("Not reloaded");
+});
+
+test("shows and changes a setting", async ({app, shell}) => {
+    await click_menu_item(app, "Do not disturb");
+    const {settings} = await shell.evaluate(async () => desktop_app.get_state());
+    expect(settings.do_not_disturb).toBe(true);
+    expect(await get_menu_item(app, "Do not disturb")).toMatchObject({checked: true});
+});
+
+test("does not show a setting that could not be saved", async ({
+    app,
+    shell,
+    user_data_directory,
+}) => {
+    test.skip(process.platform === "win32", "Windows ignores the mode of a folder");
+    // On macOS, the temporary folder is behind a link, which the app resolves.
+    const state_directory = path.join(await fs.realpath(user_data_directory), "state");
+    await fs.chmod(state_directory, 0o500);
+    try {
+        await click_menu_item(app, "Do not disturb");
+        await expect
+            .poll(async () => {
+                const {save_failure} = await shell.evaluate(async () => desktop_app.get_state());
+                return save_failure;
+            })
+            .toEqual({reason: "not_allowed", folder: state_directory});
+        expect(await get_menu_item(app, "Do not disturb")).toMatchObject({checked: false});
+    } finally {
+        // The test could not delete its files otherwise.
+        await fs.chmod(state_directory, 0o700);
+    }
+});
+
+test("passes commands to the web app of the active organization", async ({app, servers}) => {
+    const pages = await Promise.all(servers.map(async ({url}) => wait_for_page(app, url)));
+    await record_window_shown(app);
+    for (const page of pages) {
+        await page.evaluate(() => {
+            for (const command of ["logout", "show-keyboard-shortcuts"]) {
+                electron_bridge.on_event(command, () => {
+                    document.title += ` ${command}`;
+                });
+            }
+        });
+    }
+    await wait_for_open_page(app);
+    await click_menu_item(app, "Keyboard shortcuts");
+    await click_menu_item(app, "Log out of organization");
+    await expect(pages[0]!).toHaveTitle("First show-keyboard-shortcuts logout");
+    await expect(pages[1]!).toHaveTitle("Second");
+});
+
+test("reloads an organization while the shell explains a problem", async ({
+    app,
+    shell,
+    servers,
+}) => {
+    const [server] = servers;
+    const page = await wait_for_page(app, server!.url);
+    await wait_for_open_page(app);
+    server!.status = 503;
+    await page.reload();
+    const problem = shell.getByRole("heading", {name: "Could not show First"});
+    await expect(problem).toBeVisible();
+    // Only "Reload" may end the problem.
+    await app.evaluate(() => {
+        Object.defineProperty(globalThis, "setTimeout", {value: () => undefined});
+    });
+    await page.reload();
+    server!.status = 200;
+    await expect.poll(async () => get_menu_item(app, "Reload")).toMatchObject({enabled: true});
+    await click_menu_item(app, "Reload");
+    await expect(problem).toBeHidden();
+
+    await record_window_shown(app);
+    await click_menu_item(app, "Add organization");
+    await expect.poll(async () => get_menu_item(app, "Reload")).toMatchObject({enabled: false});
+});
+
+test("opens the release notes of the installed version", async ({app}) => {
+    await wait_for_open_page(app);
+    const opened_links = await record_opened_links(app);
+    await click_menu_item(app, "Release notes");
+    const version = await app.evaluate(({app}) => app.getVersion());
+    await expect
+        .poll(opened_links)
+        .toEqual([`https://github.com/zulip/zulip-desktop/releases/tag/v${version}`]);
+});
+
+for (const label of ["Reload", "Hard reload"]) {
+    test(`keeps what the user has typed: ${label}`, async ({app, servers}) => {
+        const [server] = servers;
+        const page = await wait_for_page(app, server!.url);
+        server!.page_html = PAGE_WITH_DRAFT;
+        await page.reload();
+        await page.getByRole("textbox").fill("A draft");
+        await page.evaluate(() => {
+            document.title = "Not reloaded";
+        });
+        await wait_for_open_page(app);
+        await click_menu_item(app, label);
+        await expect(page).toHaveTitle("First");
+        await expect(page.getByRole("textbox")).toHaveValue("A draft");
+    });
+}

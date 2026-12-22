@@ -21,6 +21,7 @@ import {handle_downloads} from "./downloads.ts";
 import {JsonFile} from "./json_file.ts";
 import {managed_configuration_path, read_managed_configuration} from "./managed_configuration.ts";
 import {ManagedOrganizations} from "./managed_organizations.ts";
+import {show_application_menu} from "./menu.ts";
 import {wait_for_focus} from "./message_dialog.ts";
 import {OrganizationIcons} from "./organization_icons.ts";
 import {OrganizationPages} from "./organization_pages.ts";
@@ -157,6 +158,8 @@ async function run_app(): Promise<void> {
     });
     show_unread_badge(new UnreadTotal(pages), settings);
     show_tray_icon(window, settings);
+    const changes = new ChangeSaver();
+    show_application_menu({window, organizations, pages, settings, changes});
     pages.on("recovered", ({icon_url}) => {
         icons.retry(icon_url);
     });
@@ -178,6 +181,7 @@ async function run_app(): Promise<void> {
         icons,
         pages,
         updater,
+        changes,
     });
     if (!app.commandLine.hasSwitch(HIDDEN_SWITCH) && !settings.current.start_hidden) {
         window.once("ready-to-show", () => {
@@ -307,6 +311,7 @@ function import_problem(zulip_desktop_directory: string): StartProblem {
 function connect_shell({
     shell,
     settings,
+    changes,
     organizations,
     managed_organizations,
     icons,
@@ -315,14 +320,13 @@ function connect_shell({
 }: {
     shell: WebContents;
     settings: SettingsStore;
+    changes: ChangeSaver;
     organizations: OrganizationStore;
     managed_organizations: ManagedOrganizations;
     icons: OrganizationIcons;
     pages: OrganizationPages;
     updater: Updater | undefined;
 }): void {
-    const changes = new ChangeSaver();
-
     function get_state(): ShellState {
         return {
             organizations: organizations.organizations.map((organization) => {

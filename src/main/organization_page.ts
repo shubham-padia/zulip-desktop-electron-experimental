@@ -177,6 +177,10 @@ export class OrganizationPage extends EventEmitter<{
         this.view.webContents.navigationHistory.goBack();
     }
 
+    go_forward(): void {
+        this.view.webContents.navigationHistory.goForward();
+    }
+
     // Call this when the user comes back to the page.
     open_waiting_login_link(): void {
         this.#may_open_login_link = true;
@@ -193,8 +197,6 @@ export class OrganizationPage extends EventEmitter<{
             // The page may still recover, with the user's work.
             return;
         }
-        this.#may_open_login_link = true;
-        this.#may_open_login_link = true;
         if (is_failure(this.connection)) {
             this.#stop_retrying();
             this.#set_connection({status: "loading"});
@@ -217,6 +219,24 @@ export class OrganizationPage extends EventEmitter<{
         if (is_failure(this.connection) && this.connection.status !== "unresponsive") {
             this.#failed_attempts = 0;
             void this.#retry();
+        }
+    }
+
+    reload(): void {
+        this.#may_open_login_link = true;
+        if (is_failure(this.connection)) {
+            this.retry_now();
+        } else {
+            this.view.webContents.reload();
+        }
+    }
+
+    reload_without_cache(): void {
+        this.#may_open_login_link = true;
+        if (is_failure(this.connection)) {
+            this.retry_now();
+        } else {
+            this.view.webContents.reloadIgnoringCache();
         }
     }
 

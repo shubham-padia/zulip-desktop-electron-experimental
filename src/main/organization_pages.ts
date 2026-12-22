@@ -78,6 +78,12 @@ export class OrganizationPages extends EventEmitter<{
         return active_organization && this.#pages.get(active_organization.organization_id);
     }
 
+    // The page that the user is working with.  There is none while the shell needs
+    // the whole window, for example to add an organization.
+    get open_page(): OrganizationPage | undefined {
+        return this.#content_bounds === null ? undefined : this.active_page;
+    }
+
     get total_unread_count(): number {
         let total = 0;
         for (const {unread_count} of this.#pages.values()) {
@@ -107,6 +113,12 @@ export class OrganizationPages extends EventEmitter<{
         }
     }
 
+    reload_all_without_cache(): void {
+        for (const page of this.#pages.values()) {
+            page.reload_without_cache();
+        }
+    }
+
     // Call this before the app quits.  The web app saves a draft only once in a
     // while and when its page goes away, and Electron does not tell the pages.
     async close_all(): Promise<void> {
@@ -123,8 +135,13 @@ export class OrganizationPages extends EventEmitter<{
 
     // Null hides every organization, because the shell needs the whole window.
     set_content_bounds(content_bounds: Rectangle | null): void {
+        const has_changed_visibility =
+            (content_bounds === null) !== (this.#content_bounds === null);
         this.#content_bounds = content_bounds;
         this.#update();
+        if (has_changed_visibility) {
+            this.emit("change");
+        }
     }
 
     async #close_all(): Promise<void> {

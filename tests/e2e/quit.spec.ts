@@ -152,3 +152,38 @@ test("goes on as before if something stops the app from quitting", async ({serve
     expect(is_window_kept).toBe(true);
     await quit(app, quit_app);
 });
+
+test("keeps the zoom of each organization after a restart", async ({
+    app,
+    servers,
+    user_data_directory,
+}) => {
+    const urls = servers.map(({url}) => url);
+    const zoom_levels = async (running_app: ElectronApplication): Promise<number[]> =>
+        running_app.evaluate(
+            ({webContents}, page_urls) =>
+                page_urls.map((url) =>
+                    webContents
+                        .getAllWebContents()
+                        .find((contents) => contents.getURL().startsWith(url))!
+                        .getZoomLevel(),
+                ),
+            urls,
+        );
+    await Promise.all(urls.map(async (url) => wait_for_page(app, url)));
+    await app.evaluate(({webContents}, url) => {
+        webContents
+            .getAllWebContents()
+            .find((contents) => contents.getURL().startsWith(url))!
+            .setZoomLevel(1.5);
+    }, urls[0]!);
+    await quit(app, quit_app);
+
+    const new_app = await start_app(test_switches(user_data_directory));
+    try {
+        await Promise.all(urls.map(async (url) => wait_for_page(new_app, url)));
+        await expect.poll(async () => zoom_levels(new_app)).toEqual([1.5, 0]);
+    } finally {
+        await stop_app(new_app);
+    }
+});

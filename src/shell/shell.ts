@@ -106,14 +106,18 @@ function make_add_button(): HTMLButtonElement {
     const button = document.createElement("button");
     button.textContent = $t({defaultMessage: "Add organization"});
     button.addEventListener("click", () => {
-        add_organization_form ??= make_form();
-        render();
+        open_form();
     });
     return button;
 }
 
 function make_form(): HTMLFormElement {
     return make_add_organization_form({on_added: close_form});
+}
+
+function open_form(): void {
+    add_organization_form ??= make_form();
+    render();
 }
 
 function close_form(): void {
@@ -135,6 +139,9 @@ desktop_app.on_state((new_state) => {
 const download_sound = new Audio(new URL("sounds/ding.ogg", import.meta.url).href);
 desktop_app.on_command((command) => {
     switch (command) {
+        case "add_organization":
+            open_form();
+            break;
         case "play_download_sound":
             void download_sound.play();
             break;
