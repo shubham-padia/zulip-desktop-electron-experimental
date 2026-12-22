@@ -42,3 +42,32 @@ test("the badge counts the unread messages of all organizations", async ({app, s
     );
     await expect.poll(badge_count).toBe(2);
 });
+
+test("the taskbar icon of Windows shows a picture of the number", async ({app, servers}) => {
+    test.skip(process.platform !== "win32");
+    const page = await wait_for_page(app, servers[0]!.url);
+    const record = await app.evaluateHandle(({BrowserWindow}) => {
+        const badge = {description: "", width: 0};
+        BrowserWindow.getAllWindows()[0]!.setOverlayIcon = (image, description) => {
+            badge.description = description;
+            badge.width = image?.getSize().width ?? 0;
+        };
+        return badge;
+    });
+    await set_unread_count(page, 1);
+    await expect
+        .poll(async () => record.jsonValue())
+        .toEqual({description: "1 unread message", width: 128});
+    // Hiding the window removes the picture.
+    await app.evaluate(({BrowserWindow}) => {
+        BrowserWindow.getAllWindows()[0]!.setOverlayIcon(null, "");
+    });
+    await app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0]!.emit("show"));
+    expect(await record.jsonValue()).toEqual({description: "1 unread message", width: 128});
+    await set_unread_count(page, 150);
+    await expect
+        .poll(async () => record.jsonValue())
+        .toEqual({description: "150 unread messages", width: 128});
+    await set_unread_count(page, 0);
+    await expect.poll(async () => record.jsonValue()).toEqual({description: "", width: 0});
+});

@@ -42,11 +42,22 @@ const content_bounds_schema = z.object({
     height: z.number(),
 });
 
+const unread_image_schema = z.object({
+    unread_count: z.int().check(z.minimum(1)),
+    // A data: URL, which cannot make the main process load anything.
+    png_url: z.string().check(z.startsWith("data:image/png;base64,")),
+});
+
+export type UnreadImage = z.infer<typeof unread_image_schema>;
+
 // Everything that the shell displays.  The main process sends all of it again
 // after each change, so that the shell never has to keep its own copy in step.
 export type ShellState = {
     organizations: readonly OrganizationSummary[];
     active_organization_id: string | null;
+    // The number of unread messages that the main process needs a picture of.
+    // It cannot draw one itself.
+    wanted_unread_image: number | null;
     settings: Settings;
     // The settings that the user cannot change.
     locked_settings: readonly SettingName[];
@@ -79,6 +90,7 @@ export type ShellRequests = {
     retry_save: {params: undefined; result: undefined};
     dismiss_save_failure: {params: undefined; result: undefined};
     update_settings: {params: SettingsChanges; result: undefined};
+    set_unread_image: {params: UnreadImage; result: undefined};
     check_for_updates: {params: undefined; result: undefined};
     // For a version that is available, or whose download failed.
     download_update: {params: undefined; result: undefined};
@@ -102,6 +114,7 @@ export const shell_request_schemas: {
     retry_save: z.undefined(),
     dismiss_save_failure: z.undefined(),
     update_settings: settings_changes_schema,
+    set_unread_image: unread_image_schema,
     check_for_updates: z.undefined(),
     download_update: z.undefined(),
     install_update: z.undefined(),

@@ -4,6 +4,7 @@ import type {OrganizationSummary} from "../shared/shell_ipc.ts";
 
 import {make_add_organization_form} from "./add_organization_form.ts";
 import {make_connection_problem} from "./connection_problem.ts";
+import {draw_unread_image} from "./unread_image.ts";
 
 const organization_list = document.querySelector("#organization-list")!;
 organization_list.ariaLabel = $t({defaultMessage: "Organizations"});
@@ -132,9 +133,20 @@ function report_content_bounds(): void {
     void desktop_app.set_content_bounds(is_covered ? null : {x, y, width, height});
 }
 
+function send_unread_image(): void {
+    const unread_count = state.wanted_unread_image;
+    if (unread_count !== null) {
+        void desktop_app.set_unread_image({
+            unread_count,
+            png_url: draw_unread_image(unread_count),
+        });
+    }
+}
+
 desktop_app.on_state((new_state) => {
     state = new_state;
     render();
+    send_unread_image();
 });
 const download_sound = new Audio(new URL("sounds/ding.ogg", import.meta.url).href);
 desktop_app.on_command((command) => {
@@ -156,3 +168,4 @@ addEventListener("online", () => {
 });
 new ResizeObserver(report_content_bounds).observe(content);
 render();
+send_unread_image();

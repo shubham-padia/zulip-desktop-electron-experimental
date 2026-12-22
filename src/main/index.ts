@@ -163,7 +163,8 @@ async function run_app(): Promise<void> {
     pages.on("notification_clicked", () => {
         show_window(window);
     });
-    show_unread_badge(new UnreadTotal(pages), settings);
+    const unread_total = new UnreadTotal(pages);
+    show_unread_badge(window, unread_total, settings);
     show_tray_icon(window, settings);
     const changes = new ChangeSaver();
     show_application_menu({window, organizations, pages, settings, changes});
@@ -193,6 +194,7 @@ async function run_app(): Promise<void> {
         pages,
         updater,
         changes,
+        unread_total,
     });
     if (!app.commandLine.hasSwitch(HIDDEN_SWITCH) && !settings.current.start_hidden) {
         window.once("ready-to-show", () => {
@@ -327,6 +329,7 @@ function connect_shell({
     managed_organizations,
     icons,
     pages,
+    unread_total,
     updater,
 }: {
     shell: WebContents;
@@ -336,6 +339,7 @@ function connect_shell({
     managed_organizations: ManagedOrganizations;
     icons: OrganizationIcons;
     pages: OrganizationPages;
+    unread_total: UnreadTotal;
     updater: Updater | undefined;
 }): void {
     function get_state(): ShellState {
@@ -359,6 +363,7 @@ function connect_shell({
                 };
             }),
             active_organization_id: organizations.active_organization?.organization_id ?? null,
+            wanted_unread_image: unread_total.wanted_image,
             settings: settings.current,
             locked_settings: settings.locked_names,
             save_failure: changes.failure,
@@ -412,6 +417,9 @@ function connect_shell({
                 settings.update(new_settings);
             });
         },
+        set_unread_image(image) {
+            unread_total.set_image(image);
+        },
         ...make_update_request_handlers(updater),
     });
     organizations.on("change", send_state);
@@ -420,6 +428,7 @@ function connect_shell({
     pages.on("notification_clicked", () => {
         send_shell_command(shell, "show_organization");
     });
+    unread_total.on("change", send_state);
     settings.on("change", send_state);
     changes.on("change", send_state);
     updater?.on("change", send_state);
