@@ -1,0 +1,13 @@
+{
+    "Add organization": "Add organisation",
+    "Help center": "Help centre",
+    "Log out of organization": "Log out of organisation",
+    "Minimize": "Minimise",
+    "Organization URL": "Organisation URL",
+    "Organizations": "Organisations",
+    "Some of your organizations are missing": "Some of your organisations are missing",
+    "Switch to next organization": "Switch to next organisation",
+    "Switch to previous organization": "Switch to previous organisation",
+    "The list of your organizations is damaged. You may have to add your previous organizations again. The damaged list is still in {directory}.": "The list of your organisations is damaged. You may have to add your previous organisations again. The damaged list is still in {directory}.",
+    "Zulip could not import everything from its previous version. You can add the missing organizations again. The old list is still in {directory}.": "Zulip could not import everything from its previous version. You can add the missing organisations again. The old list is still in {directory}."
+}
