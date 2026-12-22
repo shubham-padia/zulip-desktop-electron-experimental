@@ -215,6 +215,20 @@ export async function record_opened_links(
     return async () => links.jsonValue();
 }
 
+// Answers the next file dialogs with this path, instead of showing them.  Null
+// closes them.
+export async function answer_file_dialogs(
+    app: ElectronApplication,
+    chosen_path: string | null,
+): Promise<void> {
+    await app.evaluate(({dialog}, file_path) => {
+        dialog.showOpenDialog = async () => ({
+            canceled: file_path === null,
+            filePaths: file_path === null ? [] : [file_path],
+        });
+    }, chosen_path);
+}
+
 type ShownNotification = {title: string; body: string};
 
 // Collects the notifications of the app itself, instead of showing them.

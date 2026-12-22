@@ -8,6 +8,7 @@ import type {ElectronApplication, Page} from "@playwright/test";
 import {isolate} from "../../src/shared/i18n.ts";
 
 import {
+    answer_file_dialogs,
     test as base,
     delete_directory,
     expect,
@@ -51,20 +52,29 @@ async function open_uploads(page: Page, upload_paths: string[]): Promise<void> {
 async function answer_download_questions(
     app: ElectronApplication,
     organization_url: string,
-): Promise<{default_paths: () => Promise<string[]>}> {
+): Promise<{default_paths: () => Promise<string[]>; titles: () => Promise<string[]>}> {
     const record = await app.evaluateHandle(({webContents}, url) => {
-        const paths: string[] = [];
+        const questions: {default_path: string; title: string}[] = [];
         const contents = webContents.getAllWebContents().find((c) => c.getURL().startsWith(url))!;
         contents.session.on("will-download", (event, item) => {
             if (item.getSavePath() === "" && !event.defaultPrevented) {
-                const {defaultPath: default_path} = item.getSaveDialogOptions();
-                paths.push(default_path!);
+                const {defaultPath: default_path, title} = item.getSaveDialogOptions();
+                questions.push({default_path: default_path!, title: title!});
                 item.setSavePath(`${default_path!}.chosen`);
             }
         });
-        return paths;
+        return questions;
     }, organization_url);
-    return {default_paths: async () => record.jsonValue()};
+    return {
+        async default_paths() {
+            const questions = await record.jsonValue();
+            return questions.map(({default_path}) => default_path);
+        },
+        async titles() {
+            const questions = await record.jsonValue();
+            return questions.map(({title}) => title);
+        },
+    };
 }
 
 async function read_files(directory: string): Promise<string[]> {
@@ -247,6 +257,18 @@ test("says when a download fails, and leaves no file", async ({
     await expect.poll(async () => fs.readdir(download_directory)).toEqual([]);
 });
 
+test("the user chooses the download folder in a dialog", async ({app, shell}) => {
+    const chosen_directory = async (): Promise<string | null> => {
+        await shell.evaluate(async () => desktop_app.choose_download_directory());
+        const {settings} = await shell.evaluate(async () => desktop_app.get_state());
+        return settings.download_directory;
+    };
+    await answer_file_dialogs(app, "/chosen");
+    expect(await chosen_directory()).toBe("/chosen");
+    await answer_file_dialogs(app, null);
+    expect(await chosen_directory()).toBe("/chosen");
+});
+
 test.describe("asks before it saves a file", () => {
     test.use({organization_names: ["Shown", "Hidden"]});
 
@@ -266,6 +288,21 @@ test.describe("asks before it saves a file", () => {
         await record_system_notifications(app);
         await click_link(page, "/other/report.txt");
         await expect.poll(questions.default_paths).toHaveLength(1);
+    });
+
+    // The web app offers the settings of a bot, with its key, as such a link.
+    test("without showing the secrets in its address", async ({app, servers}) => {
+        const [server] = servers;
+        const page = await wait_for_shown_page(app, server!.url);
+        const questions = await answer_download_questions(app, server!.url);
+        await record_system_notifications(app);
+        await page.evaluate(() => {
+            const link = document.createElement("a");
+            link.href = "data:application/octet-stream,key=secret";
+            link.download = "zuliprc";
+            link.click();
+        });
+        await expect.poll(questions.titles).toEqual(["Select download location"]);
     });
 
     test("but only asks one question at a time", async ({app, servers}) => {

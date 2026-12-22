@@ -1,15 +1,6 @@
 import path from "node:path";
 
-import {
-    type BrowserWindow,
-    type WebContents,
-    app,
-    dialog,
-    net,
-    powerMonitor,
-    screen,
-    session,
-} from "electron/main";
+import {type BrowserWindow, app, dialog, net, powerMonitor, screen, session} from "electron/main";
 
 import {$t} from "../shared/i18n.ts";
 import type {ShellState} from "../shared/shell_ipc.ts";
@@ -17,6 +8,7 @@ import type {ShellState} from "../shared/shell_ipc.ts";
 import {add_organization} from "./add_organization.ts";
 import {show_unread_badge} from "./badge.ts";
 import {ChangeSaver} from "./change_saver.ts";
+import {choose_download_directory} from "./choose_path.ts";
 import {show_context_menus} from "./context_menu.ts";
 import {handle_downloads} from "./downloads.ts";
 import {flash_taskbar} from "./flash_taskbar.ts";
@@ -190,7 +182,7 @@ async function run_app(): Promise<void> {
     void managed_organizations.add_missing();
     const updater = start_updates({window, pages, settings, state_directory});
     connect_shell({
-        shell: window.webContents,
+        window,
         settings,
         organizations,
         managed_organizations,
@@ -327,7 +319,7 @@ function import_problem(zulip_desktop_directory: string): StartProblem {
 }
 
 function connect_shell({
-    shell,
+    window,
     settings,
     changes,
     organizations,
@@ -338,7 +330,7 @@ function connect_shell({
     app_language,
     updater,
 }: {
-    shell: WebContents;
+    window: BrowserWindow;
     settings: SettingsStore;
     changes: ChangeSaver;
     organizations: OrganizationStore;
@@ -349,6 +341,8 @@ function connect_shell({
     app_language: AppLanguage;
     updater: Updater | undefined;
 }): void {
+    const shell = window.webContents;
+
     function get_state(): ShellState {
         return {
             organizations: organizations.organizations.map((organization) => {
@@ -426,6 +420,14 @@ function connect_shell({
             changes.save(() => {
                 settings.update(new_settings);
             });
+        },
+        async choose_download_directory() {
+            const download_directory = await choose_download_directory(window);
+            if (download_directory !== null) {
+                changes.save(() => {
+                    settings.update({download_directory});
+                });
+            }
         },
         set_unread_image(image) {
             unread_total.set_image(image);

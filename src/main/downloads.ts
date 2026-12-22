@@ -73,7 +73,12 @@ export function handle_downloads(
                 return;
             } else {
                 // Electron asks where to save a file that has no path.
-                item.setSaveDialogOptions({defaultPath: path.join(directory, file_name)});
+                item.setSaveDialogOptions({
+                    // Otherwise, the title is the address of the file.  That
+                    // can contain secrets, such as the key of a bot.
+                    title: $t({defaultMessage: "Select download location"}),
+                    defaultPath: path.join(directory, file_name),
+                });
                 question_limiter.watch_question(contents, item);
             }
             void report_download(item, () => {
