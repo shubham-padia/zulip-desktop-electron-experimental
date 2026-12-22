@@ -62,6 +62,58 @@ test("opens another organization without showing the old one", async ({shell}) =
     expect(await titles.jsonValue()).not.toContain("Zulip - First");
 });
 
+test.describe("with more organizations than fit", () => {
+    const names = Array.from({length: 14}, (_, index) => `Organization ${index + 1}`);
+    test.use({organization_names: names});
+
+    test("shows how many are below", async ({app, shell}) => {
+        const more_button = shell.getByRole("button", {name: /^\d+ more$/});
+        const list = shell.locator(".org-list");
+        async function count_below(): Promise<number> {
+            return list.evaluate((element) => {
+                const {bottom} = element.getBoundingClientRect();
+                return [...element.children].filter((button) => {
+                    const box = button.getBoundingClientRect();
+                    return box.top + box.height / 2 > bottom;
+                }).length;
+            });
+        }
+        // The arrow takes space itself, which matters only at some heights.
+        for (const height of [400, 420, 440, 460]) {
+            await app.evaluate(({BrowserWindow}, new_height) => {
+                BrowserWindow.getAllWindows()[0]!.setContentSize(800, new_height);
+            }, height);
+            await expect(async () => {
+                expect(await shell.evaluate(() => innerHeight)).toBe(height);
+                await expect(more_button).toHaveAccessibleName(`${await count_below()} more`);
+            }).toPass();
+        }
+
+        await more_button.click();
+        await expect.poll(async () => list.evaluate(({scrollTop}) => scrollTop)).toBeGreaterThan(0);
+    });
+
+    test("scrolls at once if the user wants less motion", async ({shell}) => {
+        await shell.emulateMedia({reducedMotion: "reduce"});
+        const scroll_position = await shell
+            .getByRole("button", {name: /^\d+ more$/})
+            .evaluate((button: HTMLElement) => {
+                button.click();
+                return document.querySelector(".org-list")!.scrollTop;
+            });
+        expect(scroll_position).toBeGreaterThan(0);
+    });
+
+    test("scrolls to the organization that opens", async ({shell}) => {
+        const last_button = shell.getByRole("button", {name: "Organization 14"});
+        await shell.evaluate(async () =>
+            desktop_app.set_active_organization({organization_id: "id-of-Organization 14"}),
+        );
+        await expect(last_button).toHaveAttribute("aria-current", "page");
+        await expect(last_button).toBeInViewport({ratio: 1});
+    });
+});
+
 test.describe("with a damaged list", () => {
     test.use({damaged_file: "organizations.json"});
 

@@ -8,7 +8,7 @@ import type {OrganizationSummary, ShellState} from "../shared/shell_ipc.ts";
 import {make_add_organization_form} from "./add_organization_form.ts";
 import {make_connection_problem} from "./connection_problem.ts";
 import {retry_failed_icons} from "./organization.ts";
-import {rail_element, render_rail} from "./rail.ts";
+import {initialize_rail, render_rail} from "./rail.ts";
 import {set_draw} from "./redraw.ts";
 import {run} from "./requests.ts";
 import {draw_unread_image} from "./unread_image.ts";
@@ -18,7 +18,7 @@ type Page = "add_organization" | "organization" | "welcome";
 
 const pane = document.createElement("div");
 pane.className = "pane";
-document.body.replaceChildren(rail_element, pane);
+document.body.replaceChildren(initialize_rail(), pane);
 
 let state = await desktop_app.get_state();
 let shown_locale: string | undefined;
