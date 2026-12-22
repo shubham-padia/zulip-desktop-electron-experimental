@@ -30,6 +30,9 @@ const HIDDEN_SWITCH = "hidden";
 
 async function run_app(): Promise<void> {
     register_shell_scheme();
+    // Zulip servers look for this name and version.  They refuse old versions,
+    // and use a login page that works with the desktop app.
+    app.userAgentFallback = `ZulipElectron/${app.getVersion()} ${app.userAgentFallback}`;
     await app.whenReady();
     serve_shell(path.join(import.meta.dirname, "../shell"));
 

@@ -12,6 +12,8 @@ export class FakeZulipServer {
     settings_gate: Promise<void> = Promise.resolve();
     page_html = "<h1>Zulip web app</h1>";
     readonly redirects = new Map<string, string>();
+    // The User-Agent header of each request, by path.
+    readonly user_agents = new Map<string, string | undefined>();
     readonly #hostname: string;
     #url = "";
     readonly #server = http.createServer((request, response) => {
@@ -59,6 +61,7 @@ export class FakeZulipServer {
     }
 
     async #respond(request: http.IncomingMessage, response: http.ServerResponse): Promise<void> {
+        this.user_agents.set(request.url ?? "", request.headers["user-agent"]);
         if (request.url === "/api/v1/server_settings") {
             await this.settings_gate;
         }
