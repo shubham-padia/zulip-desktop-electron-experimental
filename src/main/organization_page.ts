@@ -13,6 +13,7 @@ import {action_for_navigation} from "./links.ts";
 import {handle_page_messages} from "./organization_ipc.ts";
 import type {Organization} from "./organization_store.ts";
 import {organization_page_may_use, set_permission_policy} from "./permissions.ts";
+import {PRESS_EVENT_TYPES} from "./press_events.ts";
 import {retry_delay} from "./retry_delay.ts";
 import {fetch_server_settings} from "./server_settings.ts";
 
@@ -28,13 +29,17 @@ const STABLE_AFTER_MILLISECONDS = 60_000;
 // Emits "change" when one of its public fields changes.
 export class OrganizationPage extends EventEmitter<{
     change: [];
-    // The server may have a new name, icon or version for the organization.
+    // The server may have a new name, icon, version or address for the
+    // organization.
     outdated: [];
 }> {
+    // A server that moves gets a new page.
+    readonly url: string;
     readonly view: WebContentsView;
+    // Whether the user could have written something since the page loaded.
+    was_used = false;
     connection: Connection = {status: "loading"};
     unread_count = 0;
-    readonly #url: string;
     readonly #is_in_use: () => boolean;
     readonly #link_limiter = new LinkLimiter();
     #failed_attempts = 0;
@@ -60,7 +65,7 @@ export class OrganizationPage extends EventEmitter<{
         is_known_origin: (origin: string) => boolean;
     }) {
         super();
-        this.#url = organization.url;
+        this.url = organization.url;
         this.#is_in_use = is_in_use;
         const {origin} = new URL(organization.url);
         const organization_session = session.fromPartition(organization.session_partition);
@@ -83,7 +88,7 @@ export class OrganizationPage extends EventEmitter<{
             },
         });
         this.#watch_connection();
-        void this.#load(this.#url);
+        void this.#load(this.url);
     }
 
     // For a user who does not want to wait any longer.
@@ -141,6 +146,7 @@ export class OrganizationPage extends EventEmitter<{
             const previous_return_url = this.#return_url;
             // The new page may be a login page, which has no unread messages.
             this.#set_unread_count(0);
+            this.was_used = false;
             if (http_status >= 500) {
                 this.#fail({status: "server_error", http_status});
                 if (contents.getURL() === previous_return_url) {
@@ -155,6 +161,7 @@ export class OrganizationPage extends EventEmitter<{
                     this.#crashed_url = undefined;
                 }, STABLE_AFTER_MILLISECONDS);
                 this.#set_connection({status: "ready"});
+                // Also on another site, which can be the new address of the server.
                 this.emit("outdated");
             }
         });
@@ -193,7 +200,7 @@ export class OrganizationPage extends EventEmitter<{
         }, retry_delay(this.#failed_attempts));
         // Go back to the conversation that the user was reading.
         const failed_url = this.view.webContents.getURL();
-        if (URL.parse(failed_url)?.origin === new URL(this.#url).origin) {
+        if (URL.parse(failed_url)?.origin === new URL(this.url).origin) {
             this.#return_url = failed_url;
         }
         this.#set_connection(failure);
@@ -214,7 +221,7 @@ export class OrganizationPage extends EventEmitter<{
         const {session: page_session} = this.view.webContents;
         const result = await fetch_server_settings(
             async (url, options) => page_session.fetch(url, options),
-            this.#url,
+            this.url,
             signal,
         );
         if (signal.aborted) {
@@ -225,7 +232,7 @@ export class OrganizationPage extends EventEmitter<{
             return;
         }
         this.#set_connection({status: "loading"});
-        await this.#load(this.#return_url ?? this.#url);
+        await this.#load(this.#return_url ?? this.url);
     }
 
     #set_unread_count(unread_count: number): void {
@@ -240,6 +247,11 @@ export class OrganizationPage extends EventEmitter<{
 
     #handle_links(organization_url: string): void {
         const contents = this.view.webContents;
+        contents.on("input-event", (_event, {type}) => {
+            if (PRESS_EVENT_TYPES.has(type)) {
+                this.was_used = true;
+            }
+        });
         contents.on("will-navigate", (event) => {
             const action = action_for_navigation({
                 organization_url,

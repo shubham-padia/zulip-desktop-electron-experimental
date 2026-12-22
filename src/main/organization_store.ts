@@ -18,6 +18,8 @@ const organization_schema = z.looseObject({
     icon_url: z.nullable(z.string()),
     server_version: z.string(),
     feature_level: z.number(),
+    // The addresses that the server has moved away from.
+    earlier_urls: z.optional(z.array(z.url({protocol: /^https?$/}))),
 });
 
 export type Organization = z.infer<typeof organization_schema>;
@@ -109,7 +111,10 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
         return organization;
     }
 
-    update(organization_id: string, changes: Partial<ServerSettings>): void {
+    update(
+        organization_id: string,
+        changes: Partial<ServerSettings> & Pick<Organization, "earlier_urls">,
+    ): void {
         this.#save(
             this.#organizations.map((organization) =>
                 organization.organization_id === organization_id
@@ -131,10 +136,10 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
         const others = this.#organizations.toSpliced(index, 1);
         const is_active = this.active_organization?.organization_id === organization_id;
         const new_active = is_active ? (others[index] ?? others.at(-1)) : this.active_organization;
-        const {url, session_partition} = this.#organizations[index]!;
+        const {url, earlier_urls = [], session_partition} = this.#organizations[index]!;
         this.#save(others, new_active?.organization_id ?? null, [
             ...this.#removed_organizations,
-            {url, session_partition},
+            ...[url, ...earlier_urls].map((old_url) => ({url: old_url, session_partition})),
         ]);
     }
 

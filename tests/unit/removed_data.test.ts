@@ -31,14 +31,20 @@ function add_organization(organizations: OrganizationStore): {
 function run_app(
     organizations: OrganizationStore,
     clear: () => Promise<void>,
-): {cleared_partitions: string[]; failure_count: () => number} {
+): {
+    cleared_partitions: string[];
+    cleared_origins: (string | undefined)[];
+    failure_count: () => number;
+} {
     const cleared_partitions: string[] = [];
+    const cleared_origins: (string | undefined)[] = [];
     let failures = 0;
     delete_removed_data({
         organizations,
         get_session: (partition) => ({
-            async clearStorageData() {
+            async clearStorageData(options) {
                 cleared_partitions.push(partition);
+                cleared_origins.push(options?.origin);
                 await clear();
             },
             clearCache: async () => undefined,
@@ -48,7 +54,7 @@ function run_app(
             failures += 1;
         },
     });
-    return {cleared_partitions, failure_count: () => failures};
+    return {cleared_partitions, cleared_origins, failure_count: () => failures};
 }
 
 test("deletes the data of a removed organization once", async (t) => {
@@ -62,6 +68,31 @@ test("deletes the data of a removed organization once", async (t) => {
 
     const next_app = run_app(new OrganizationStore(file), async () => undefined);
     assert.deepEqual(next_app.cleared_partitions, []);
+});
+
+test("keeps the data of an organization that uses the old address of another", async (t) => {
+    const file = make_file(t);
+    const organizations = new OrganizationStore(file);
+    const {organization_id} = add_organization(organizations);
+    add_organization(organizations);
+    organizations.update(organization_id, {
+        url: "https://new.example.com",
+        earlier_urls: ["https://chat.example.com"],
+    });
+    // Organizations from zulip-desktop share a session.
+    file.write({
+        organizations: organizations.organizations.map((organization) => ({
+            ...organization,
+            session_partition: "persist:webviewsession",
+        })),
+    });
+
+    const next_organizations = new OrganizationStore(file);
+    const app = run_app(next_organizations, async () => undefined);
+    next_organizations.remove(organization_id);
+    await setImmediate();
+    assert.deepEqual(app.cleared_origins, ["https://new.example.com"]);
+    assert.deepEqual(next_organizations.removed_organizations, []);
 });
 
 test("says so when deleting fails, and tries again at the next start", async (t) => {

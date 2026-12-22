@@ -1,4 +1,13 @@
-import {expect, test, wait_for_page, wait_for_shown_page} from "./lib/fixtures.ts";
+import {FakeZulipServer} from "./lib/fake_zulip_server.ts";
+import {
+    expect,
+    start_app,
+    stop_app,
+    test,
+    test_switches,
+    wait_for_page,
+    wait_for_shown_page,
+} from "./lib/fixtures.ts";
 
 test.use({organization_names: ["First", "Second"]});
 
@@ -100,4 +109,62 @@ test("notices a new name when a page loads", async ({app, shell, servers}) => {
     server!.realm_name = "Renamed";
     await page.reload();
     await expect(shell.getByRole("button", {name: "Renamed"})).toBeVisible();
+});
+
+test("follows a server that has moved to another address", async ({
+    servers,
+    user_data_directory,
+}) => {
+    const [old_server] = servers;
+    const new_server = new FakeZulipServer("Moved");
+    await new_server.start();
+    old_server!.new_url = new_server.url;
+    // Web servers often send everything to the new address.
+    old_server!.redirects.set("/", `${new_server.url}/`);
+
+    const app = await start_app(test_switches(user_data_directory));
+    try {
+        const shell = await wait_for_page(app, "app://shell");
+        await expect
+            .poll(async () =>
+                shell.evaluate(async () => (await desktop_app.get_state()).organizations[0]),
+            )
+            .toMatchObject({
+                organization_id: "id-of-First",
+                name: "Moved",
+                url: new_server.url,
+                connection: {status: "ready"},
+            });
+        // The page that the old server had sent there is gone.
+        const pages = app.windows().filter((window) => window.url().startsWith(new_server.url));
+        expect(pages).toHaveLength(1);
+    } finally {
+        await stop_app(app);
+        await new_server.stop();
+    }
+});
+
+test("does not follow a server while the user writes", async ({app, shell, servers}) => {
+    const [old_server] = servers;
+    const page = await wait_for_page(app, old_server!.url);
+    const new_server = new FakeZulipServer("Moved");
+    await new_server.start();
+    try {
+        const {promise: gate, resolve: open_gate} = Promise.withResolvers<undefined>();
+        old_server!.settings_gate = gate;
+        old_server!.new_url = new_server.url;
+        old_server!.realm_name = "Renamed";
+        await page.reload();
+        await page.keyboard.press("a");
+        open_gate(undefined);
+        await expect(shell.getByRole("button", {name: "Renamed"})).toBeVisible();
+        expect(page.url()).toBe(`${old_server!.url}/`);
+
+        // Nothing that the user wrote is left after this.
+        await page.reload();
+        await expect(shell.getByRole("button", {name: "Moved"})).toBeVisible();
+        await wait_for_page(app, new_server.url);
+    } finally {
+        await new_server.stop();
+    }
 });

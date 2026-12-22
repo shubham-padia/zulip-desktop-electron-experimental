@@ -29,8 +29,10 @@ async function wait_for_refresh(): Promise<void> {
 function set_up(
     t: TestContext,
     fetch: Fetch,
+    may_move = (): boolean => true,
 ): {store: OrganizationStore; organization: Organization; refresher: OrganizationRefresher} {
     t.mock.timers.enable({apis: ["setTimeout"]});
+    t.mock.method(console, "log", () => undefined);
     const store = new OrganizationStore(
         new JsonFile(path.join(make_temporary_directory(t), "organizations.json")),
     );
@@ -46,6 +48,7 @@ function set_up(
         organization_id,
         organizations: store,
         fetch,
+        may_move,
     });
     return {store, organization, refresher};
 }
@@ -119,4 +122,175 @@ test("does not bring back an organization that was removed", async (t) => {
     store.remove(organization.organization_id);
     await wait_for_refresh();
     assert.deepEqual(store.organizations, []);
+});
+
+type FakeServer = {
+    // The address that it calls its own.
+    realm_uri: string;
+    // Where it sends every request.
+    redirect_to?: string;
+};
+
+function serve(servers: Record<string, FakeServer>): Fetch {
+    return async (url, options) => {
+        const server = servers[new URL(url).origin];
+        if (server?.redirect_to !== undefined && options.redirect === "error") {
+            throw new Error("Redirect was cancelled");
+        }
+        const last_server =
+            server?.redirect_to === undefined ? server : servers[server.redirect_to];
+        if (last_server === undefined) {
+            throw new Error("net::ERR_NAME_NOT_RESOLVED");
+        }
+        return Response.json({...NEW_SETTINGS, realm_uri: last_server.realm_uri});
+    };
+}
+
+const OLD_URL = "https://chat.example.com";
+const NEW_URL = "https://new.example.com";
+const NEWER_URL = "https://newer.example.com";
+
+test("follows a server once in each run, and remembers its addresses", async (t) => {
+    const servers: Record<string, FakeServer> = {
+        [OLD_URL]: {realm_uri: NEW_URL, redirect_to: NEW_URL},
+        [NEW_URL]: {realm_uri: NEW_URL},
+        [NEWER_URL]: {realm_uri: NEWER_URL},
+    };
+    const {store, organization, refresher} = set_up(t, serve(servers));
+    const {organization_id, session_partition} = organization;
+    // The log file leaves out console.info().
+    const log = t.mock.method(console, "log", () => undefined);
+    refresher.refresh();
+    await wait_for_refresh();
+    assert.equal(log.mock.callCount(), 1);
+    assert.partialDeepStrictEqual(store.organizations, [
+        {organization_id, session_partition, url: NEW_URL, earlier_urls: [OLD_URL]},
+    ]);
+
+    // Two addresses can name each other.
+    servers[NEW_URL] = {realm_uri: NEWER_URL};
+    t.mock.timers.tick(3000);
+    refresher.refresh();
+    await wait_for_refresh();
+    assert.equal(store.organizations[0]!.url, NEW_URL);
+
+    t.mock.timers.tick(3000);
+    const next_start = new OrganizationRefresher({
+        organization_id,
+        organizations: store,
+        fetch: serve(servers),
+        may_move: () => true,
+    });
+    next_start.refresh();
+    await wait_for_refresh();
+    assert.partialDeepStrictEqual(store.organizations, [
+        {url: NEWER_URL, earlier_urls: [OLD_URL, NEW_URL]},
+    ]);
+
+    // The app has to delete the data of all of them.
+    store.remove(organization_id);
+    assert.deepEqual(
+        store.removed_organizations,
+        [NEWER_URL, OLD_URL, NEW_URL].map((url) => ({url, session_partition})),
+    );
+});
+
+test("follows a server later if the app cannot save its address at first", async (t) => {
+    t.mock.method(console, "error", () => undefined);
+    const fetch = serve({[OLD_URL]: {realm_uri: NEW_URL}, [NEW_URL]: {realm_uri: NEW_URL}});
+    const {store, refresher} = set_up(t, fetch);
+    t.mock.method(store, "update").mock.mockImplementationOnce(() => {
+        throw new Error("ENOSPC");
+    });
+    refresher.refresh();
+    await wait_for_refresh();
+    assert.equal(store.organizations[0]!.url, OLD_URL);
+
+    t.mock.timers.tick(3000);
+    refresher.refresh();
+    await wait_for_refresh();
+    assert.equal(store.organizations[0]!.url, NEW_URL);
+});
+
+test("does not count the current address as an earlier one after a move back", async (t) => {
+    const fetch = serve({[OLD_URL]: {realm_uri: NEW_URL}, [NEW_URL]: {realm_uri: NEW_URL}});
+    const {store, organization, refresher} = set_up(t, fetch);
+    store.update(organization.organization_id, {earlier_urls: [NEW_URL]});
+    refresher.refresh();
+    await wait_for_refresh();
+    assert.partialDeepStrictEqual(store.organizations, [{url: NEW_URL}]);
+    assert.deepEqual(store.organizations[0]!.earlier_urls, [OLD_URL]);
+});
+
+test("does not close a page that the user has started to use", async (t) => {
+    let is_used = false;
+    const serve_both = serve({[OLD_URL]: {realm_uri: NEW_URL}, [NEW_URL]: {realm_uri: NEW_URL}});
+    const {store, refresher} = set_up(
+        t,
+        async (url, options) => {
+            // The user does not wait for the answers.
+            is_used = true;
+            return serve_both(url, options);
+        },
+        () => !is_used,
+    );
+    refresher.refresh();
+    await wait_for_refresh();
+    assert.partialDeepStrictEqual(store.organizations, [{url: OLD_URL, name: "New name"}]);
+});
+
+test("follows a slow server that the app has to ask twice", async (t) => {
+    const slow_answer = Promise.withResolvers<Response>();
+    const serve_both = serve({[OLD_URL]: {realm_uri: NEW_URL}, [NEW_URL]: {realm_uri: NEW_URL}});
+    let is_first = true;
+    const {store, refresher} = set_up(t, async (url, options) => {
+        if (is_first) {
+            is_first = false;
+            return slow_answer.promise;
+        }
+        return serve_both(url, options);
+    });
+    refresher.refresh();
+    // Something else has changed before the server answers.
+    refresher.refresh();
+    t.mock.timers.tick(3000);
+    slow_answer.reject(new Error("The request was cancelled."));
+    await wait_for_refresh();
+    assert.equal(store.organizations[0]!.url, NEW_URL);
+});
+
+const ADDRESSES_TO_REFUSE: {name: string; servers: Record<string, FakeServer>}[] = [
+    {name: "does not answer", servers: {}},
+    {name: "calls itself something else", servers: {[NEW_URL]: {realm_uri: NEWER_URL}}},
+    {
+        name: "only leads back",
+        servers: {[NEW_URL]: {realm_uri: NEW_URL, redirect_to: OLD_URL}},
+    },
+    {name: "only answers without https", servers: {"http://new.example.com": {realm_uri: NEW_URL}}},
+];
+
+for (const {name, servers} of ADDRESSES_TO_REFUSE) {
+    test(`stays at the address if the new one ${name}`, async (t) => {
+        const fetch = serve({
+            [OLD_URL]: {realm_uri: NEW_URL.replace("https:", "http:")},
+            ...servers,
+        });
+        const {store, refresher} = set_up(t, fetch);
+        refresher.refresh();
+        await wait_for_refresh();
+        assert.partialDeepStrictEqual(store.organizations, [{url: OLD_URL, name: "New name"}]);
+        assert.equal(store.organizations[0]!.earlier_urls, undefined);
+    });
+}
+
+test("does not add the same organization twice", async (t) => {
+    const fetch = serve({[OLD_URL]: {realm_uri: NEW_URL}, [NEW_URL]: {realm_uri: NEW_URL}});
+    const {store, organization, refresher} = set_up(t, fetch);
+    store.add({...organization, url: NEW_URL});
+    refresher.refresh();
+    await wait_for_refresh();
+    assert.deepEqual(
+        store.organizations.map(({url}) => url),
+        [OLD_URL, NEW_URL],
+    );
 });

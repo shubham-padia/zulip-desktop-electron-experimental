@@ -20,6 +20,8 @@ export class OrganizationPages extends EventEmitter<{change: []}> {
     readonly #window: BrowserWindow;
     readonly #organizations: OrganizationStore;
     readonly #pages = new Map<string, OrganizationPage>();
+    // These stay when a server moves and gets a new page.
+    readonly #refreshers = new Map<string, OrganizationRefresher>();
     #content_bounds: Rectangle | null = null;
     // Set once the pages may go away, because the app is about to quit.
     #closing: Promise<void> | undefined;
@@ -95,6 +97,10 @@ export class OrganizationPages extends EventEmitter<{change: []}> {
         const {organizations, active_organization} = this.#organizations;
         for (const organization of organizations) {
             const {organization_id} = organization;
+            const current_page = this.#pages.get(organization_id);
+            if (current_page !== undefined && current_page.url !== organization.url) {
+                this.#remove(organization_id, current_page);
+            }
             if (!this.#pages.has(organization_id)) {
                 const page: OrganizationPage = new OrganizationPage({
                     organization,
@@ -107,16 +113,21 @@ export class OrganizationPages extends EventEmitter<{change: []}> {
                     this.emit("change");
                 });
                 const {session} = page.view.webContents;
-                const refresher = new OrganizationRefresher({
+                const refresher = this.#refreshers.getOrInsertComputed(
                     organization_id,
-                    organizations: this.#organizations,
-                    fetch: async (url, options) =>
-                        secure_fetch(
-                            (request_options) => net.request({...request_options, session}),
-                            url,
-                            options,
-                        ),
-                });
+                    () =>
+                        new OrganizationRefresher({
+                            organization_id,
+                            organizations: this.#organizations,
+                            may_move: () => this.#pages.get(organization_id)?.was_used === false,
+                            fetch: async (url, options) =>
+                                secure_fetch(
+                                    (request_options) => net.request({...request_options, session}),
+                                    url,
+                                    options,
+                                ),
+                        }),
+                );
                 page.on("outdated", () => {
                     refresher.refresh();
                 });
@@ -125,15 +136,20 @@ export class OrganizationPages extends EventEmitter<{change: []}> {
         }
         for (const [organization_id, page] of this.#pages) {
             if (this.#organizations.get(organization_id) === undefined) {
-                this.#hide(page);
-                this.#pages.delete(organization_id);
-                page.close();
+                this.#remove(organization_id, page);
+                this.#refreshers.delete(organization_id);
             } else if (organization_id === active_organization?.organization_id) {
                 this.#show(page);
             } else {
                 this.#hide(page);
             }
         }
+    }
+
+    #remove(organization_id: string, page: OrganizationPage): void {
+        this.#hide(page);
+        this.#pages.delete(organization_id);
+        page.close();
     }
 
     #is_origin_in_session(origin: string, session_partition: string): boolean {

@@ -11,6 +11,8 @@ export class FakeZulipServer {
     // Requests for the server settings wait for this.
     settings_gate: Promise<void> = Promise.resolve();
     page_html = "<h1>Zulip web app</h1>";
+    // The address that the server calls its own, if it has moved.
+    new_url: string | undefined;
     readonly redirects = new Map<string, string>();
     // The User-Agent header of each request, by path.
     readonly user_agents = new Map<string, string | undefined>();
@@ -73,8 +75,8 @@ export class FakeZulipServer {
             response.setHeader("Content-Type", "application/json");
             response.end(
                 JSON.stringify({
-                    realm_url: this.url,
-                    realm_uri: this.url,
+                    realm_url: this.new_url ?? this.url,
+                    realm_uri: this.new_url ?? this.url,
                     realm_name: this.realm_name,
                     realm_icon: "/icon.png",
                     zulip_version: "12.0",

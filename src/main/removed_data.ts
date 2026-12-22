@@ -79,6 +79,10 @@ async function clear_session(
     // The other organizations keep their logins and drafts.  They only have to
     // fill the cache again.
     const {origin, hostname} = new URL(removed_url);
+    // A server can move away from an address, and another one can move there.
+    if (other_urls_in_session.some((url) => new URL(url).origin === origin)) {
+        return;
+    }
     // Cookies ignore the port, so nothing tells whose they are.
     const are_cookies_shared = other_urls_in_session.some(
         (url) => new URL(url).hostname === hostname,
