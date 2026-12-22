@@ -139,5 +139,9 @@ desktop_app.on_command((command) => {
             break;
     }
 });
+// The main process has no such event.
+addEventListener("online", () => {
+    void desktop_app.retry_failed_connections();
+});
 new ResizeObserver(report_content_bounds).observe(content);
 render();

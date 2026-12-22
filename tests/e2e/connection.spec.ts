@@ -217,3 +217,21 @@ test("recovers without taking the focus", async ({app, shell, servers}) => {
     await expect(retry_button).toBeHidden();
     expect((await focus_calls.jsonValue()).count).toBe(0);
 });
+
+test("reconnects at once when the computer is online again", async ({app, shell, servers}) => {
+    const [server] = servers;
+    const page = await wait_for_page(app, server!.url);
+    const problem = shell.getByRole("heading", {name: "Could not show Broken"});
+    // The app must not try again because enough time has passed.
+    await app.evaluate(() => {
+        Object.defineProperty(globalThis, "setTimeout", {value: () => undefined});
+    });
+    server!.status = 503;
+    await page.reload();
+    await expect(problem).toBeVisible();
+    server!.status = 200;
+    await shell.evaluate(() => {
+        dispatchEvent(new Event("online"));
+    });
+    await expect(problem).toBeHidden();
+});

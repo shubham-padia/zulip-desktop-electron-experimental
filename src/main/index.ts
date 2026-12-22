@@ -242,6 +242,9 @@ function connect_shell({
         get_state,
         add_organization: async (params) =>
             add_organization(organizations, fetch_from_server, params),
+        retry_failed_connections() {
+            pages.retry_failed_connections();
+        },
         retry_connection({organization_id}) {
             pages.get(organization_id)?.retry_now();
         },
