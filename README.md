@@ -20,6 +20,10 @@ node --run start
 
 It keeps its data apart from an installed copy of Zulip.
 
+## Documentation
+
+- [Packaging and releases](docs/releasing.md)
+
 ## License
 
 Zulip is distributed under the [Apache 2.0 license](LICENSE).

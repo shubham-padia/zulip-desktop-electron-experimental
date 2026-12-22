@@ -1,0 +1,21 @@
+# The options for a release that need the signing account or a tool that is not
+# on every computer.
+extends: electron-builder.yml
+
+# Otherwise, electron-builder only warns if it finds no certificate, and an
+# installed app refuses an update that has no signature.
+forceCodeSigning: true
+
+win:
+  azureSignOptions:
+    endpoint: https://eus.codesigning.azure.net/
+    codeSigningAccountName: kandralabs
+    certificateProfileName: kandralabs
+    publisherName: Kandra Labs, Inc.
+    timestampRfc3161: http://timestamp.acs.microsoft.com
+    timestampDigest: SHA256
+
+snapcraft:
+  core24:
+    # Without LXD, electron-builder leaves out the gnome extension.
+    useLXD: true
