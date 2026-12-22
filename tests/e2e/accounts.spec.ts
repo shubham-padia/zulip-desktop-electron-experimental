@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
+import {replace_notifications} from "./lib/fake_notifications.ts";
 import {
     SECOND_ACCOUNT_ID,
     answer_questions,
@@ -39,6 +40,14 @@ test.describe("with two accounts on one server", () => {
         await expect(rows.nth(1)).toHaveAttribute("title", /^.Example. \(.Grace.\)$/);
         await expect(rows.nth(1)).toHaveAccessibleName(/Grace/);
         await expect(shell.locator(".org-account")).toHaveText(["A", "G"]);
+
+        const notifications = await replace_notifications(app, SECOND_ACCOUNT_ID);
+        const title_for_page = await second_page.evaluate(
+            () => electron_bridge.new_notification("Title", {}, () => true).title,
+        );
+        expect(await notifications.last()).toMatchObject({title: "Title (Grace)"});
+        // A server must not learn about the other account.
+        expect(title_for_page).toBe("Title");
 
         const menu_labels = await app.evaluate(({Menu}) =>
             Menu.getApplicationMenu()!.items.flatMap(({submenu}) =>
@@ -93,5 +102,49 @@ test.describe("with two accounts on one server", () => {
         await app.close();
         const file_path = path.join(user_data_directory, "state", "organizations.json");
         expect(await fs.readFile(file_path, "utf8")).toContain("Ada Lovelace");
+    });
+
+    test("a page that sends many names does not keep the app busy", async ({
+        app,
+        shell,
+        servers,
+    }) => {
+        const {url} = servers[0]!;
+        await wait_for_accounts(app, url);
+        const message_counts = await app.evaluateHandle(
+            ({session, webContents}, {organization_url, partition}) => {
+                const second_session = session.fromPartition(partition);
+                const counts = {shell: 0, first_page: 0, second_page: 0};
+                for (const contents of webContents.getAllWebContents()) {
+                    const is_page = contents.getURL().startsWith(organization_url);
+                    const page_name =
+                        contents.session === second_session ? "second_page" : "first_page";
+                    const send = contents.send.bind(contents);
+                    contents.send = (channel, ...values: unknown[]) => {
+                        counts[is_page ? page_name : "shell"] += 1;
+                        send(channel, ...values);
+                    };
+                }
+                const second_page = webContents
+                    .getAllWebContents()
+                    .find((contents) => contents.session === second_session)!;
+                for (let number = 1; number <= 100; number += 1) {
+                    second_page.ipc.emit(
+                        "page-message:user",
+                        {senderFrame: {parent: null, origin: organization_url}},
+                        {full_name: `Ada ${number}`, email: "ada@example.com"},
+                    );
+                }
+                return counts;
+            },
+            {organization_url: url, partition: `persist:${SECOND_ACCOUNT_ID}`},
+        );
+        await expect(shell.locator(".org").nth(1)).toHaveAccessibleName(/Ada 100/);
+        const counts = await message_counts.jsonValue();
+        expect(counts.shell).toBeLessThan(20);
+        // The first and the last name.
+        expect(counts.second_page).toBe(2);
+        // Its own name has not changed.
+        expect(counts.first_page).toBe(0);
     });
 });

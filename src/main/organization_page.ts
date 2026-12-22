@@ -85,6 +85,8 @@ export class OrganizationPage extends EventEmitter<{
     readonly #idle_monitor: IdleMonitor;
     readonly #is_in_use: () => boolean;
     readonly #open_in_app: (url: string) => boolean;
+    readonly #get_account_name: () => string | null;
+    #sent_account_name: string | null = null;
     readonly #link_limiter = new LinkLimiter();
     // Ends the wait for a login token when the page no longer needs it.
     #login_abort_controller = new AbortController();
@@ -113,6 +115,7 @@ export class OrganizationPage extends EventEmitter<{
         is_in_use,
         is_known_origin,
         open_in_app,
+        get_account_name,
     }: {
         organization: Organization;
         settings: SettingsStore;
@@ -125,6 +128,8 @@ export class OrganizationPage extends EventEmitter<{
         // Shows a link in the organization that it leads to.  Returns false if
         // it does not lead to one in the app.
         open_in_app: (url: string) => boolean;
+        // Returns null unless there is another account on the same server.
+        get_account_name: () => string | null;
     }) {
         super();
         this.url = organization.url;
@@ -132,6 +137,7 @@ export class OrganizationPage extends EventEmitter<{
         this.#idle_monitor = idle_monitor;
         this.#is_in_use = is_in_use;
         this.#open_in_app = open_in_app;
+        this.#get_account_name = get_account_name;
         const {origin} = new URL(organization.url);
         const organization_session = session.fromPartition(organization.session_partition);
         set_permission_policy(organization_session, (permission, requesting_origin) =>
@@ -203,10 +209,19 @@ export class OrganizationPage extends EventEmitter<{
         this.view.setBackgroundColor(background_color("organization", this.#settings.current));
     }
 
+    update_account_name(): void {
+        if (this.#get_account_name() !== this.#sent_account_name) {
+            this.send_state();
+        }
+    }
+
     send_state(): void {
+        const account_name = this.#get_account_name();
+        this.#sent_account_name = account_name;
         send_page_state(this.view.webContents, {
             ...this.#idle_monitor.state,
             may_play_notification_sounds: may_play_notification_sounds(this.#settings.current),
+            account_name,
         });
     }
 

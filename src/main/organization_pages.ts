@@ -11,7 +11,12 @@ import {
 
 import {is_failure} from "../shared/connection.ts";
 
-import {display_name, is_named_as_logged_out} from "./account_names.ts";
+import {
+    account_name,
+    display_name,
+    has_other_account,
+    is_named_as_logged_out,
+} from "./account_names.ts";
 import {show_context_menus} from "./context_menu.ts";
 import {IdleMonitor} from "./idle_monitor.ts";
 import {is_web_app_link} from "./links.ts";
@@ -93,6 +98,12 @@ export class OrganizationPages extends EventEmitter<{
             }
         };
         settings.on("change", send_state);
+        // The user may have added another account, or logged in.
+        organizations.on("change", () => {
+            for (const page of this.#pages.values()) {
+                page.update_account_name();
+            }
+        });
         settings.on("change", update_background_colors);
         nativeTheme.on("updated", update_background_colors);
         this.#idle_monitor.on("change", send_state);
@@ -261,6 +272,7 @@ export class OrganizationPages extends EventEmitter<{
                     is_known_origin: (origin) =>
                         this.#is_origin_in_session(origin, organization.session_partition),
                     open_in_app: (url) => this.#open_in_app(url, organization_id),
+                    get_account_name: () => this.#get_account_name(organization_id),
                 });
                 page.on("change", () => {
                     this.#update();
@@ -332,6 +344,14 @@ export class OrganizationPages extends EventEmitter<{
         this.#hide(page);
         this.#pages.delete(organization_id);
         page.close();
+    }
+
+    #get_account_name(organization_id: string): string | null {
+        const {organizations} = this.#organizations;
+        const organization = this.#organizations.get(organization_id);
+        return organization !== undefined && has_other_account(organization, organizations)
+            ? account_name(organization, organizations)
+            : null;
     }
 
     // The user can have several accounts on the server of a link.

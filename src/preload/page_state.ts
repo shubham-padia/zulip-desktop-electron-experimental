@@ -7,6 +7,7 @@ import {send} from "./page_messages.ts";
 // The latest state from the main process.
 export const page_state: PageState = {
     may_play_notification_sounds: false,
+    account_name: null,
     is_idle: false,
     last_active_at: Date.now(),
 };

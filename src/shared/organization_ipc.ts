@@ -78,6 +78,8 @@ export type IdleState = {
 // process sends it again whenever it changes.
 export type PageState = IdleState & {
     may_play_notification_sounds: boolean;
+    // The user's name, if there is another account on the same server.
+    account_name: string | null;
 };
 
 export const PAGE_STATE_CHANNEL = "page-state";

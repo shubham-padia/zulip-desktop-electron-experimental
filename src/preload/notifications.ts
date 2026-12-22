@@ -1,11 +1,14 @@
 import type {ElectronBridge} from "./electron_bridge.ts";
 import {send} from "./page_messages.ts";
+import {page_state} from "./page_state.ts";
 
 const EVENT_TYPES = ["click", "close", "error", "show"];
 
 export const new_notification: ElectronBridge["new_notification"] = (title, options, dispatch) => {
+    const {account_name} = page_state;
+    const full_title = account_name === null ? title : `${title} (${account_name})`;
     // The web app plays a sound itself.
-    const notification = new Notification(title, {...options, silent: true});
+    const notification = new Notification(full_title, {...options, silent: true});
     for (const type of EVENT_TYPES) {
         notification.addEventListener(type, (event) => {
             if (type === "click") {
@@ -27,7 +30,8 @@ export const new_notification: ElectronBridge["new_notification"] = (title, opti
         icon,
         lang,
         tag,
-        title: notification.title,
+        // Not the full one.  A server must not learn about the other account.
+        title,
         close() {
             notification.close();
         },
