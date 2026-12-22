@@ -1,0 +1,119 @@
+import {type TemplateResult, html, nothing} from "lit-html";
+import {repeat} from "lit-html/directives/repeat.js";
+
+import {$t, isolate} from "../../shared/i18n.ts";
+import type {OrganizationSummary, ShellState} from "../../shared/shell_ipc.ts";
+import {connection_mark} from "../connection_mark.ts";
+import {display_url, organization_icon} from "../organization.ts";
+import {run} from "../requests.ts";
+import {show_view} from "../view.ts";
+
+import {settings_icon} from "./icons.ts";
+import type {Section} from "./rows.ts";
+
+export function organizations_section({organizations}: ShellState): Section {
+    const title = $t({defaultMessage: "Connected organizations"});
+    return {
+        section_id: "organizations",
+        name: $t({defaultMessage: "Organizations"}),
+        icon_name: "building-2",
+        groups: [
+            {
+                title,
+                rows: [organization_list(organizations)],
+            },
+        ],
+    };
+}
+
+// The row whose button the user pressed to disconnect.
+let pressed: {organization_id: string; index: number} | undefined;
+
+async function disconnect(organization_id: string, index: number): Promise<void> {
+    pressed = {organization_id, index};
+    try {
+        await desktop_app.disconnect_organization({organization_id});
+    } finally {
+        // The user may have chosen to keep it.
+        pressed = undefined;
+    }
+}
+
+function follow_disconnect(organizations: readonly OrganizationSummary[]): void {
+    if (
+        pressed === undefined ||
+        organizations.some(({organization_id}) => organization_id === pressed?.organization_id)
+    ) {
+        return;
+    }
+    const {index} = pressed;
+    pressed = undefined;
+    // The button with the focus goes away when this page has been drawn.
+    queueMicrotask(() => {
+        const rows = document.querySelectorAll(".organizations li");
+        const button =
+            rows.item(index)?.querySelector("button") ??
+            rows.item(index - 1)?.querySelector("button") ??
+            document.querySelector<HTMLElement>("#settings-add-organization");
+        button?.focus();
+    });
+}
+
+function organization_list(organizations: readonly OrganizationSummary[]): TemplateResult {
+    follow_disconnect(organizations);
+    return html`${
+            organizations.length === 0
+                ? html`<p>${$t({defaultMessage: "No organizations yet."})}</p>`
+                : html`<ul class="organizations">
+                      ${repeat(
+                          organizations,
+                          ({organization_id}) => organization_id,
+                          organization_item,
+                      )}
+                  </ul>`
+        }
+        <div class="actions">
+            <button
+                type="button"
+                class="button is-primary"
+                id="settings-add-organization"
+                @click=${() => {
+                    show_view("add_organization");
+                }}
+            >
+                ${$t({defaultMessage: "Add organization"})}
+            </button>
+        </div>`;
+}
+
+function organization_item(organization: OrganizationSummary, index: number): TemplateResult {
+    const {organization_id, name, url} = organization;
+    return html`<li>
+        ${organization_icon(organization)}
+        <div class="who">
+            <b><bdi>${name}</bdi></b
+            ><small>${display_url(url)}</small>${problem_line(organization)}
+        </div>
+        <button
+            type="button"
+            class="button"
+            aria-label=${$t({defaultMessage: "Disconnect {name}"}, {name: isolate(name)})}
+            @click=${() => {
+                run(disconnect(organization_id, index));
+            }}
+        >
+            ${$t({defaultMessage: "Disconnect"})}
+        </button>
+    </li>`;
+}
+
+function problem_line(organization: OrganizationSummary): TemplateResult | typeof nothing {
+    const mark = connection_mark(organization);
+    if (mark === undefined) {
+        return nothing;
+    }
+    const is_logged_out = mark.kind === "logged_out";
+    return html`<small class="problem ${is_logged_out ? "is-mild" : ""}"
+        >${settings_icon(is_logged_out ? "log-in" : "circle-alert")}${mark.title}</small
+    >`;
+}

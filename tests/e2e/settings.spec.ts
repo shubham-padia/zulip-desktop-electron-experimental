@@ -1,8 +1,10 @@
+import type {Locator} from "@playwright/test";
+
 import {setting_name_schema} from "../../src/shared/settings.ts";
 
-import {expect, show_state, test} from "./lib/fixtures.ts";
+import {answer_questions, expect, show_state, test} from "./lib/fixtures.ts";
 
-test.use({organization_names: ["First", "Second"]});
+test.use({organization_names: ["First", "Second", "Third", "Fourth"]});
 
 test("changes settings", async ({shell}) => {
     await shell.getByRole("button", {name: "Settings", exact: true}).click();
@@ -35,6 +37,43 @@ test("moves between the sections with the arrow keys", async ({shell}) => {
     await expect(notifications_button).toBeFocused();
     await notifications_button.press("Enter");
     await expect(shell.getByRole("heading", {name: "Notifications"})).toBeVisible();
+});
+
+test("disconnects an organization", async ({app, shell}) => {
+    const disconnect_button = (name: string): Locator =>
+        shell.getByRole("button", {
+            name: new RegExp(String.raw`^Disconnect \u{2068}${name}\u{2069}$`, "u"),
+        });
+    await shell.getByRole("button", {name: "Settings", exact: true}).click();
+    await shell
+        .getByRole("navigation", {name: "App settings"})
+        .getByRole("button", {name: "Organizations"})
+        .click();
+    const questions = await answer_questions(app, "Cancel");
+    await disconnect_button("Fourth").click();
+    await expect.poll(questions).toHaveLength(1);
+
+    await answer_questions(app, "Disconnect");
+    await disconnect_button("First").click();
+    await expect(disconnect_button("First")).toBeHidden();
+    // The next one takes its place, also for the keyboard.
+    await expect(disconnect_button("Second")).toBeFocused();
+
+    // Nothing comes after the last one.
+    await disconnect_button("Fourth").click();
+    await expect(disconnect_button("Third")).toBeFocused();
+
+    // The user did not disconnect this one here, so the focus stays.
+    await shell.evaluate(async () =>
+        desktop_app.disconnect_organization({organization_id: "id-of-Second"}),
+    );
+    await expect(disconnect_button("Second")).toBeHidden();
+    await expect(disconnect_button("Third")).toBeFocused();
+
+    await disconnect_button("Third").click();
+    await expect(
+        shell.getByRole("main").getByRole("button", {name: "Add organization"}),
+    ).toBeFocused();
 });
 
 test("nobody can change what the administrator has set", async ({app, shell}) => {

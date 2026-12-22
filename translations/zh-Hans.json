@@ -12,6 +12,7 @@
     "Click to show {file_name} in its folder.": "点击以在文件夹中显示 {file_name}。",
     "Close": "关闭",
     "Connect": "连接",
+    "Connected organizations": "连接的组织",
     "Connecting…": "连接中...…",
     "Copy": "复制",
     "Copy Zulip URL": "复制Zulip地址",

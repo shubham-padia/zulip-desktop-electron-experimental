@@ -9,11 +9,16 @@ import {show_view} from "../view.ts";
 import {general_section} from "./general.ts";
 import {settings_icon} from "./icons.ts";
 import {notifications_section} from "./notifications.ts";
+import {organizations_section} from "./organizations.ts";
 import type {Group, Section} from "./rows.ts";
 import {current_section_id, show_section} from "./state.ts";
 
 export function settings_page(state: ShellState): TemplateResult {
-    const sections = [general_section(state), notifications_section(state)];
+    const sections = [
+        general_section(state),
+        notifications_section(state),
+        organizations_section(state),
+    ];
     const current = sections.find(({section_id}) => section_id === current_section_id())!;
     return html`<div class="settings">
         ${navigation(sections, current)}
