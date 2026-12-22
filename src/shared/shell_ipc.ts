@@ -1,5 +1,6 @@
 import * as z from "zod/mini";
 
+import type {Connection, ServerFailure} from "./connection.ts";
 import {
     type SettingName,
     type Settings,
@@ -11,6 +12,7 @@ export type OrganizationSummary = {
     organization_id: string;
     name: string;
     url: string;
+    connection: Connection;
 };
 
 export type AddOrganizationResult =
@@ -19,8 +21,7 @@ export type AddOrganizationResult =
     | {status: "already_added"}
     | {status: "invalid_address"}
     | {status: "not_zulip"}
-    | {status: "server_error"; http_status: number}
-    | {status: "unreachable"; error: string};
+    | ServerFailure;
 
 const content_bounds_schema = z.object({
     x: z.number(),

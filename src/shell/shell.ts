@@ -1,7 +1,9 @@
+import {type PageFailure, is_failure} from "../shared/connection.ts";
 import {$t} from "../shared/i18n.ts";
 import type {OrganizationSummary} from "../shared/shell_ipc.ts";
 
 import {make_add_organization_form} from "./add_organization_form.ts";
+import {make_connection_problem} from "./connection_problem.ts";
 
 const organization_list = document.querySelector("#organization-list")!;
 organization_list.ariaLabel = $t({defaultMessage: "Organizations"});
@@ -11,6 +13,7 @@ const add_button = make_add_button();
 // The elements stay the same while the state changes.  Otherwise, a keyboard
 // user would lose the focus with every change.
 const organization_buttons = new Map<string, HTMLButtonElement>();
+let shown_problem: {description: string; element: HTMLElement} | undefined;
 let add_organization_form: HTMLFormElement | undefined;
 let state = await desktop_app.get_state();
 
@@ -47,13 +50,29 @@ function render_organization_list(): void {
 }
 
 function render_content(): void {
+    const active_organization = state.organizations.find(
+        ({organization_id}) => organization_id === state.active_organization_id,
+    );
     if (add_organization_form !== undefined) {
         // Putting the form back in its place would lose the focus.
         if (!add_organization_form.isConnected) {
             content.replaceChildren(add_organization_form);
         }
+    } else if (active_organization !== undefined && is_failure(active_organization.connection)) {
+        show_connection_problem(active_organization, active_organization.connection);
     } else {
         content.replaceChildren();
+    }
+}
+
+function show_connection_problem(organization: OrganizationSummary, failure: PageFailure): void {
+    const {organization_id, name} = organization;
+    const description = JSON.stringify([organization_id, name, failure]);
+    if (shown_problem?.description !== description) {
+        shown_problem = {description, element: make_connection_problem(organization, failure)};
+    }
+    if (!shown_problem.element.isConnected) {
+        content.replaceChildren(shown_problem.element);
     }
 }
 

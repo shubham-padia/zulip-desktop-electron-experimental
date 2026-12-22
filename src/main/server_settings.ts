@@ -1,5 +1,7 @@
 import * as z from "zod/mini";
 
+import type {ServerFailure} from "../shared/connection.ts";
+
 import {read_response} from "./read_response.ts";
 
 // What a Zulip server says about one of its organizations.
@@ -13,9 +15,7 @@ export type ServerSettings = {
 
 export type ServerSettingsResult =
     | {status: "ok"; server_settings: ServerSettings}
-    // No answer came, for example because there is no network.
-    | {status: "unreachable"; error: string}
-    | {status: "server_error"; http_status: number}
+    | ServerFailure
     // Something answered, but it is not a Zulip organization.
     | {status: "not_zulip"};
 

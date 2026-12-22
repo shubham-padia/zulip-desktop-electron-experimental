@@ -147,6 +147,7 @@ export default defineConfig(
             "unicorn/prefer-smaller-scope": "off",
             "unicorn/prefer-ternary": "off",
             "unicorn/prefer-top-level-await": "off",
+            "unicorn/prefer-type-literal-last": "off",
             "unicorn/prevent-abbreviations": "off",
             "unicorn/switch-case-braces": "off",
             yoda: "error",

@@ -171,6 +171,7 @@ function connect_shell({
                 organization_id,
                 name,
                 url,
+                connection: pages.get(organization_id)?.connection ?? {status: "loading"},
             })),
             active_organization_id: organizations.active_organization?.organization_id ?? null,
             settings: settings.current,
@@ -196,6 +197,7 @@ function connect_shell({
         },
     });
     organizations.on("change", send_state);
+    pages.on("change", send_state);
     settings.on("change", send_state);
 }
 

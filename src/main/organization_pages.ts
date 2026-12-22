@@ -1,17 +1,23 @@
+import {EventEmitter} from "node:events";
+
 import type {BrowserWindow, Rectangle} from "electron/main";
+
+import {is_failure} from "../shared/connection.ts";
 
 import {OrganizationPage} from "./organization_page.ts";
 import type {OrganizationStore} from "./organization_store.ts";
 
 // Keeps one page for each organization in the store, and shows the page of the
 // active one in the area that the shell leaves free.
-export class OrganizationPages {
+// Emits "change" when something changes in one of the pages.
+export class OrganizationPages extends EventEmitter<{change: []}> {
     readonly #window: BrowserWindow;
     readonly #organizations: OrganizationStore;
     readonly #pages = new Map<string, OrganizationPage>();
     #content_bounds: Rectangle | null = null;
 
     constructor(window: BrowserWindow, organizations: OrganizationStore) {
+        super();
         this.#window = window;
         this.#organizations = organizations;
         this.#update();
@@ -32,6 +38,10 @@ export class OrganizationPages {
         return active_organization && this.#pages.get(active_organization.organization_id);
     }
 
+    get(organization_id: string): OrganizationPage | undefined {
+        return this.#pages.get(organization_id);
+    }
+
     // Null hides every organization, because the shell needs the whole window.
     set_content_bounds(content_bounds: Rectangle | null): void {
         this.#content_bounds = content_bounds;
@@ -46,6 +56,10 @@ export class OrganizationPages {
                 const page: OrganizationPage = new OrganizationPage({
                     organization,
                     is_in_use: () => this.#window.isFocused() && this.#is_shown(page),
+                });
+                page.on("change", () => {
+                    this.#update();
+                    this.emit("change");
                 });
                 this.#pages.set(organization_id, page);
             }
@@ -76,7 +90,8 @@ export class OrganizationPages {
     }
 
     #show(page: OrganizationPage): void {
-        if (this.#content_bounds === null) {
+        // The shell explains what is wrong when a connection fails.
+        if (this.#content_bounds === null || is_failure(page.connection)) {
             this.#hide(page);
             return;
         }
