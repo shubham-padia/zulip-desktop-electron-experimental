@@ -12,13 +12,17 @@ export class FakeZulipServer {
     settings_gate: Promise<void> = Promise.resolve();
     page_html = "<h1>Zulip web app</h1>";
     readonly redirects = new Map<string, string>();
+    readonly #hostname: string;
     #url = "";
     readonly #server = http.createServer((request, response) => {
         void this.#respond(request, response);
     });
 
-    constructor(realm_name: string) {
+    // Cookies ignore the port, so servers whose cookies must stay apart need
+    // different names.  Chromium sends every name in .localhost here.
+    constructor(realm_name: string, hostname = "localhost") {
         this.realm_name = realm_name;
+        this.#hostname = hostname;
     }
 
     // Servers on different ports are different organizations.  The URL stays
@@ -51,7 +55,7 @@ export class FakeZulipServer {
             throw new Error("The server is not running.");
         }
         const {port}: AddressInfo = address;
-        return `http://localhost:${port}`;
+        return `http://${this.#hostname}:${port}`;
     }
 
     async #respond(request: http.IncomingMessage, response: http.ServerResponse): Promise<void> {

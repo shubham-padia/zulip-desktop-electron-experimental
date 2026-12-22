@@ -62,6 +62,8 @@ export class OrganizationPages extends EventEmitter<{change: []}> {
                 const page: OrganizationPage = new OrganizationPage({
                     organization,
                     is_in_use: () => this.#window.isFocused() && this.#is_shown(page),
+                    is_known_origin: (origin) =>
+                        this.#is_origin_in_session(origin, organization.session_partition),
                 });
                 page.on("change", () => {
                     this.#update();
@@ -81,6 +83,14 @@ export class OrganizationPages extends EventEmitter<{change: []}> {
                 this.#hide(page);
             }
         }
+    }
+
+    #is_origin_in_session(origin: string, session_partition: string): boolean {
+        return this.#organizations.organizations.some(
+            (organization) =>
+                organization.session_partition === session_partition &&
+                new URL(organization.url).origin === origin,
+        );
     }
 
     #hide(page: OrganizationPage): void {

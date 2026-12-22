@@ -42,19 +42,21 @@ export class OrganizationPage extends EventEmitter<{change: []}> {
     constructor({
         organization,
         is_in_use,
+        is_known_origin,
     }: {
         organization: Organization;
         // Whether the user could be clicking in the page right now.
         is_in_use: () => boolean;
+        // A session has a single permission policy.  Organizations can share
+        // one, so this has to accept the origins of all of them.
+        is_known_origin: (origin: string) => boolean;
     }) {
         super();
         this.#url = organization.url;
         this.#is_in_use = is_in_use;
         const organization_session = session.fromPartition(organization.session_partition);
         set_permission_policy(organization_session, (permission, origin) =>
-            organization_page_may_use(permission, {
-                is_known_origin: origin === new URL(organization.url).origin,
-            }),
+            organization_page_may_use(permission, {is_known_origin: is_known_origin(origin)}),
         );
         this.view = new WebContentsView({webPreferences: {session: organization_session}});
         this.#handle_links(organization.url);

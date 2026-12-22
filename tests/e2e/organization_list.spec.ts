@@ -3,12 +3,18 @@ import path from "node:path";
 
 import {test as base, expect, read_start_messages, wait_for_page} from "./lib/fixtures.ts";
 
-const test = base.extend<{is_list_damaged: boolean}>({
-    is_list_damaged: [false, {option: true}],
-    async user_data_directory({user_data_directory, is_list_damaged}, use) {
-        if (is_list_damaged) {
-            const list_path = path.join(user_data_directory, "state/organizations.json");
-            await fs.writeFile(list_path, "{");
+const test = base.extend<{damaged_file: string | null; damage: string; has_backup: boolean}>({
+    damaged_file: [null, {option: true}],
+    // What the file has in it.
+    damage: ["{", {option: true}],
+    has_backup: [false, {option: true}],
+    async user_data_directory({user_data_directory, damaged_file, damage, has_backup}, use) {
+        if (damaged_file !== null) {
+            const file_path = path.join(user_data_directory, "state", damaged_file);
+            if (has_backup) {
+                await fs.copyFile(file_path, `${file_path}.backup`);
+            }
+            await fs.writeFile(file_path, damage);
         }
         await use(user_data_directory);
     },
@@ -42,7 +48,7 @@ test("removing an organization deletes its data", async ({app, shell, servers}) 
 });
 
 test.describe("with a damaged list", () => {
-    test.use({is_list_damaged: true});
+    test.use({damaged_file: "organizations.json"});
 
     test("says why the organizations are gone", async ({app, shell, user_data_directory}) => {
         await expect(shell.getByRole("textbox")).toBeVisible();
@@ -54,5 +60,55 @@ test.describe("with a damaged list", () => {
             }),
         ]);
         expect(await fs.readdir(state_directory)).toContain("organizations.json.damaged");
+        // The next start does not say it again.
+        const content = await fs.readFile(path.join(state_directory, "organizations.json"), "utf8");
+        expect(JSON.parse(content)).toMatchObject({organizations: []});
+    });
+
+    test.describe("in which only one organization is damaged", () => {
+        test.use({damage: JSON.stringify({organizations: [{name: "First"}]})});
+
+        test("says that it is missing", async ({app, user_data_directory}) => {
+            const state_directory = path.join(user_data_directory, "state");
+            expect(await read_start_messages(app)).toEqual([
+                expect.objectContaining({message: "Some of your organizations are missing"}),
+            ]);
+            const content = await fs.readFile(
+                path.join(state_directory, "organizations.json.damaged"),
+                "utf8",
+            );
+            expect(JSON.parse(content)).toEqual({organizations: [{name: "First"}]});
+        });
+    });
+});
+
+test.describe("with damaged settings", () => {
+    test.use({damaged_file: "settings.json"});
+
+    test("says that the app uses the default settings", async ({app, user_data_directory}) => {
+        const state_directory = path.join(user_data_directory, "state");
+        expect(await read_start_messages(app)).toEqual([
+            expect.objectContaining({
+                message: "Some of your settings are lost",
+                detail: expect.stringContaining(state_directory),
+            }),
+        ]);
+        expect(await fs.readdir(state_directory)).toContain("settings.json.damaged");
+        const content = await fs.readFile(path.join(state_directory, "settings.json"), "utf8");
+        expect(JSON.parse(content)).toMatchObject({quit_on_close: false});
+    });
+
+    test.describe("and a backup", () => {
+        test.use({has_backup: true});
+
+        test("asks the user to check them", async ({app, user_data_directory}) => {
+            const state_directory = path.join(user_data_directory, "state");
+            expect(await read_start_messages(app)).toEqual([
+                expect.objectContaining({
+                    message: "Check your settings",
+                    detail: expect.stringContaining(state_directory),
+                }),
+            ]);
+        });
     });
 });

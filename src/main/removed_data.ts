@@ -1,6 +1,14 @@
-import type {Session} from "electron/main";
+import type {ClearStorageDataOptions, Session} from "electron/main";
 
 import type {OrganizationStore, RemovedOrganization} from "./organization_store.ts";
+
+const STORAGES_EXCEPT_COOKIES: NonNullable<ClearStorageDataOptions["storages"]> = [
+    "cachestorage",
+    "filesystem",
+    "indexdb",
+    "localstorage",
+    "serviceworkers",
+];
 
 type RemovedSession = Pick<Session, "clearAuthCache" | "clearCache" | "clearStorageData">;
 
@@ -20,8 +28,15 @@ export function delete_removed_data({
     const started = new Set<RemovedOrganization>();
 
     async function delete_data(removed: RemovedOrganization): Promise<void> {
+        const other_urls_in_session = organizations.organizations
+            .filter(({session_partition}) => session_partition === removed.session_partition)
+            .map(({url}) => url);
         try {
-            await clear_session(get_session(removed.session_partition));
+            await clear_session(
+                get_session(removed.session_partition),
+                removed.url,
+                other_urls_in_session,
+            );
         } catch (error) {
             console.error("Could not delete the data of a removed organization.", error);
             report_failure();
@@ -48,6 +63,31 @@ export function delete_removed_data({
     organizations.on("change", delete_all);
 }
 
-async function clear_session(session: RemovedSession): Promise<void> {
-    await Promise.all([session.clearStorageData(), session.clearCache(), session.clearAuthCache()]);
+async function clear_session(
+    session: RemovedSession,
+    removed_url: string,
+    other_urls_in_session: string[],
+): Promise<void> {
+    if (other_urls_in_session.length === 0) {
+        await Promise.all([
+            session.clearStorageData(),
+            session.clearCache(),
+            session.clearAuthCache(),
+        ]);
+        return;
+    }
+    // The other organizations keep their logins and drafts.  They only have to
+    // fill the cache again.
+    const {origin, hostname} = new URL(removed_url);
+    // Cookies ignore the port, so nothing tells whose they are.
+    const are_cookies_shared = other_urls_in_session.some(
+        (url) => new URL(url).hostname === hostname,
+    );
+    await Promise.all([
+        session.clearStorageData({
+            origin,
+            ...(are_cookies_shared && {storages: STORAGES_EXCEPT_COOKIES}),
+        }),
+        session.clearCache(),
+    ]);
 }
