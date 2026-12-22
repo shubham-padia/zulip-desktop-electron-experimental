@@ -16,6 +16,8 @@ export type OrganizationSummary = {
     url: string;
     // Null while the app has no copy of the icon.
     icon_url: string | null;
+    // The version of a server that is too old for the web app to work well.
+    outdated_version: string | null;
     connection: Connection;
     // When the app will try to connect again, in milliseconds like Date.now().
     next_try_at: number | null;

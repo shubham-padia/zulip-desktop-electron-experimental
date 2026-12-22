@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import {FakeZulipServer} from "./lib/fake_zulip_server.ts";
-import {expect, test} from "./lib/fixtures.ts";
+import {expect, test, wait_for_page} from "./lib/fixtures.ts";
 
 test.use({organization_names: ["Example"]});
 
@@ -46,4 +46,16 @@ test("a new organization ends the notice about an earlier problem", async ({
     await expect(shell.getByRole("button", {name: "New"})).toBeVisible();
     await expect(shell.getByRole("alert")).toBeHidden();
     await server.stop();
+});
+
+test("warns about an old server", async ({app, shell, servers}) => {
+    const [server] = servers;
+    server!.zulip_version = "3.4";
+    server!.feature_level = 30;
+    const page = await wait_for_page(app, server!.url);
+    await page.reload();
+    const notice = shell.getByRole("status");
+    await expect(notice).toContainText("outdated Zulip Server version 3.4");
+    await notice.getByRole("button", {name: "Close"}).click();
+    await expect(notice).toBeHidden();
 });

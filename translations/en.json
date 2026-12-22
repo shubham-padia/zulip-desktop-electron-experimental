@@ -1,4 +1,5 @@
 {
+    "{address} runs an outdated Zulip Server version {version}. It may not fully work in this app.": "{address} runs an outdated Zulip Server version {version}. It may not fully work in this app.",
     "{count, number} more": "{count, number} more",
     "{count, number} more, {unread_count, number} unread": "{count, number} more, {unread_count, number} unread",
     "{count, plural, one {# unread message} other {# unread messages}}": "{count, plural, one {# unread message} other {# unread messages}}",

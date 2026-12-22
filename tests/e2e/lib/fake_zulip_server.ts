@@ -11,6 +11,8 @@ const ICON = Buffer.from(
 // answers.
 export class FakeZulipServer {
     realm_name: string;
+    zulip_version = "12.0";
+    feature_level = 400;
     status = 200;
     // Paths that fail while the rest of the server works.
     readonly broken_paths = new Set<string>();
@@ -101,8 +103,8 @@ export class FakeZulipServer {
                     realm_uri: this.new_url ?? this.url,
                     realm_name: this.realm_name,
                     realm_icon: "/icon.png",
-                    zulip_version: "12.0",
-                    zulip_feature_level: 400,
+                    zulip_version: this.zulip_version,
+                    zulip_feature_level: this.feature_level,
                 }),
             );
         } else if (request.url === "/icon.png") {

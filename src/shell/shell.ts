@@ -61,7 +61,7 @@ function draw(): void {
     const page = current_page(active);
     document.title = window_title(page, active);
     render_rail(state);
-    render(html`${notice(state)}${page_template(page, state, active)}`, pane);
+    render(html`${notice(state, active)}${page_template(page, state, active)}`, pane);
     follow_web_area();
     follow_page(page);
     if (had_focus && document.activeElement === document.body) {

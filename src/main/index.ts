@@ -29,7 +29,7 @@ import {delete_removed_data} from "./removed_data.ts";
 import {reset_app} from "./reset_app.ts";
 import {save_logs} from "./save_logs.ts";
 import {secure_fetch} from "./secure_fetch.ts";
-import type {Fetch} from "./server_settings.ts";
+import {type Fetch, UNKNOWN_VERSION} from "./server_settings.ts";
 import {SettingsStore} from "./settings_store.ts";
 import {handle_shell_requests, send_shell_command, send_shell_state} from "./shell_ipc.ts";
 import {icon_address, register_shell_scheme, serve_shell} from "./shell_protocol.ts";
@@ -263,6 +263,9 @@ async function run_app(): Promise<void> {
     });
 }
 
+// Servers older than Zulip Server 4.0 do not work well with this app.
+const MINIMUM_FEATURE_LEVEL = 65;
+
 function find_managed_configuration(): string {
     // Only a build from source may use another file, for example in a test.
     const chosen_path = app.commandLine.getSwitchValue(MANAGED_CONFIGURATION_SWITCH);
@@ -400,7 +403,8 @@ function connect_shell({
     function get_state(): ShellState {
         return {
             organizations: organizations.organizations.map((organization) => {
-                const {organization_id, name, url, icon_url} = organization;
+                const {organization_id, name, url, icon_url, server_version, feature_level} =
+                    organization;
                 const icon_name = icons.file_name(icon_url);
                 const page = pages.get(organization_id);
                 return {
@@ -408,6 +412,10 @@ function connect_shell({
                     name,
                     url,
                     icon_url: icon_name && icon_address(icon_name),
+                    outdated_version:
+                        feature_level < MINIMUM_FEATURE_LEVEL && server_version !== UNKNOWN_VERSION
+                            ? server_version
+                            : null,
                     connection: page?.connection ?? {status: "loading"},
                     next_try_at: page?.next_try_at ?? null,
                     unread_count: page?.unread_count ?? 0,
