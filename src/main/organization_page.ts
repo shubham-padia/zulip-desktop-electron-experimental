@@ -26,7 +26,11 @@ const STABLE_AFTER_MILLISECONDS = 60_000;
 // The web app of one organization.  It keeps running while another
 // organization is on screen, so that its notifications and unread count work.
 // Emits "change" when one of its public fields changes.
-export class OrganizationPage extends EventEmitter<{change: []}> {
+export class OrganizationPage extends EventEmitter<{
+    change: [];
+    // The server may have a new name, icon or version for the organization.
+    outdated: [];
+}> {
     readonly view: WebContentsView;
     connection: Connection = {status: "loading"};
     unread_count = 0;
@@ -151,6 +155,7 @@ export class OrganizationPage extends EventEmitter<{change: []}> {
                     this.#crashed_url = undefined;
                 }, STABLE_AFTER_MILLISECONDS);
                 this.#set_connection({status: "ready"});
+                this.emit("outdated");
             }
         });
         contents.on("did-fail-load", (_event, error_code, error, _url, is_main_frame) => {

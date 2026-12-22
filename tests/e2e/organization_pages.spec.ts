@@ -93,3 +93,11 @@ test("the page gets the keyboard when the user comes back", async ({app, shell, 
     await shell.getByRole("button", {name: "Add organization"}).click();
     await expect.poll(count_focus_calls).toBe(0);
 });
+
+test("notices a new name when a page loads", async ({app, shell, servers}) => {
+    const [server] = servers;
+    const page = await wait_for_page(app, server!.url);
+    server!.realm_name = "Renamed";
+    await page.reload();
+    await expect(shell.getByRole("button", {name: "Renamed"})).toBeVisible();
+});

@@ -1,12 +1,14 @@
 import {EventEmitter} from "node:events";
 import {setTimeout} from "node:timers/promises";
 
-import type {BrowserWindow, Rectangle} from "electron/main";
+import {type BrowserWindow, type Rectangle, net} from "electron/main";
 
 import {is_failure} from "../shared/connection.ts";
 
 import {OrganizationPage} from "./organization_page.ts";
+import {OrganizationRefresher} from "./organization_refresher.ts";
 import type {OrganizationStore} from "./organization_store.ts";
+import {secure_fetch} from "./secure_fetch.ts";
 
 // Saving a draft takes a few milliseconds, but a page can hang.
 const UNLOAD_LIMIT_MILLISECONDS = 1000;
@@ -103,6 +105,20 @@ export class OrganizationPages extends EventEmitter<{change: []}> {
                 page.on("change", () => {
                     this.#update();
                     this.emit("change");
+                });
+                const {session} = page.view.webContents;
+                const refresher = new OrganizationRefresher({
+                    organization_id,
+                    organizations: this.#organizations,
+                    fetch: async (url, options) =>
+                        secure_fetch(
+                            (request_options) => net.request({...request_options, session}),
+                            url,
+                            options,
+                        ),
+                });
+                page.on("outdated", () => {
+                    refresher.refresh();
                 });
                 this.#pages.set(organization_id, page);
             }
