@@ -11,6 +11,9 @@ test("changes settings", async ({shell}) => {
     await shell.getByRole("radio", {name: "Light"}).check();
     await expect(shell.getByLabel("Light", {exact: true})).toBeChecked();
 
+    // The tests start without a tray icon.
+    await expect(shell.getByLabel(/^Show Zulip in the/)).not.toBeChecked();
+
     await shell.getByRole("button", {name: "Notifications"}).click();
     await shell.getByLabel("Mute notification sounds").click();
     await shell.getByRole("checkbox", {name: "Do not disturb"}).check();

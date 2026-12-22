@@ -5,6 +5,7 @@ import {$t} from "../../shared/i18n.ts";
 import {name_of_language} from "../../shared/language_name.ts";
 import type {Theme} from "../../shared/settings.ts";
 import type {ShellState} from "../../shared/shell_ipc.ts";
+import {platform} from "../platform.ts";
 import {change_settings} from "../requests.ts";
 
 import {Answer} from "./answer.ts";
@@ -20,6 +21,7 @@ import {
 } from "./rows.ts";
 
 export function general_section(state: ShellState): Section {
+    const is_macos = platform() === "macos";
     return {
         section_id: "general",
         name: $t({defaultMessage: "General"}),
@@ -32,6 +34,11 @@ export function general_section(state: ShellState): Section {
             {
                 title: $t({defaultMessage: "Startup"}),
                 rows: [
+                    checkbox_row(state, "start_at_login", {
+                        label: $t({
+                            defaultMessage: "Start Zulip when you log in to your computer",
+                        }),
+                    }),
                     checkbox_row(state, "start_hidden", {
                         label: $t({defaultMessage: "Start with the window hidden"}),
                     }),
@@ -43,6 +50,20 @@ export function general_section(state: ShellState): Section {
                     checkbox_row(state, "show_organization_list", {
                         label: $t({defaultMessage: "Show the organization list"}),
                     }),
+                    checkbox_row(state, "show_tray_icon", {
+                        label: is_macos
+                            ? $t({defaultMessage: "Show Zulip in the menu bar"})
+                            : $t({defaultMessage: "Show Zulip in the system tray"}),
+                    }),
+                    ...(is_macos
+                        ? []
+                        : [
+                              checkbox_row(state, "auto_hide_menu_bar", {
+                                  label: $t({
+                                      defaultMessage: "Hide the menu bar until you press Alt",
+                                  }),
+                              }),
+                          ]),
                     checkbox_row(state, "quit_on_close", {
                         label: $t({defaultMessage: "Quit when you close the window"}),
                         hint: state.settings.quit_on_close
