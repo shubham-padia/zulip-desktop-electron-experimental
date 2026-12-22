@@ -19,6 +19,10 @@ const electron_bridge: ElectronBridge = {
             case "total_unread_count":
                 send("unread_count", args[0]);
                 break;
+            case "realm_name":
+            case "realm_icon_url":
+                send("organization_changed");
+                break;
         }
         return true;
     },
@@ -27,7 +31,7 @@ const electron_bridge: ElectronBridge = {
     },
 };
 
-function send(name: PageMessageName, value: unknown): void {
+function send(name: PageMessageName, value?: unknown): void {
     ipcRenderer.send(page_message_channel(name), value);
 }
 

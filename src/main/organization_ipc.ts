@@ -35,4 +35,5 @@ export function handle_page_messages(
     }
 
     handle("unread_count", handlers.unread_count);
+    handle("organization_changed", handlers.organization_changed);
 }

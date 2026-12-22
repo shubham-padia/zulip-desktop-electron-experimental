@@ -5,6 +5,9 @@ import * as z from "zod/mini";
 // untrusted.
 export type PageMessages = {
     unread_count: number;
+    // There is a new name or icon.  Does not say which, because the app asks the
+    // server, as it does when a page loads.
+    organization_changed: undefined;
 };
 
 export type PageMessageName = keyof PageMessages;
@@ -13,6 +16,7 @@ export const page_message_schemas: {
     [Name in PageMessageName]: z.ZodMiniType<PageMessages[Name]>;
 } = {
     unread_count: z.int().check(z.minimum(0)),
+    organization_changed: z.undefined(),
 };
 
 export function page_message_channel(name: PageMessageName): string {

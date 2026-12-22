@@ -86,6 +86,9 @@ export class OrganizationPage extends EventEmitter<{
             unread_count: (unread_count) => {
                 this.#set_unread_count(unread_count);
             },
+            organization_changed: () => {
+                this.emit("outdated");
+            },
         });
         this.#watch_connection();
         void this.#load(this.url);

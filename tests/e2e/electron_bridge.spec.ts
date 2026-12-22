@@ -13,6 +13,32 @@ test("shows the unread count until the page changes", async ({app, shell, server
     await expect(shell.getByRole("button", {name: "Example", exact: true})).toBeVisible();
 });
 
+test("ignores invalid and unknown events", async ({app, shell, servers}) => {
+    const page = await wait_for_page(app, servers[0]!.url);
+    await page.evaluate(() => {
+        electron_bridge.send_event("total_unread_count", 1);
+        electron_bridge.send_event("total_unread_count", "2");
+        electron_bridge.send_event("unknown_event");
+    });
+    await expect(shell.getByRole("button", {name: "Example (1 unread message)"})).toBeVisible();
+});
+
+test("follows a new name and icon", async ({app, shell, servers}) => {
+    const [server] = servers;
+    const page = await wait_for_page(app, server!.url);
+    server!.realm_name = "First new name";
+    await page.evaluate(() => {
+        electron_bridge.send_event("realm_name", "First new name");
+    });
+    await expect(shell.getByRole("button", {name: "First new name"})).toBeVisible();
+
+    server!.realm_name = "Second new name";
+    await page.evaluate(() => {
+        electron_bridge.send_event("realm_icon_url", "/new-icon.png");
+    });
+    await expect(shell.getByRole("button", {name: "Second new name"})).toBeVisible();
+});
+
 test("another site in the same view has no bridge", async ({app, servers}) => {
     const [server] = servers;
     const page = await wait_for_page(app, server!.url);
