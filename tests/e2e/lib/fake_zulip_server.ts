@@ -31,6 +31,8 @@ export class FakeZulipServer {
     files_gate: Promise<void> = Promise.resolve();
     // The address that the server calls its own, if it has moved.
     new_url: string | undefined;
+    // Who is logged in, by the value of the cookie "login".
+    readonly users = new Map<string, {full_name: string; delivery_email: string}>();
     readonly redirects = new Map<string, string>();
     // The User-Agent header of each request, by path.
     readonly user_agents = new Map<string, string | undefined>();
@@ -100,7 +102,7 @@ export class FakeZulipServer {
         }
     }
 
-    #answer({url}: http.IncomingMessage, response: http.ServerResponse): void {
+    #answer({url, headers}: http.IncomingMessage, response: http.ServerResponse): void {
         switch (url) {
             case "/api/v1/server_settings":
                 response.setHeader("Content-Type", "application/json");
@@ -115,6 +117,16 @@ export class FakeZulipServer {
                     }),
                 );
                 break;
+            case "/json/users/me": {
+                const login = /login=(\w+)/.exec(headers.cookie ?? "")?.[1] ?? "";
+                const user = this.users.get(login);
+                if (user === undefined) {
+                    response.statusCode = 401;
+                }
+                response.setHeader("Content-Type", "application/json");
+                response.end(JSON.stringify({...user, email: "user1@example.com"}));
+                break;
+            }
             case "/icon.png":
                 response.setHeader("Content-Type", "image/png");
                 response.end(ICON);

@@ -1,7 +1,10 @@
 import {randomUUID} from "node:crypto";
 import {EventEmitter} from "node:events";
+import {isDeepStrictEqual} from "node:util";
 
 import * as z from "zod/mini";
+
+import type {User} from "../shared/organization_ipc.ts";
 
 import type {JsonFile} from "./json_file.ts";
 import {report_change} from "./report_change.ts";
@@ -24,6 +27,9 @@ const organization_schema = z.looseObject({
     administrator_address: z.optional(z.string()),
     // The addresses that the server has moved away from.
     earlier_urls: z.optional(z.array(z.url({protocol: /^https?$/}))),
+    // Who was logged in the last time.  The page says it again, so a damaged
+    // one must not hide the organization.
+    user: z.catch(z.optional(z.looseObject({full_name: z.string(), email: z.string()})), undefined),
 });
 
 export type Organization = z.infer<typeof organization_schema>;
@@ -64,6 +70,7 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
     #organizations: readonly Organization[];
     #removed_organizations: readonly RemovedOrganization[];
     #active_organization_id: string | null;
+    #is_user_unsaved = false;
 
     constructor(file: JsonFile) {
         super();
@@ -120,13 +127,40 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
         changes: Partial<ServerSettings> &
             Pick<Organization, "administrator_address" | "earlier_urls">,
     ): void {
-        this.#save(
-            this.#organizations.map((organization) =>
-                organization.organization_id === organization_id
-                    ? {...organization, ...changes}
-                    : organization,
-            ),
-        );
+        const organization = this.get(organization_id);
+        if (organization !== undefined) {
+            this.#save(replace(this.#organizations, {...organization, ...changes}));
+        }
+    }
+
+    // Saves the first name at once.  A page could keep the disk busy with new
+    // ones, so they wait for the next change or for save_users().
+    set_user(organization_id: string, {full_name, email}: User): void {
+        const organization = this.get(organization_id);
+        if (organization === undefined) {
+            return;
+        }
+        const user = {...organization.user, full_name, email};
+        if (isDeepStrictEqual(organization.user, user)) {
+            return;
+        }
+        this.#organizations = replace(this.#organizations, {...organization, user});
+        this.#is_user_unsaved = true;
+        if (organization.user === undefined) {
+            this.save_users();
+        }
+        report_change(this.rawListeners("change"));
+    }
+
+    // Call this when the app quits.
+    save_users(): void {
+        if (this.#is_user_unsaved) {
+            try {
+                this.#write();
+            } catch (error) {
+                console.error("Could not save who is logged in.", error);
+            }
+        }
     }
 
     // Moves an organization down the list, or up if the number is negative.  It
@@ -243,16 +277,34 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
         active_organization_id = this.#active_organization_id,
         removed_organizations = this.#removed_organizations,
     ): void {
-        // If this fails, the app goes on with what is in the file.
+        // If this fails, the app goes on without the change.
+        this.#write(organizations, active_organization_id, removed_organizations);
+        this.#organizations = organizations;
+        this.#removed_organizations = removed_organizations;
+        this.#active_organization_id = active_organization_id;
+        report_change(this.rawListeners("change"));
+    }
+
+    #write(
+        organizations = this.#organizations,
+        active_organization_id = this.#active_organization_id,
+        removed_organizations = this.#removed_organizations,
+    ): void {
         this.#file.write({
             ...this.#stored_data,
             organizations: [...organizations, ...this.#unreadable_organizations],
             removed_organizations,
             active_organization_id,
         });
-        this.#organizations = organizations;
-        this.#removed_organizations = removed_organizations;
-        this.#active_organization_id = active_organization_id;
-        report_change(this.rawListeners("change"));
+        this.#is_user_unsaved = false;
     }
+}
+
+function replace(
+    organizations: readonly Organization[],
+    changed: Organization,
+): readonly Organization[] {
+    return organizations.map((organization) =>
+        organization.organization_id === changed.organization_id ? changed : organization,
+    );
 }

@@ -18,10 +18,15 @@ import {had_same_address} from "./organization_addresses.ts";
 import {OrganizationPage} from "./organization_page.ts";
 import {OrganizationRefresher} from "./organization_refresher.ts";
 import type {Organization, OrganizationStore} from "./organization_store.ts";
+import {RateLimiter} from "./rate_limiter.ts";
 import {secure_fetch} from "./secure_fetch.ts";
 import type {SettingsStore} from "./settings_store.ts";
 
 const JUST_LEFT_MILLISECONDS = 10_000;
+
+// A page can send its name as often as it likes, and the app shows it in many
+// places.
+const TIME_BETWEEN_NAMES_MILLISECONDS = 3000;
 
 // Saving a draft takes a few milliseconds, but a page can hang.
 const UNLOAD_LIMIT_MILLISECONDS = 1000;
@@ -264,6 +269,12 @@ export class OrganizationPages extends EventEmitter<{
                 );
                 page.on("outdated", () => {
                     refresher.refresh();
+                });
+                const name_limiter = new RateLimiter(TIME_BETWEEN_NAMES_MILLISECONDS);
+                page.on("user", (user) => {
+                    name_limiter.run(() => {
+                        this.#organizations.set_user(organization_id, user);
+                    });
                 });
                 page.on("new_messages", () => {
                     this.emit("new_messages");

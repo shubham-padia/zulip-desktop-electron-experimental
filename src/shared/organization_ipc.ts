@@ -1,5 +1,9 @@
 import * as z from "zod/mini";
 
+import {clean_text} from "./clean_text.ts";
+
+export type User = {full_name: string; email: string};
+
 // What an organization's page can tell the main process.  This is all that a
 // server can do to the app, so keep it small, and treat every value as
 // untrusted.
@@ -8,6 +12,8 @@ export type PageMessages = {
     // There is a new name or icon.  Does not say which, because the app asks the
     // server, as it does when a page loads.
     organization_changed: undefined;
+    // Who is logged in.
+    user: User;
     notification_clicked: undefined;
     // Asks for the page state, now that the preload script can receive it.
     preload_started: undefined;
@@ -20,6 +26,26 @@ export const page_message_schemas: {
 } = {
     unread_count: z.int().check(z.minimum(0)),
     organization_changed: z.undefined(),
+    user: z.pipe(
+        z.object({
+            full_name: z.string(),
+            // Before Zulip 7.0, only some users get this.
+            delivery_email: z.nullish(z.string()),
+            email: z.string(),
+        }),
+        z.transform((user, context): User => {
+            const email = clean_text(user.delivery_email ?? "") ?? clean_text(user.email);
+            if (email === undefined) {
+                context.issues.push({
+                    code: "custom",
+                    input: user,
+                    message: "Nobody has this email.",
+                });
+                return z.NEVER;
+            }
+            return {full_name: clean_text(user.full_name) ?? email, email};
+        }),
+    ),
     notification_clicked: z.undefined(),
     preload_started: z.undefined(),
 };

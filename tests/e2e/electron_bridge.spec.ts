@@ -1,3 +1,6 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+
 import {expect, test, wait_for_page} from "./lib/fixtures.ts";
 
 test.use({organization_names: ["Example"]});
@@ -37,6 +40,17 @@ test("follows a new name and icon", async ({app, shell, servers}) => {
         electron_bridge.send_event("realm_icon_url", "/new-icon.png");
     });
     await expect(shell.getByRole("button", {name: "Second new name"})).toBeVisible();
+});
+
+test("learns who is logged in", async ({app, servers, user_data_directory}) => {
+    const page = await wait_for_page(app, servers[0]!.url);
+    servers[0]!.users.set("1", {full_name: "Ada Lovelace", delivery_email: "ada@example.com"});
+    await page.evaluate(async () => cookieStore.set("login", "1"));
+    await page.reload();
+    const file_path = path.join(user_data_directory, "state", "organizations.json");
+    await expect
+        .poll(async () => fs.readFile(file_path, "utf8"))
+        .toMatch(/"full_name": "Ada Lovelace",\s*"email": "ada@example.com"/);
 });
 
 test("another site in the same view has no bridge", async ({app, servers}) => {

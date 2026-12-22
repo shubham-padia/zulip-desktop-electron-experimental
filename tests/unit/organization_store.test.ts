@@ -130,6 +130,59 @@ test("moves organizations", (t) => {
     assert.deepEqual(reloaded_store.active_organization, first);
 });
 
+test("remembers who is logged in", (t) => {
+    const file = make_file(t);
+    const store = new OrganizationStore(file);
+    const {organization_id} = store.add(make_server_settings("first"));
+    const on_change = t.mock.fn();
+    store.on("change", on_change);
+    const user = {full_name: "Ada Lovelace", email: "ada@example.com"};
+    store.set_user(organization_id, user);
+    store.set_user(organization_id, {...user});
+    store.set_user("unknown", user);
+    assert.equal(on_change.mock.callCount(), 1);
+    assert.deepEqual(new OrganizationStore(file).organizations[0]!.user, user);
+
+    // A page could send new names all the time.
+    const write = t.mock.method(file, "write");
+    const new_user = {...user, full_name: "Ada King"};
+    store.set_user(organization_id, new_user);
+    assert.equal(on_change.mock.callCount(), 2);
+    assert.deepEqual(store.organizations[0]!.user, new_user);
+    assert.equal(write.mock.callCount(), 0);
+    store.save_users();
+    store.save_users();
+    assert.equal(write.mock.callCount(), 1);
+    assert.deepEqual(new OrganizationStore(file).organizations[0]!.user, new_user);
+});
+
+test("a damaged user does not hide the organization", (t) => {
+    const file = make_file(t);
+    const organization = new OrganizationStore(file).add(make_server_settings("first"));
+    for (const user of [null, "Ada", {full_name: "Ada", email: null}]) {
+        file.write({organizations: [{...organization, user}]});
+        const store = new OrganizationStore(file);
+        assert.deepEqual(names(store), ["first"]);
+        assert.equal(store.organizations[0]!.user, undefined);
+        store.set_user(organization.organization_id, {full_name: "Ada", email: "ada@example.com"});
+        assert.equal(new OrganizationStore(file).organizations[0]!.user?.full_name, "Ada");
+    }
+});
+
+test("keeps what a newer version knows about the user", (t) => {
+    const file = make_file(t);
+    const organization = new OrganizationStore(file).add(make_server_settings("first"));
+    const user = {full_name: "Ada", email: "ada@example.com", pronouns: "she/her"};
+    file.write({organizations: [{...organization, user}]});
+    const store = new OrganizationStore(file);
+    store.set_user(organization.organization_id, {full_name: "Ada King", email: user.email});
+    store.save_users();
+    assert.deepEqual(new OrganizationStore(file).organizations[0]!.user, {
+        ...user,
+        full_name: "Ada King",
+    });
+});
+
 test("changes nothing when saving fails", (t) => {
     const file = make_file(t);
     const store = new OrganizationStore(file);

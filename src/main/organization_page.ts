@@ -5,7 +5,11 @@ import {WebContentsView, session} from "electron/main";
 
 import type {Connection, PageFailure} from "../shared/connection.ts";
 import {failure_from_error, is_failure} from "../shared/connection.ts";
-import {ORGANIZATION_ORIGIN_SWITCH, type WebAppCommand} from "../shared/organization_ipc.ts";
+import {
+    ORGANIZATION_ORIGIN_SWITCH,
+    type User,
+    type WebAppCommand,
+} from "../shared/organization_ipc.ts";
 import {may_play_notification_sounds} from "../shared/settings.ts";
 
 import {background_color} from "./background_color.ts";
@@ -52,6 +56,8 @@ export class OrganizationPage extends EventEmitter<{
     outdated: [];
     // The page loads again after a failure.
     recovered: [];
+    // Who is logged in.
+    user: [User];
     notification_clicked: [];
     new_messages: [];
     custom_css_missing: [];
@@ -155,6 +161,9 @@ export class OrganizationPage extends EventEmitter<{
             },
             organization_changed: () => {
                 this.emit("outdated");
+            },
+            user: (user) => {
+                this.emit("user", user);
             },
             notification_clicked: () => {
                 this.emit("notification_clicked");

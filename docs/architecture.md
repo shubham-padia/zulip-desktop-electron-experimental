@@ -74,6 +74,9 @@ The main process sends these to the preload script beforehand, as `PageState`.
   of an answer that came over `http` to an `https` organization. For an
   organization on plain `http`, anybody on the network can send such an answer,
   as they can change its pages. zulip-desktop has the same risk.
+- **The page says who is logged in**, so that the app can tell two accounts on
+  one server apart. The app saves the name and the email address with the
+  organization. It never logs them, and no server learns about another account.
 - **Links** go through `src/main/links.ts`, which decides whether they open in
   the app or in the browser. The app ignores a link if the user cannot have
   clicked it.

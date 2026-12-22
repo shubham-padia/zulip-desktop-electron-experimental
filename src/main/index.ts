@@ -196,6 +196,9 @@ async function run_app(): Promise<void> {
     });
     const pages = new OrganizationPages(window, organizations, settings);
     handle_closing(window, pages, settings);
+    app.on("will-quit", () => {
+        organizations.save_users();
+    });
     delete_removed_data({
         organizations,
         get_session: (partition) => session.fromPartition(partition),
