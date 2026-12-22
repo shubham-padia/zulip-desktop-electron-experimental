@@ -6,7 +6,10 @@ const is_github = process.env["CI"] !== undefined;
 export default defineConfig({
     testDir: "tests/e2e",
     globalSetup: "./tests/e2e/lib/global_setup.ts",
-    testMatch: "**/*.spec.ts",
+    projects: [
+        {name: "source", testMatch: "**/*.spec.ts", testIgnore: "**/packaged_app.spec.ts"},
+        {name: "package", testMatch: "**/packaged_app.spec.ts"},
+    ],
     // Each worker runs a whole copy of the app.
     workers: 2,
     timeout: is_github ? 150_000 : 60_000,

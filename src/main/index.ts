@@ -40,6 +40,11 @@ import {
     record_import_report,
 } from "./zulip_desktop_import.ts";
 
+// The installer puts the same ID on the shortcut, and Windows uses it to match
+// the app to its notifications and taskbar button.  This is "appId" in
+// electron-builder.yml.
+const WINDOWS_APP_ID = "org.zulip.zulip-electron";
+
 // Starts the app without showing its window.
 const HIDDEN_SWITCH = "hidden";
 const MANAGED_CONFIGURATION_SWITCH = "managed-configuration";
@@ -53,6 +58,9 @@ async function run_app(): Promise<void> {
     // Zulip servers look for this name and version.  They refuse old versions,
     // and use a login page that works with the desktop app.
     app.userAgentFallback = `ZulipElectron/${app.getVersion()} ${app.userAgentFallback}`;
+    if (app.isPackaged) {
+        app.setAppUserModelId(WINDOWS_APP_ID);
+    }
     await app.whenReady();
     const icons_directory = path.join(app.getPath("userData"), "organization-icons");
     serve_shell({

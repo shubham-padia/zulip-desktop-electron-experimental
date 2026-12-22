@@ -1,2 +1,7 @@
 # Give the community a day to notice a compromised release.
 minimumReleaseAge: 1440
+
+# electron-builder brings this in for a kind of Windows installer that we don't
+# make.
+ignoredBuiltDependencies:
+  - electron-winstaller

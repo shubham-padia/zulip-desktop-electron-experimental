@@ -70,13 +70,15 @@ See `.claude/rules/electron.md` for the process and security rules.
 ## Commands
 
 ```bash
-pnpm install          # set up
-tools/setup-git-repo  # install the commit message hook (needs uv)
-node --run start      # build and run the app
-node --run lint       # types, lint and formatting
-node --run lint-fix   # fix lint and formatting; run this before each commit
-node --run test       # unit tests
-node --run test-e2e   # end-to-end tests of the built app
+pnpm install            # set up
+tools/setup-git-repo    # install the commit message hook (needs uv)
+node --run start        # build and run the app
+node --run lint         # types, lint and formatting
+node --run lint-fix     # fix lint and formatting; run this before each commit
+node --run test         # unit tests
+node --run test-e2e     # end-to-end tests of the built app
+node --run package      # make an unsigned app in dist/
+node --run test-package # package the app and check that it starts
 ```
 
 A local build keeps its data apart from an installed Zulip. To use a

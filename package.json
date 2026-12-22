@@ -4,6 +4,7 @@
   "private": true,
   "description": "Zulip desktop app, built on Electron",
   "license": "Apache-2.0",
+  "homepage": "https://zulip.com/apps/",
   "author": "Kandra Labs, Inc. <support@zulip.com>",
   "type": "module",
   "main": "./out/main/index.js",
@@ -15,9 +16,11 @@
     "build": "electron-vite build",
     "lint": "tsc && tsc -p src/shared && tsc -p src/main && tsc -p src/preload && tsc -p src/shell && tsc -p tests/e2e && eslint . && prettier --check --log-level=warn .",
     "lint-fix": "eslint --fix . && prettier --write --log-level=warn .",
+    "package": "node --run build && electron-builder --dir --publish=never --config.mac.identity=null",
     "start": "node --run build && electron .",
     "test": "node --test \"tests/unit/**/*.test.ts\"",
-    "test-e2e": "node --run build && playwright test"
+    "test-e2e": "node --run build && playwright test --project=source",
+    "test-package": "node --run package && playwright test --project=package"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -25,6 +28,7 @@
     "@playwright/test": "^1.66.1",
     "@types/node": "^24.19.5",
     "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "electron-updater": "^6.8.11",
     "electron-vite": "^6.0.0",
     "eslint": "^10.17.0",

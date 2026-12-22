@@ -18,6 +18,10 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    env:
+      # Without -noreset, the screen goes away for a moment when no program uses
+      # it, and the next one cannot start.
+      WITH_SCREEN: xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24 -noreset"
     timeout-minutes: 20
     permissions:
       contents: read
@@ -43,7 +47,9 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Run end-to-end tests
-        run: ${{ runner.os == 'Linux' && 'xvfb-run --auto-servernum ' || '' }}node --run test-e2e
+        run: ${{ runner.os == 'Linux' && env.WITH_SCREEN || '' }} node --run test-e2e
+      - name: Package the app and start it
+        run: ${{ runner.os == 'Linux' && env.WITH_SCREEN || '' }} node --run test-package
 
   commits:
     if: github.event_name == 'pull_request'
