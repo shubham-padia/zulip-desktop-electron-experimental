@@ -5,6 +5,7 @@ import {type BrowserWindow, type Rectangle, type WebContents, net} from "electro
 
 import {is_failure} from "../shared/connection.ts";
 
+import {show_context_menus} from "./context_menu.ts";
 import {IdleMonitor} from "./idle_monitor.ts";
 import {is_web_app_link} from "./links.ts";
 import {OrganizationPage} from "./organization_page.ts";
@@ -218,6 +219,9 @@ export class OrganizationPages extends EventEmitter<{
                     // The window did not have the focus before.
                     page.view.webContents.focus();
                 });
+                show_context_menus(page.view.webContents, this.#window, () =>
+                    page.view.getBounds(),
+                );
                 this.#pages.set(organization_id, page);
             }
         }

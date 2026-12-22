@@ -1,4 +1,4 @@
-import {type Session, app} from "electron/main";
+import {type Session, app, webContents} from "electron/main";
 
 import type {SettingsStore} from "./settings_store.ts";
 import {choose_spelling_languages, default_spelling_languages} from "./spelling_languages.ts";
@@ -19,8 +19,13 @@ export function check_spelling(settings: SettingsStore): void {
     }
 
     app.on("session-created", (session) => {
+        const [first_session] = sessions;
         sessions.add(session);
         update(session);
+        // The first session is that of the shell, so it has every word.
+        if (process.platform === "linux" && first_session !== undefined) {
+            void copy_dictionary(first_session, session);
+        }
     });
     settings.on("change", () => {
         for (const session of sessions) {
@@ -35,4 +40,20 @@ function wanted_languages(settings: SettingsStore, session: Session): string[] {
     return spelling_languages === null
         ? default_spelling_languages(app.getPreferredSystemLanguages(), available)
         : choose_spelling_languages(spelling_languages, available);
+}
+
+// macOS and Windows keep one dictionary for the user.  On Linux, each session
+// has its own, but a word is not only right in one organization.
+export function add_to_dictionaries(word: string): void {
+    const sessions = new Set(webContents.getAllWebContents().map((contents) => contents.session));
+    for (const session of sessions) {
+        session.addWordToSpellCheckerDictionary(word);
+    }
+}
+
+async function copy_dictionary(source: Session, target: Session): Promise<void> {
+    const words = await source.listWordsInSpellCheckerDictionary();
+    for (const word of words) {
+        target.addWordToSpellCheckerDictionary(word);
+    }
 }

@@ -17,6 +17,7 @@ import type {ShellState} from "../shared/shell_ipc.ts";
 import {add_organization} from "./add_organization.ts";
 import {show_unread_badge} from "./badge.ts";
 import {ChangeSaver} from "./change_saver.ts";
+import {show_context_menus} from "./context_menu.ts";
 import {handle_downloads} from "./downloads.ts";
 import {JsonFile} from "./json_file.ts";
 import {managed_configuration_path, read_managed_configuration} from "./managed_configuration.ts";
@@ -103,6 +104,7 @@ async function run_app(): Promise<void> {
         new JsonFile(path.join(state_directory, "window.json")),
         (point) => screen.getDisplayNearestPoint(point).workArea,
     );
+    show_context_menus(window.webContents, window, () => ({x: 0, y: 0}));
     const organizations_file = new JsonFile(path.join(state_directory, "organizations.json"));
     const import_file = new JsonFile(path.join(state_directory, "import.json"));
     const is_something_missing = import_organizations({
