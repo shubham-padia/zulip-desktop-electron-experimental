@@ -34,8 +34,24 @@ export function isolate(name: string): string {
     return `${START_OF_NAME}${name}${END_OF_NAME}`;
 }
 
-function make_intl(locale: string, messages: Record<string, string>): IntlShape {
-    return createIntl({
+// Like $t, for a message with tags such as <link>text</link>.  Each function
+// gets the text inside its tag.  Returns the parts of the message in order.
+export function $t_with_tags(
+    descriptor: MessageDescriptor & {defaultMessage: string},
+    tags: Record<string, (text: string) => object>,
+): unknown {
+    const values = Object.fromEntries(
+        Object.entries(tags).map(([name, make_tag]) => [
+            name,
+            (parts: unknown[]) => make_tag(parts.join("")),
+        ]),
+    );
+    // eslint-disable-next-line formatjs/enforce-default-message, formatjs/no-id -- The caller has the literal.
+    return intl.formatMessage({...descriptor, id: descriptor.defaultMessage}, values);
+}
+
+function make_intl(locale: string, messages: Record<string, string>): IntlShape<object> {
+    return createIntl<object>({
         locale,
         defaultLocale: DEFAULT_LOCALE,
         messages,
