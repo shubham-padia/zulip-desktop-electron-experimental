@@ -18,6 +18,7 @@ const desktop_app: DesktopApp = {
     set_active_organization: async (params) => request("set_active_organization", params),
     set_content_bounds: async (bounds) => request("set_content_bounds", bounds),
     remove_organization: async (params) => request("remove_organization", params),
+    go_back: async (params) => request("go_back", params),
     update_settings: async (changes) => request("update_settings", changes),
     on_state(listener) {
         ipcRenderer.on(SHELL_STATE_CHANNEL, (_event, state: ShellState) => {

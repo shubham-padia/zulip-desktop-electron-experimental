@@ -168,3 +168,21 @@ test("does not follow a server while the user writes", async ({app, shell, serve
         await new_server.stop();
     }
 });
+
+test("goes back in the history of an organization", async ({app, shell, servers}) => {
+    const page = await wait_for_page(app, servers[0]!.url);
+    const can_go_back = async (): Promise<boolean[]> =>
+        shell.evaluate(async () => {
+            const {organizations} = await desktop_app.get_state();
+            return organizations.map((organization) => organization.can_go_back);
+        });
+    await expect.poll(can_go_back).toEqual([false, false]);
+    await page.evaluate(() => {
+        location.hash = "#narrow/is/dm";
+    });
+    await expect.poll(can_go_back).toEqual([true, false]);
+
+    await shell.evaluate(async () => desktop_app.go_back({organization_id: "id-of-First"}));
+    await page.waitForURL(`${servers[0]!.url}/`);
+    await expect.poll(can_go_back).toEqual([false, false]);
+});

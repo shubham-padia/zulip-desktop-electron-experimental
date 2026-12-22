@@ -40,6 +40,7 @@ export function handle_shell_requests(shell: WebContents, handlers: ShellRequest
     handle("set_active_organization", handlers.set_active_organization);
     handle("set_content_bounds", handlers.set_content_bounds);
     handle("remove_organization", handlers.remove_organization);
+    handle("go_back", handlers.go_back);
     handle("update_settings", handlers.update_settings);
 }
 

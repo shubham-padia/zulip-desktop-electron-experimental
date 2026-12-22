@@ -222,6 +222,7 @@ function connect_shell({
                     url,
                     connection: page?.connection ?? {status: "loading"},
                     unread_count: page?.unread_count ?? 0,
+                    can_go_back: page?.can_go_back ?? false,
                 };
             }),
             active_organization_id: organizations.active_organization?.organization_id ?? null,
@@ -249,6 +250,9 @@ function connect_shell({
         },
         remove_organization({organization_id}) {
             organizations.remove(organization_id);
+        },
+        go_back({organization_id}) {
+            pages.get(organization_id)?.go_back();
         },
         update_settings(changes) {
             settings.update(changes);

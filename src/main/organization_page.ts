@@ -134,6 +134,10 @@ export class OrganizationPage extends EventEmitter<{
         void this.#load(this.url);
     }
 
+    get can_go_back(): boolean {
+        return this.view.webContents.navigationHistory.canGoBack();
+    }
+
     send_state(): void {
         send_page_state(this.view.webContents, {
             ...this.#idle_monitor.state,
@@ -144,6 +148,10 @@ export class OrganizationPage extends EventEmitter<{
     // Does nothing while the user is logged out, because no web app listens.
     send_command(command: WebAppCommand): void {
         send_web_app_command(this.view.webContents, command);
+    }
+
+    go_back(): void {
+        this.view.webContents.navigationHistory.goBack();
     }
 
     // Call this when the user comes back to the page.
@@ -230,6 +238,12 @@ export class OrganizationPage extends EventEmitter<{
                 this.#set_connection({status: "ready"});
                 // Also on another site, which can be the new address of the server.
                 this.emit("outdated");
+            }
+        });
+        contents.on("did-navigate-in-page", (_event, _url, is_main_frame) => {
+            if (is_main_frame) {
+                // The user can go back from here.
+                this.emit("change");
             }
         });
         contents.on("did-fail-load", (_event, error_code, error, _url, is_main_frame) => {

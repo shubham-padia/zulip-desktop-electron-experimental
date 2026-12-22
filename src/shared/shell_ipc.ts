@@ -14,6 +14,7 @@ export type OrganizationSummary = {
     url: string;
     connection: Connection;
     unread_count: number;
+    can_go_back: boolean;
 };
 
 export type AddOrganizationResult =
@@ -56,6 +57,7 @@ export type ShellRequests = {
         result: undefined;
     };
     remove_organization: {params: {organization_id: string}; result: undefined};
+    go_back: {params: {organization_id: string}; result: undefined};
     update_settings: {params: SettingsChanges; result: undefined};
 };
 
@@ -70,6 +72,7 @@ export const shell_request_schemas: {
     set_active_organization: z.object({organization_id: z.string()}),
     set_content_bounds: z.nullable(content_bounds_schema),
     remove_organization: z.object({organization_id: z.string()}),
+    go_back: z.object({organization_id: z.string()}),
     update_settings: settings_changes_schema,
 };
 
