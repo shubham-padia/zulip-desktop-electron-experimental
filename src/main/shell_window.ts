@@ -2,12 +2,13 @@ import path from "node:path";
 
 import {BrowserWindow, type WebContents, session} from "electron/main";
 
+import {set_permission_policy} from "./permissions.ts";
 import {SHELL_ORIGIN} from "./shell_protocol.ts";
 
 const SHELL_URL = `${SHELL_ORIGIN}/index.html`;
 
 export function create_shell_window(): BrowserWindow {
-    deny_all_permissions();
+    set_permission_policy(session.defaultSession, () => false);
 
     const window = new BrowserWindow({
         title: "Zulip",
@@ -24,13 +25,6 @@ export function create_shell_window(): BrowserWindow {
     recover_from_crashes(window.webContents);
     void window.loadURL(SHELL_URL);
     return window;
-}
-
-function deny_all_permissions(): void {
-    session.defaultSession.setPermissionCheckHandler(() => false);
-    session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => {
-        callback(false);
-    });
 }
 
 function recover_from_crashes(contents: WebContents): void {

@@ -1,0 +1,37 @@
+import {expect, test, wait_for_page} from "./lib/fixtures.ts";
+
+test.use({organization_names: ["Example"]});
+
+test("an organization can only use the permissions that it needs", async ({app, servers}) => {
+    const page = await wait_for_page(app, servers[0]!.url);
+    expect(await page.evaluate(() => Notification.permission)).toBe("granted");
+    const microphone_state = await page.evaluate(async () => {
+        const status = await navigator.permissions.query({name: "microphone"});
+        return status.state;
+    });
+    expect(microphone_state).toBe("denied");
+    // Unlike a microphone, a location can be requested without a device.
+    const location_error = await page.evaluate(
+        async () =>
+            new Promise((resolve) => {
+                navigator.geolocation.getCurrentPosition(resolve, (error) => {
+                    resolve(error.code === error.PERMISSION_DENIED);
+                });
+            }),
+    );
+    expect(location_error).toBe(true);
+});
+
+test("other sites inside an organization's page get no permissions", async ({app, servers}) => {
+    const page = await wait_for_page(app, servers[0]!.url);
+    // 127.0.0.1 is another origin than localhost, on the same fake server.
+    const other_url = servers[0]!.url.replace("localhost", "127.0.0.1");
+    await page.evaluate((url) => {
+        const frame = document.createElement("iframe");
+        frame.src = url;
+        document.body.append(frame);
+    }, other_url);
+    await expect.poll(() => page.frames().map((frame) => frame.url())).toContain(`${other_url}/`);
+    const frame = page.frame({url: `${other_url}/`});
+    expect(await frame!.evaluate(() => Notification.permission)).toBe("denied");
+});

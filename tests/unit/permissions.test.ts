@@ -1,0 +1,19 @@
+import assert from "node:assert/strict";
+import {test} from "node:test";
+
+import {organization_page_may_use} from "../../src/main/permissions.ts";
+
+test("allows only the permissions that an organization needs", () => {
+    const own_page = {is_known_origin: true};
+    const embedded_page = {is_known_origin: false};
+    // The end-to-end tests cannot check this, because the window would cover
+    // the screen of the person who runs them.
+    assert.equal(organization_page_may_use("fullscreen", own_page), true);
+    assert.equal(organization_page_may_use("fullscreen", embedded_page), true);
+
+    assert.equal(organization_page_may_use("notifications", own_page), true);
+    assert.equal(organization_page_may_use("notifications", embedded_page), false);
+    for (const permission of ["media", "geolocation", "clipboard-read", "openExternal"]) {
+        assert.equal(organization_page_may_use(permission, own_page), false);
+    }
+});
