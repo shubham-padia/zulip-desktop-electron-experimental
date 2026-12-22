@@ -65,10 +65,7 @@ export function show_organization_menu(
     ]).popup({window, x: Math.round(x), y: Math.round(y)});
 }
 
-export async function confirm_disconnect(
-    window: BrowserWindow,
-    {name}: Organization,
-): Promise<boolean> {
+export async function confirm_disconnect(window: BrowserWindow, name: string): Promise<boolean> {
     const answer = await ask(async (options) => dialog.showMessageBox(window, options), {
         type: "warning",
         message: $t({defaultMessage: "Disconnect {name}?"}, {name: isolate(name)}),
@@ -94,7 +91,7 @@ export async function explain_damaged_managed_configuration(window: BrowserWindo
 
 export async function explain_managed_organization(
     window: BrowserWindow,
-    {name}: Organization,
+    name: string,
 ): Promise<void> {
     await dialog.showMessageBox(window, {
         type: "info",

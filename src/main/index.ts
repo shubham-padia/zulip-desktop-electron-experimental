@@ -418,13 +418,14 @@ function connect_shell({
     function get_state(): ShellState {
         return {
             organizations: organizations.organizations.map((organization) => {
-                const {organization_id, name, url, icon_url, server_version, feature_level} =
+                const {organization_id, url, icon_url, server_version, feature_level} =
                     organization;
                 const icon_name = icons.file_name(icon_url);
                 const page = pages.get(organization_id);
                 return {
                     organization_id,
-                    name,
+                    name: pages.display_name(organization),
+                    is_named_as_logged_out: pages.is_named_as_logged_out(organization),
                     url,
                     icon_url: icon_name && icon_address(icon_name),
                     outdated_version:
@@ -479,11 +480,12 @@ function connect_shell({
         if (organization === undefined) {
             return;
         }
+        const name = pages.display_name(organization);
         if (is_managed_configuration_damaged) {
             await explain_damaged_managed_configuration(window);
         } else if (!managed_organizations.can_disconnect(organization)) {
-            await explain_managed_organization(window, organization);
-        } else if (await confirm_disconnect(window, organization)) {
+            await explain_managed_organization(window, name);
+        } else if (await confirm_disconnect(window, name)) {
             changes.save(() => {
                 organizations.remove(organization_id);
             });

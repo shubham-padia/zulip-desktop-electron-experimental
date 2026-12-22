@@ -13,7 +13,10 @@ import type {UpdateStatus} from "./update.ts";
 
 export type OrganizationSummary = {
     organization_id: string;
+    // With the name of the user, if there is another account on the same server.
     name: string;
+    // Whether the name already says that nobody is logged in.
+    is_named_as_logged_out: boolean;
     url: string;
     // Null while the app has no copy of the icon.
     icon_url: string | null;

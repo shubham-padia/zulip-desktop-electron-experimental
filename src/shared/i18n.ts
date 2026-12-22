@@ -34,6 +34,11 @@ export function isolate(name: string): string {
     return `${START_OF_NAME}${name}${END_OF_NAME}`;
 }
 
+// Use this before comparing a text with what the user types.
+export function without_isolation(text: string): string {
+    return text.replaceAll(START_OF_NAME, "").replaceAll(END_OF_NAME, "");
+}
+
 // Like $t, for a message with tags such as <link>text</link>.  Each function
 // gets the text inside its tag.  Returns the parts of the message in order.
 export function $t_with_tags(

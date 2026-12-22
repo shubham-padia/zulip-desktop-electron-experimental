@@ -42,7 +42,10 @@ export function show_application_menu(context: MenuContext): void {
 
     function update(): void {
         const state = [
-            organizations.organizations.map(({organization_id, name}) => [organization_id, name]),
+            organizations.organizations.map((organization) => [
+                organization.organization_id,
+                pages.display_name(organization),
+            ]),
             organizations.active_organization?.organization_id,
             pages.open_page !== undefined,
             pages.page_in_window !== undefined,
@@ -415,15 +418,15 @@ function organization_list_items(context: MenuContext): MenuItemConstructorOptio
     const {organizations, active_organization} = context.organizations;
     const shown_organization =
         context.pages.page_in_window === undefined ? undefined : active_organization;
-    return organizations.map(({organization_id, name}, index) => ({
-        label: menu_label(name),
+    return organizations.map((organization, index) => ({
+        label: menu_label(context.pages.display_name(organization)),
         type: "checkbox",
-        checked: organization_id === shown_organization?.organization_id,
+        checked: organization === shown_organization,
         ...(index < MAX_NUMBERED_SHORTCUTS && {accelerator: `CommandOrControl+${index + 1}`}),
         click(item) {
             // A click changes the check mark, also if the menu stays as it is.
-            item.checked = organization_id === shown_organization?.organization_id;
-            show_organization(context, organization_id);
+            item.checked = organization === shown_organization;
+            show_organization(context, organization.organization_id);
         },
     }));
 }

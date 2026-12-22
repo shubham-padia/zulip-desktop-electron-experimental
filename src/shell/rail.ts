@@ -288,7 +288,8 @@ function organization_label(organization: OrganizationSummary): string {
     const {unread_count} = organization;
     const name = isolate(organization.name);
     const mark = rail_mark(organization);
-    if (mark !== undefined) {
+    const is_in_name = mark?.kind === "logged_out" && organization.is_named_as_logged_out;
+    if (mark !== undefined && !is_in_name) {
         const problem = mark.description;
         return unread_count > 0
             ? $t(

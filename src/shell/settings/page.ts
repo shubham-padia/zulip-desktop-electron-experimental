@@ -3,7 +3,7 @@ import {ifDefined} from "lit-html/directives/if-defined.js";
 import {keyed} from "lit-html/directives/keyed.js";
 import {live} from "lit-html/directives/live.js";
 
-import {$t, isolate} from "../../shared/i18n.ts";
+import {$t, isolate, without_isolation} from "../../shared/i18n.ts";
 import type {OrganizationSummary, ShellState} from "../../shared/shell_ipc.ts";
 import {run} from "../requests.ts";
 import {show_view, view_behind_settings} from "../view.ts";
@@ -154,7 +154,7 @@ function move_between_sections(event: KeyboardEvent): void {
 }
 
 function search_results(sections: Section[], query: string): TemplateResult {
-    const results = matching_sections(sections, query.toLowerCase());
+    const results = matching_sections(sections, without_isolation(query).toLowerCase());
     if (results.length === 0) {
         return html`<section>
             <p role="status">${$t({defaultMessage: "No settings match “{query}”."}, {query})}</p>
@@ -178,8 +178,7 @@ function matching_sections(sections: Section[], query: string): Section[] {
                 is_title_hidden,
                 actions,
                 rows: rows.filter(({label, search_text = ""}) =>
-                    [label, search_text, title, section.name]
-                        .join(" ")
+                    without_isolation([label, search_text, title, section.name].join(" "))
                         .toLowerCase()
                         .includes(query),
                 ),

@@ -11,6 +11,7 @@ import {
 
 import {is_failure} from "../shared/connection.ts";
 
+import {display_name, is_named_as_logged_out} from "./account_names.ts";
 import {show_context_menus} from "./context_menu.ts";
 import {IdleMonitor} from "./idle_monitor.ts";
 import {is_web_app_link} from "./links.ts";
@@ -145,6 +146,20 @@ export class OrganizationPages extends EventEmitter<{
                 organization_ids.includes(used_id),
             ) ?? organization_ids[0]
         );
+    }
+
+    // Tells two accounts on one server apart.
+    display_name(organization: Organization): string {
+        return display_name(organization, this.#organizations.organizations, {
+            is_logged_out: this.get(organization.organization_id)?.is_logged_out ?? false,
+        });
+    }
+
+    // Whether display_name() already says that nobody is logged in.
+    is_named_as_logged_out(organization: Organization): boolean {
+        return is_named_as_logged_out(organization, this.#organizations.organizations, {
+            is_logged_out: this.get(organization.organization_id)?.is_logged_out ?? false,
+        });
     }
 
     retry_failed_connections(): void {
