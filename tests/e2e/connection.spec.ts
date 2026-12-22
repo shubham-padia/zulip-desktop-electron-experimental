@@ -1,7 +1,14 @@
 import type {OrganizationSummary} from "../../src/shared/shell_ipc.ts";
 
 import {FakeZulipServer} from "./lib/fake_zulip_server.ts";
-import {answer_questions, expect, show_state, test, wait_for_page} from "./lib/fixtures.ts";
+import {
+    answer_questions,
+    expect,
+    show_state,
+    test,
+    wait_for_page,
+    wait_for_shown_page,
+} from "./lib/fixtures.ts";
 
 test.use({organization_names: ["Broken", "Working"]});
 
@@ -106,6 +113,23 @@ test("tells an expired certificate from one that starts later", async ({app, she
     await expect(page).toContainText("The certificate has expired.");
     await refuse_certificate(Date.now() + day);
     await expect(page).toContainText("The certificate isn't valid yet.");
+});
+
+test("says which organization is loading", async ({app, shell}) => {
+    const server = new FakeZulipServer("Slow");
+    const answer = Promise.withResolvers<undefined>();
+    server.page_gate = answer.promise;
+    await server.start();
+    await shell.evaluate(async (url) => {
+        await desktop_app.find_organization({address: url});
+        await desktop_app.add_organization({url});
+    }, server.url);
+    await expect(shell.getByRole("main")).toHaveText(/^\s*Loading .*Slow/u);
+
+    answer.resolve(undefined);
+    await wait_for_shown_page(app, server.url);
+    await expect(shell.getByRole("main")).toBeHidden();
+    await server.stop();
 });
 
 test("loads a missing icon once the server is back", async ({app, shell}) => {
@@ -363,4 +387,42 @@ test("reconnects at once when the computer is online again", async ({app, shell,
         dispatchEvent(new Event("online"));
     });
     await expect(problem).toBeHidden();
+});
+
+test("offers to reload a page whose server never answers", async ({app, shell}) => {
+    const server = new FakeZulipServer("New");
+    server.page_gate = new Promise(() => undefined);
+    await server.start();
+    await shell.evaluate(async (url) => {
+        await desktop_app.find_organization({address: url});
+        await desktop_app.add_organization({url});
+        const {organizations} = await desktop_app.get_state();
+        const {organization_id} = organizations.at(-1)!;
+        await desktop_app.set_active_organization({organization_id});
+    }, server.url);
+    const page = shell.getByRole("main");
+    await expect(page).toContainText("Loading");
+    // Some screen readers would hide the page, with its button to reload.
+    await expect(page).not.toHaveAttribute("aria-busy");
+    const reload_button = page.getByRole("button", {name: "Reload"});
+    await expect(reload_button).toBeHidden();
+    // Some time passes.
+    await shell.evaluate(() => {
+        for (const animation of document.getAnimations()) {
+            // The spinner never ends.
+            if (
+                animation instanceof CSSAnimation &&
+                animation.animationName === "show-slow-loading"
+            ) {
+                animation.finish();
+            }
+        }
+    });
+    await expect(page.getByRole("status")).toContainText("This is taking longer than usual.");
+    // A request that arrives later would get its answer without the button.
+    await expect.poll(() => server.user_agents.has("/")).toBe(true);
+    server.page_gate = Promise.resolve();
+    await reload_button.click();
+    await wait_for_shown_page(app, server.url);
+    await server.stop();
 });

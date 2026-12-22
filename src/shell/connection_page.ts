@@ -7,6 +7,7 @@ import type {PageFailure} from "../shared/connection.ts";
 import {$t, isolate} from "../shared/i18n.ts";
 import type {OrganizationSummary} from "../shared/shell_ipc.ts";
 
+import {icon} from "./icons.ts";
 import {display_url, organization_icon} from "./organization.ts";
 import {run} from "./requests.ts";
 
@@ -15,6 +16,27 @@ type Explanation = {
     text: string;
     reason?: string | undefined;
 };
+
+export function loading_page({organization_id, name}: OrganizationSummary): TemplateResult {
+    return html`<main class="page is-loading">
+        ${icon("loader-circle", {is_spinning: true})}
+        <p>${$t({defaultMessage: "Loading {name}"}, {name: isolate(name)})}</p>
+        <div role="status">
+            <div class="slow-loading">
+                <p>${$t({defaultMessage: "This is taking longer than usual."})}</p>
+                <button
+                    type="button"
+                    class="button"
+                    @click=${() => {
+                        run(desktop_app.reload({organization_id}));
+                    }}
+                >
+                    ${$t({defaultMessage: "Reload"})}
+                </button>
+            </div>
+        </div>
+    </main>`;
+}
 
 export function connection_problem_page(
     organization: OrganizationSummary,

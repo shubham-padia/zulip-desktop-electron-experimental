@@ -1,4 +1,5 @@
 import {type TemplateResult, html, render} from "lit-html";
+import {keyed} from "lit-html/directives/keyed.js";
 
 import {is_failure} from "../shared/connection.ts";
 import {$t, set_language} from "../shared/i18n.ts";
@@ -10,7 +11,7 @@ import {
     focus_address,
     reset_add_organization_page,
 } from "./add_organization_page.ts";
-import {connection_problem_page} from "./connection_page.ts";
+import {connection_problem_page, loading_page} from "./connection_page.ts";
 import {notice} from "./notice.ts";
 import {retry_failed_icons} from "./organization.ts";
 import {initialize_rail, render_rail} from "./rail.ts";
@@ -110,12 +111,17 @@ function page_template(
         case "welcome":
             return add_organization_page(state.organizations);
         case "organization":
-            return organization_page(active!);
+            // Another organization gets new elements, so that its loading page
+            // also appears only after a moment.
+            return keyed(active!.organization_id, organization_page(active!));
     }
 }
 
 function organization_page(organization: OrganizationSummary): TemplateResult {
     const {connection, next_try_at} = organization;
+    if (connection.status === "loading") {
+        return loading_page(organization);
+    }
     if (is_failure(connection)) {
         if (next_try_at !== null) {
             countdown = setTimeout(draw, 1000);

@@ -59,6 +59,39 @@ html {
     overflow-wrap: anywhere;
 }
 
+.page.is-loading .button {
+    color: var(--p-ink);
+}
+
+/* An organization that loads quickly does not flash this page. */
+.page.is-loading {
+    animation: show-loading-page 0s 300ms backwards;
+}
+
+@keyframes show-loading-page {
+    from {
+        color: transparent;
+    }
+}
+
+/* Some servers accept a connection and then never answer. */
+.slow-loading {
+    /* "Loading" stays in the middle of the page. */
+    height: 0;
+    text-align: center;
+    animation: show-slow-loading 0s 15s backwards;
+
+    & p {
+        margin-bottom: 12px;
+    }
+}
+
+@keyframes show-slow-loading {
+    from {
+        visibility: hidden;
+    }
+}
+
 /* A link to a web site looks like the buttons beside it. */
 a.link {
     display: inline-block;
@@ -67,4 +100,9 @@ a.link {
 
 a.link:hover {
     text-decoration: underline;
+}
+
+/* A name can be one long word. */
+.page.is-loading p {
+    overflow-wrap: anywhere;
 }
