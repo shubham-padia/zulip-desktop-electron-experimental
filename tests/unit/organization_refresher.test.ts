@@ -294,3 +294,38 @@ test("does not add the same organization twice", async (t) => {
         [OLD_URL, NEW_URL],
     );
 });
+
+test("does not join an organization that the user adds while the server answers", async (t) => {
+    const answers = serve({[OLD_URL]: {realm_uri: NEW_URL}, [NEW_URL]: {realm_uri: NEW_URL}});
+    const {store, organization, refresher} = set_up(t, async (url, options) => {
+        if (url.startsWith(NEW_URL)) {
+            store.add({...organization, url: NEW_URL});
+        }
+        return answers(url, options);
+    });
+    refresher.refresh();
+    await wait_for_refresh();
+    assert.deepEqual(
+        store.organizations.map(({url}) => url),
+        [OLD_URL, NEW_URL],
+    );
+});
+
+test("moves both accounts on a server", async (t) => {
+    const fetch = serve({[OLD_URL]: {realm_uri: NEW_URL}, [NEW_URL]: {realm_uri: NEW_URL}});
+    const {store, organization, refresher} = set_up(t, fetch);
+    const {organization_id} = store.add({...organization, url: OLD_URL});
+    refresher.refresh();
+    await wait_for_refresh();
+    new OrganizationRefresher({
+        organization_id,
+        organizations: store,
+        fetch,
+        may_move: () => true,
+    }).refresh();
+    await wait_for_refresh();
+    assert.partialDeepStrictEqual(store.organizations, [
+        {url: NEW_URL, earlier_urls: [OLD_URL]},
+        {url: NEW_URL, earlier_urls: [OLD_URL]},
+    ]);
+});

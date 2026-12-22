@@ -1,5 +1,6 @@
 import {isDeepStrictEqual} from "node:util";
 
+import {had_same_address} from "./organization_addresses.ts";
 import type {OrganizationStore} from "./organization_store.ts";
 import {type Fetch, fetch_server_settings} from "./server_settings.ts";
 
@@ -70,7 +71,9 @@ export class OrganizationRefresher {
             result.status === "ok" &&
             result.server_settings.url !== url &&
             (await this.#has_moved_to(result.server_settings.url, signal)) &&
-            // Both answers can take a while.
+            // Both answers can take a while, and the user may have added the new
+            // address in the meantime.
+            this.#can_move_to(result.server_settings.url) &&
             this.#may_move();
         // The user may have removed the organization in the meantime.
         const organization = this.#organizations.get(this.#organization_id);
@@ -106,17 +109,24 @@ export class OrganizationRefresher {
         }
     }
 
+    // Two accounts on one server move together.  But an organization that the
+    // user already has at the new address is a different one.
+    #can_move_to(new_url: string): boolean {
+        const organization = this.#organizations.get(this.#organization_id);
+        return (
+            organization !== undefined &&
+            this.#organizations.organizations.every(
+                (other) => other.url !== new_url || had_same_address(other, organization),
+            )
+        );
+    }
+
     // The user has to log in again there, so make sure that Zulip answers.
     async #has_moved_to(new_url: string, signal: AbortSignal): Promise<boolean> {
         // An address that only leads back to the old one is not a new address.
         const fetch: Fetch = async (url, options) =>
             this.#fetch(url, {...options, redirect: "error"});
         const result = await fetch_server_settings(fetch, new_url, signal);
-        return (
-            result.status === "ok" &&
-            result.server_settings.url === new_url &&
-            // The user already has the organization at that address.
-            this.#organizations.organizations.every(({url}) => url !== new_url)
-        );
+        return result.status === "ok" && result.server_settings.url === new_url;
     }
 }
