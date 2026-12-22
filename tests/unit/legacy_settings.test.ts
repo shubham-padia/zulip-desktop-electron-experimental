@@ -70,3 +70,13 @@ test("connects without a proxy where zulip-desktop did", () => {
     // The user may have an address for the proxy that an administrator wants.
     assert.deepEqual(convert_legacy_settings({useManualProxy: true}), {proxy_mode: "manual"});
 });
+
+test("ignores the default language for spelling", () => {
+    const legacy_settings = {spellcheckerLanguages: ["en-US"]};
+    assert.deepEqual(convert_legacy_user_settings(legacy_settings), {});
+    // An administrator wrote this on purpose.
+    assert.deepEqual(convert_legacy_settings(legacy_settings), {spelling_languages: ["en-US"]});
+    assert.deepEqual(convert_legacy_user_settings({spellcheckerLanguages: ["de"]}), {
+        spelling_languages: ["de"],
+    });
+});

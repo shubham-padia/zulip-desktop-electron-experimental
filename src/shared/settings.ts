@@ -15,6 +15,10 @@ export const settings_schema = z.object({
     show_tray_icon: z.boolean(),
     // Does nothing on macOS, where the menu is not in the window.
     auto_hide_menu_bar: z.boolean(),
+    check_spelling: z.boolean(),
+    // Null means the languages of the computer.  macOS ignores this, and
+    // detects the language.
+    spelling_languages: z.nullable(z.array(z.string())),
     proxy_mode: z.enum(["direct", "system", "manual"]),
     // These three only apply to the "manual" mode, in the formats that
     // https://www.electronjs.org/docs/latest/api/structures/proxy-config
@@ -47,6 +51,8 @@ export const default_settings: Settings = {
     show_badge: true,
     show_tray_icon: true,
     auto_hide_menu_bar: false,
+    check_spelling: true,
+    spelling_languages: null,
     proxy_mode: "direct",
     proxy_pac_url: "",
     proxy_rules: "",

@@ -1,3 +1,5 @@
+import {isDeepStrictEqual} from "node:util";
+
 import * as z from "zod/mini";
 
 import type {Settings} from "../shared/settings.ts";
@@ -41,12 +43,14 @@ const NEW_NAMES: ReadonlyMap<string, keyof Settings> = new Map([
     ["badgeOption", "show_badge"],
     ["dnd", "do_not_disturb"],
     ["downloadsPath", "download_directory"],
+    ["enableSpellchecker", "check_spelling"],
     ["promptDownload", "ask_where_to_save_downloads"],
     ["proxyBypass", "proxy_bypass_rules"],
     ["proxyPAC", "proxy_pac_url"],
     ["proxyRules", "proxy_rules"],
     ["quitOnClose", "quit_on_close"],
     ["showNotification", "show_notifications"],
+    ["spellcheckerLanguages", "spelling_languages"],
     ["startMinimized", "start_hidden"],
     ["autoUpdate", "auto_update"],
     ["betaUpdate", "beta_updates"],
@@ -84,11 +88,16 @@ export function convert_legacy_settings(
     return proxy_mode === undefined ? settings : {...settings, proxy_mode};
 }
 
-// Converts the settings that zulip-desktop saved for a user.
+// Converts the settings that zulip-desktop saved for a user.  It wrote some
+// defaults into the file, and those do not say what the user wants.
 export function convert_legacy_user_settings(
     legacy_settings: Record<string, unknown>,
 ): Record<string, unknown> {
-    const settings = convert_legacy_settings(legacy_settings);
+    const chosen_settings = {...legacy_settings};
+    if (isDeepStrictEqual(chosen_settings["spellcheckerLanguages"], ["en-US"])) {
+        delete chosen_settings["spellcheckerLanguages"];
+    }
+    const settings = convert_legacy_settings(chosen_settings);
     return settings["proxy_mode"] === "manual" && is_proxy_unused(legacy_settings)
         ? {...settings, proxy_mode: "direct"}
         : settings;

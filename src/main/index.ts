@@ -34,6 +34,7 @@ import {SettingsStore} from "./settings_store.ts";
 import {handle_shell_requests, send_shell_command, send_shell_state} from "./shell_ipc.ts";
 import {icon_address, register_shell_scheme, serve_shell} from "./shell_protocol.ts";
 import {create_shell_window} from "./shell_window.ts";
+import {check_spelling} from "./spelling.ts";
 import {show_tray_icon} from "./tray.ts";
 import {UnreadTotal} from "./unread_total.ts";
 import {type Updater, make_update_request_handlers} from "./updater.ts";
@@ -90,6 +91,7 @@ async function run_app(): Promise<void> {
             send_shell_command(window.webContents, "play_download_sound");
         },
     );
+    check_spelling(settings);
     const icons_directory = path.join(app.getPath("userData"), "organization-icons");
     serve_shell({
         bundle_directory: path.join(import.meta.dirname, "../shell"),

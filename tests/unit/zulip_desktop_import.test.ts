@@ -228,6 +228,19 @@ test("imports the settings once", (t) => {
     assert.equal(new SettingsStore(file, {}).current.quit_on_close, false);
 });
 
+test("uses the languages of the computer unless the user chose others", (t) => {
+    const {old_directory} = make_profile(t, {
+        "settings.json": JSON.stringify({
+            appLanguage: "en",
+            spellcheckerLanguages: ["en-US"],
+            quitOnClose: true,
+        }),
+    });
+    const file = new JsonFile(path.join(old_directory, "..", "state", "settings.json"));
+    import_settings(old_directory, file);
+    assert.deepEqual(file.read(), {quit_on_close: true});
+});
+
 test("uses the imported settings even if they cannot be saved", (t) => {
     const log_error = t.mock.method(console, "error", () => undefined);
     const {old_directory, file} = make_profile(t, {
