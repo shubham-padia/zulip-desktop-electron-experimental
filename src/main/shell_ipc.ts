@@ -33,6 +33,7 @@ export function handle_shell_requests(shell: WebContents, handlers: ShellRequest
     }
 
     handle("get_state", handlers.get_state);
+    handle("add_organization", handlers.add_organization);
     handle("set_active_organization", handlers.set_active_organization);
     handle("set_content_bounds", handlers.set_content_bounds);
     handle("update_settings", handlers.update_settings);

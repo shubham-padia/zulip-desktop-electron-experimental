@@ -5,8 +5,10 @@ import type {AddressInfo} from "node:net";
 // answers.
 export class FakeZulipServer {
     realm_name: string;
+    status = 200;
     page_html = "<h1>Zulip web app</h1>";
     readonly redirects = new Map<string, string>();
+    #url = "";
     readonly #server = http.createServer((request, response) => {
         this.#respond(request, response);
     });
@@ -15,19 +17,18 @@ export class FakeZulipServer {
         this.realm_name = realm_name;
     }
 
-    // Servers on different ports are different organizations.
+    // Servers on different ports are different organizations.  The URL stays
+    // the same after stop().
     get url(): string {
-        const address = this.#server.address();
-        if (address === null || typeof address === "string") {
-            throw new Error("The server is not running.");
-        }
-        const {port}: AddressInfo = address;
-        return `http://localhost:${port}`;
+        return this.#url;
     }
 
     async start(port = 0): Promise<void> {
         return new Promise((resolve) => {
-            this.#server.listen(port, "127.0.0.1", resolve);
+            this.#server.listen(port, "127.0.0.1", () => {
+                this.#url = this.#read_url();
+                resolve();
+            });
         });
     }
 
@@ -40,7 +41,17 @@ export class FakeZulipServer {
         });
     }
 
+    #read_url(): string {
+        const address = this.#server.address();
+        if (address === null || typeof address === "string") {
+            throw new Error("The server is not running.");
+        }
+        const {port}: AddressInfo = address;
+        return `http://localhost:${port}`;
+    }
+
     #respond(request: http.IncomingMessage, response: http.ServerResponse): void {
+        response.statusCode = this.status;
         const redirect = this.redirects.get(request.url ?? "");
         if (redirect !== undefined) {
             response.writeHead(302, {Location: redirect}).end();

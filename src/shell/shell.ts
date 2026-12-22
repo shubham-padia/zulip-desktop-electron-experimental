@@ -1,15 +1,30 @@
-import type {OrganizationSummary, ShellState} from "../shared/shell_ipc.ts";
+import {$t} from "../shared/i18n.ts";
+import type {OrganizationSummary} from "../shared/shell_ipc.ts";
+
+import {make_add_organization_form} from "./add_organization_form.ts";
 
 const organization_list = document.querySelector("#organization-list")!;
+organization_list.ariaLabel = $t({defaultMessage: "Organizations"});
 const content = document.querySelector("#content")!;
 
+const add_button = make_add_button();
 // The elements stay the same while the state changes.  Otherwise, a keyboard
 // user would lose the focus with every change.
 const organization_buttons = new Map<string, HTMLButtonElement>();
+let add_organization_form: HTMLFormElement | undefined;
 let state = await desktop_app.get_state();
 
 function render(): void {
-    const elements = state.organizations.map((organization) => {
+    if (state.organizations.length === 0) {
+        add_organization_form ??= make_form();
+    }
+    render_organization_list();
+    render_content();
+    report_content_bounds();
+}
+
+function render_organization_list(): void {
+    const buttons = state.organizations.map((organization) => {
         const {organization_id} = organization;
         const button =
             organization_buttons.get(organization_id) ?? make_organization_button(organization_id);
@@ -17,6 +32,7 @@ function render(): void {
         update_organization_button(button, organization);
         return button;
     });
+    const elements = [...buttons, add_button];
     const has_changed =
         elements.length !== organization_list.children.length ||
         elements.some((element, index) => element !== organization_list.children[index]);
@@ -30,9 +46,21 @@ function render(): void {
     }
 }
 
+function render_content(): void {
+    if (add_organization_form !== undefined) {
+        // Putting the form back in its place would lose the focus.
+        if (!add_organization_form.isConnected) {
+            content.replaceChildren(add_organization_form);
+        }
+    } else {
+        content.replaceChildren();
+    }
+}
+
 function make_organization_button(organization_id: string): HTMLButtonElement {
     const button = document.createElement("button");
     button.addEventListener("click", () => {
+        close_form();
         void desktop_app.set_active_organization({organization_id});
     });
     return button;
@@ -46,13 +74,33 @@ function update_organization_button(
     button.ariaCurrent = String(organization_id === state.active_organization_id);
 }
 
+function make_add_button(): HTMLButtonElement {
+    const button = document.createElement("button");
+    button.textContent = $t({defaultMessage: "Add organization"});
+    button.addEventListener("click", () => {
+        add_organization_form ??= make_form();
+        render();
+    });
+    return button;
+}
+
+function make_form(): HTMLFormElement {
+    return make_add_organization_form({on_added: close_form});
+}
+
+function close_form(): void {
+    add_organization_form = undefined;
+    render();
+}
+
 // The main process puts the organization's page on top of this element.
 function report_content_bounds(): void {
     const {x, y, width, height} = content.getBoundingClientRect();
-    void desktop_app.set_content_bounds({x, y, width, height});
+    const is_covered = add_organization_form !== undefined;
+    void desktop_app.set_content_bounds(is_covered ? null : {x, y, width, height});
 }
 
-desktop_app.on_state((new_state: ShellState) => {
+desktop_app.on_state((new_state) => {
     state = new_state;
     render();
 });

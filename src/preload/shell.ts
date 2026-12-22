@@ -11,6 +11,7 @@ import {
 
 const desktop_app: DesktopApp = {
     get_state: async () => request("get_state", undefined),
+    add_organization: async (params) => request("add_organization", params),
     set_active_organization: async (params) => request("set_active_organization", params),
     set_content_bounds: async (bounds) => request("set_content_bounds", bounds),
     update_settings: async (changes) => request("update_settings", changes),

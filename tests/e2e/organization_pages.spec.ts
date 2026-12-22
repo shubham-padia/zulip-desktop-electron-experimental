@@ -74,7 +74,7 @@ test("the shell gets the keyboard when the page with the focus goes away", async
     await expect.poll(async () => record.jsonValue()).toEqual({has_page_focus: false});
 });
 
-test("the page gets the keyboard when the user comes back", async ({app, servers}) => {
+test("the page gets the keyboard when the user comes back", async ({app, shell, servers}) => {
     await wait_for_page(app, servers[0]!.url);
     const count_focus_calls = async (): Promise<number> =>
         app.evaluate(({BrowserWindow, webContents}, url) => {
@@ -88,4 +88,8 @@ test("the page gets the keyboard when the user comes back", async ({app, servers
             return count;
         }, servers[0]!.url);
     await expect.poll(count_focus_calls).toBe(1);
+
+    // The user may be typing an address.
+    await shell.getByRole("button", {name: "Add organization"}).click();
+    await expect.poll(count_focus_calls).toBe(0);
 });

@@ -13,6 +13,15 @@ export type OrganizationSummary = {
     url: string;
 };
 
+export type AddOrganizationResult =
+    | {status: "added"}
+    // The app shows that organization instead.
+    | {status: "already_added"}
+    | {status: "invalid_address"}
+    | {status: "not_zulip"}
+    | {status: "server_error"; http_status: number}
+    | {status: "unreachable"; error: string};
+
 const content_bounds_schema = z.object({
     x: z.number(),
     y: z.number(),
@@ -33,6 +42,10 @@ export type ShellState = {
 // What the shell can ask of the main process.
 export type ShellRequests = {
     get_state: {params: undefined; result: ShellState};
+    add_organization: {
+        params: {address: string};
+        result: AddOrganizationResult;
+    };
     set_active_organization: {params: {organization_id: string}; result: undefined};
     // Says where to show the active organization, or null to hide it.
     set_content_bounds: {
@@ -48,6 +61,7 @@ export const shell_request_schemas: {
     [Name in ShellRequestName]: z.ZodMiniType<ShellRequests[Name]["params"]>;
 } = {
     get_state: z.undefined(),
+    add_organization: z.object({address: z.string()}),
     set_active_organization: z.object({organization_id: z.string()}),
     set_content_bounds: z.nullable(content_bounds_schema),
     update_settings: settings_changes_schema,

@@ -4,6 +4,7 @@ import {type WebContents, app} from "electron/main";
 
 import type {ShellState} from "../shared/shell_ipc.ts";
 
+import {add_organization} from "./add_organization.ts";
 import {JsonFile} from "./json_file.ts";
 import {managed_configuration_path, read_managed_configuration} from "./managed_configuration.ts";
 import {OrganizationPages} from "./organization_pages.ts";
@@ -89,6 +90,7 @@ function connect_shell({
 
     handle_shell_requests(shell, {
         get_state,
+        add_organization: async (params) => add_organization(organizations, params),
         set_active_organization({organization_id}) {
             organizations.set_active(organization_id);
         },
