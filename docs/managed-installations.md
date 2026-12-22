@@ -24,11 +24,12 @@ It then does not connect to any server or look for updates until the file works
 again.
 
 - **`presetOrganizations`**: The app adds these organizations for each user.
-  Users can add others, but cannot remove these. If a server does not answer,
-  the app shows the organization anyway, and says what is wrong. If a server
-  moves to another address, the app follows it, and users still cannot remove
-  it. An organization that you take out of the file stays in the app until the
-  user removes it.
+  Users can add others, but cannot remove these. A user with several accounts on
+  such a server has to keep one of them. If a server does not answer, the app
+  shows the organization anyway, and says what is wrong. If a server moves to
+  another address, the app follows it, and users still cannot remove it. An
+  organization that you take out of the file stays in the app until the user
+  removes it.
 - Any other name chooses a setting, which users then cannot change:
 
 | Name                    | With `true`, the app                                                           | Default |

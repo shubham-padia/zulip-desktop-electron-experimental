@@ -434,7 +434,7 @@ function connect_shell({
                     is_loading: page?.is_loading ?? false,
                     is_logged_out: page?.is_logged_out ?? false,
                     can_go_back: page?.can_go_back ?? false,
-                    is_managed: managed_organizations.is_managed(organization),
+                    can_disconnect: managed_organizations.can_disconnect(organization),
                 };
             }),
             active_organization_id: organizations.active_organization?.organization_id ?? null,
@@ -478,7 +478,7 @@ function connect_shell({
         }
         if (is_managed_configuration_damaged) {
             await explain_damaged_managed_configuration(window);
-        } else if (managed_organizations.is_managed(organization)) {
+        } else if (!managed_organizations.can_disconnect(organization)) {
             await explain_managed_organization(window, organization);
         } else if (await confirm_disconnect(window, organization)) {
             changes.save(() => {

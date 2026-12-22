@@ -1,3 +1,4 @@
+import {had_same_address} from "./organization_addresses.ts";
 import type {Organization, OrganizationStore} from "./organization_store.ts";
 import {
     type Fetch,
@@ -10,7 +11,7 @@ import {
 const MAXIMUM_WAIT_MILLISECONDS = 5000;
 
 // The organizations that the administrator of the computer has chosen.  The
-// app adds them for the user, who cannot remove them.
+// app adds them for the user, who has to keep at least one account on each.
 export class ManagedOrganizations {
     readonly #fetch: Fetch;
     readonly #organizations: OrganizationStore;
@@ -35,6 +36,14 @@ export class ManagedOrganizations {
 
     is_managed(organization: Organization): boolean {
         return known_addresses(organization).some((address) => this.#urls.has(address));
+    }
+
+    // The user can disconnect all but the last of several accounts on a server.
+    can_disconnect(organization: Organization): boolean {
+        const others = this.#organizations.organizations.filter((other) => other !== organization);
+        return known_addresses(organization)
+            .filter((address) => this.#urls.has(address))
+            .every((address) => others.some((other) => known_addresses(other).includes(address)));
     }
 
     // Asks the servers first, because one can call itself something else.  One
@@ -71,10 +80,13 @@ export class ManagedOrganizations {
         const organization =
             this.#organizations.organizations.find(({url}) => url === server_settings.url) ??
             this.#organizations.add(server_settings);
-        if (!this.is_managed(organization)) {
-            // The server calls itself something else.  Without this, the user
-            // could remove the organization until the server answers again.
-            this.#organizations.update(organization.organization_id, {administrator_address});
+        // The server may call itself something else.  Without this, the user could
+        // remove the organization until the server answers again.  The other
+        // accounts there need it too, so that the user can choose which one stays.
+        for (const account of this.#organizations.organizations) {
+            if (had_same_address(account, organization) && !this.is_managed(account)) {
+                this.#organizations.update(account.organization_id, {administrator_address});
+            }
         }
     }
 

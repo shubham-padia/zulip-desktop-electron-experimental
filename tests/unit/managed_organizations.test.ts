@@ -58,6 +58,65 @@ test("knows which organizations are managed", (t) => {
     assert.equal(managed_organizations.is_managed(own), false);
 });
 
+test("lets the user disconnect all but the last account on a server", (t) => {
+    const store = make_store(t);
+    const [first, second] = ["https://a.example.com", "https://a.example.com"].map((url) =>
+        store.add(make_server_settings(url)),
+    );
+    const own = store.add(make_server_settings("https://own.example.com"));
+    const managed_organizations = new ManagedOrganizations(fetch, store, ["a.example.com"]);
+    assert.deepEqual(
+        store.organizations.map((organization) =>
+            managed_organizations.can_disconnect(organization),
+        ),
+        [true, true, true],
+    );
+
+    // The other account has not found out yet that the server has moved.
+    store.update(second!.organization_id, {
+        url: "https://b.example.com",
+        earlier_urls: ["https://a.example.com"],
+    });
+    assert.equal(managed_organizations.can_disconnect(first!), true);
+
+    store.remove(first!.organization_id);
+    assert.deepEqual(
+        store.organizations.map((organization) =>
+            managed_organizations.can_disconnect(organization),
+        ),
+        [false, true],
+    );
+    assert.equal(managed_organizations.can_disconnect(own), true);
+});
+
+test("lets the user keep either account if the administrator chooses the server later", async (t) => {
+    const store = make_store(t);
+    const first = store.add(make_server_settings("https://a.example.com"));
+    const second = store.add(make_server_settings("https://a.example.com"));
+    const own = store.add(make_server_settings("https://own.example.com"));
+    // This account has not found out yet that the server has moved.
+    store.update(second.organization_id, {
+        url: "https://old.example.com",
+    });
+    store.update(first.organization_id, {earlier_urls: ["https://old.example.com"]});
+    const managed_organizations = new ManagedOrganizations(
+        async () => make_response("https://a.example.com"),
+        store,
+        ["chat.example.com"],
+    );
+    await managed_organizations.add_missing();
+    const can_disconnect = (): boolean[] =>
+        store.organizations.map((organization) =>
+            managed_organizations.can_disconnect(organization),
+        );
+    assert.equal(store.organizations.length, 3);
+    assert.deepEqual(can_disconnect(), [true, true, true]);
+    assert.equal(managed_organizations.is_managed(store.get(own.organization_id)!), false);
+
+    store.remove(first.organization_id);
+    assert.deepEqual(can_disconnect(), [false, true]);
+});
+
 test("remembers which server an address leads to", async (t) => {
     const store = make_store(t);
     const {organization_id} = store.add(make_server_settings("https://new.example.com"));

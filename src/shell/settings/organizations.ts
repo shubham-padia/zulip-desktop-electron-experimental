@@ -93,7 +93,7 @@ function organization_list(organizations: readonly OrganizationSummary[]): Templ
 }
 
 function organization_item(organization: OrganizationSummary, index: number): TemplateResult {
-    const {name, url, is_managed} = organization;
+    const {name, url, can_disconnect} = organization;
     return html`<li>
         ${organization_icon(organization)}
         <div class="who">
@@ -101,11 +101,11 @@ function organization_item(organization: OrganizationSummary, index: number): Te
             ><small>${display_url(url)}</small>${problem_line(organization)}
         </div>
         ${
-            is_managed
-                ? html`<span class="lock"
+            can_disconnect
+                ? disconnect_button(organization, index)
+                : html`<span class="lock"
                       >${settings_icon("lock")}${$t({defaultMessage: "Added by your administrator"})}</span
                   >`
-                : disconnect_button(organization, index)
         }
     </li>`;
 }

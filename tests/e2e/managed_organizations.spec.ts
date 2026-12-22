@@ -59,7 +59,7 @@ test("adds the organization that an administrator chose, and keeps it", async ({
         expect.stringMatching(/^.Managed. can't be disconnected\.$/),
     ]);
     expect(state.organizations).toEqual([
-        expect.objectContaining({name: "Managed", is_managed: true}),
+        expect.objectContaining({name: "Managed", can_disconnect: false}),
     ]);
     expect(state.settings.quit_on_close).toBe(true);
     expect(state.locked_settings).toEqual(["quit_on_close"]);
