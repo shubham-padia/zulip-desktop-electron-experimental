@@ -127,6 +127,8 @@
     "Zulip could not delete everything": "Zulip could not delete everything",
     "Zulip could not import everything from its previous version. You can add the missing organizations again. The old list is still in {directory}.": "Zulip could not import everything from its previous version. You can add the missing organizations again. The old list is still in {directory}.",
     "Zulip could not start": "Zulip could not start",
+    "Zulip couldn't save your last change, because it isn't allowed to write to {folder}.": "Zulip couldn't save your last change, because it isn't allowed to write to {folder}.",
+    "Zulip couldn't save your last change. Check that your disk isn't full, then try again.": "Zulip couldn't save your last change. Check that your disk isn't full, then try again.",
     "Zulip is up to date.": "Zulip is up to date.",
     "Zulip stopped using {path}.": "Zulip stopped using {path}.",
     "Zulip update": "Zulip update"

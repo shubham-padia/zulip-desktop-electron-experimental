@@ -7,6 +7,7 @@ import type {OrganizationSummary, ShellState} from "../shared/shell_ipc.ts";
 
 import {make_add_organization_form} from "./add_organization_form.ts";
 import {make_connection_problem} from "./connection_problem.ts";
+import {notice} from "./notice.ts";
 import {retry_failed_icons} from "./organization.ts";
 import {initialize_rail, render_rail} from "./rail.ts";
 import {set_draw} from "./redraw.ts";
@@ -47,6 +48,7 @@ function send_unread_image(): void {
 
 function draw(): void {
     const state = with_pending_settings(saved_state);
+    const had_focus = document.activeElement !== document.body;
     show_theme(state);
     const active = state.organizations.find(
         ({organization_id}) => organization_id === state.active_organization_id,
@@ -54,9 +56,24 @@ function draw(): void {
     const page = current_page(active);
     document.title = window_title(page, active);
     render_rail(state);
-    render(page_template(page, active), pane);
+    render(html`${notice(state)}${page_template(page, active)}`, pane);
     follow_web_area();
     follow_page(page);
+    if (had_focus && document.activeElement === document.body) {
+        focus_page(active);
+    }
+}
+
+// What had the focus is gone, such as a notice that the user has closed.
+function focus_page(active: OrganizationSummary | undefined): void {
+    const main = pane.querySelector("main");
+    if (main !== null) {
+        main.tabIndex = -1;
+        main.focus();
+    } else if (active !== undefined) {
+        // This gives the focus to the page of the organization.
+        run(desktop_app.set_active_organization({organization_id: active.organization_id}));
+    }
 }
 
 function show_theme({settings: {theme}}: ShellState): void {

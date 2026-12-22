@@ -30,3 +30,18 @@ html {
 .tool[aria-disabled="true"]:hover {
     background: none;
 }
+
+/* These only get the focus when the control that had it is gone. */
+.app main:focus {
+    outline: none;
+}
+
+/* With large text in a small window, the button goes below the text. */
+.notice {
+    flex-wrap: wrap;
+}
+
+.notice > p {
+    flex: 1 1 120px;
+    overflow-wrap: anywhere;
+}
