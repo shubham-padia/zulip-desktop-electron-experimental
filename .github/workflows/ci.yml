@@ -44,3 +44,22 @@ jobs:
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Run end-to-end tests
         run: ${{ runner.os == 'Linux' && 'xvfb-run --auto-servernum ' || '' }}node --run test-e2e
+
+  commits:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the commit messages
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          pipx run --spec gitlint-core==0.19.1 --pip-args=sh==1.14.3 gitlint \
+            --commits "$BASE..HEAD"
