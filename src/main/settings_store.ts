@@ -1,22 +1,36 @@
 import {EventEmitter} from "node:events";
 
-import {type Settings, default_settings, settings_schema} from "../shared/settings.ts";
+import * as z from "zod/mini";
+
+import {
+    type SettingName,
+    type Settings,
+    default_settings,
+    setting_name_schema,
+    settings_schema,
+} from "../shared/settings.ts";
 
 import type {JsonFile} from "./json_file.ts";
 
 // Owns the user's settings.  Emits "change" after each update, so that every
 // feature can follow the settings while the app runs.
 export class SettingsStore extends EventEmitter<{change: [current: Settings, previous: Settings]}> {
+    readonly locked_names: readonly SettingName[];
     readonly #file: JsonFile;
-    #current: Settings;
+    readonly #managed_settings: Record<string, unknown>;
+    // What the user chose.  It is kept even where the administrator overrides
+    // it, so that it applies again if the administrator stops doing so.
+    #user_settings: Settings;
     // Settings of a newer version of the app.  They stay in the file.
     readonly #unknown_settings: Record<string, unknown>;
 
-    constructor(file: JsonFile) {
+    constructor(file: JsonFile, managed_settings: Record<string, unknown>) {
         super();
         this.#file = file;
+        this.#managed_settings = valid_stored_settings(managed_settings);
+        this.locked_names = z.array(setting_name_schema).parse(Object.keys(this.#managed_settings));
         const stored_settings = file.read() ?? {};
-        this.#current = settings_schema.parse({
+        this.#user_settings = settings_schema.parse({
             ...default_settings,
             ...valid_stored_settings(stored_settings),
         });
@@ -28,16 +42,22 @@ export class SettingsStore extends EventEmitter<{change: [current: Settings, pre
     }
 
     get current(): Settings {
-        return this.#current;
+        return settings_schema.parse({...this.#user_settings, ...this.#managed_settings});
     }
 
     update(changes: Partial<Settings>): void {
-        const previous = this.#current;
-        const current = settings_schema.parse({...previous, ...changes});
+        const previous = this.current;
+        const allowed_changes = Object.entries(changes).filter(
+            ([name]) => !Object.hasOwn(this.#managed_settings, name),
+        );
+        const user_settings = settings_schema.parse({
+            ...this.#user_settings,
+            ...Object.fromEntries(allowed_changes),
+        });
         // If this fails, the app goes on with what is in the file.
-        this.#file.write({...this.#unknown_settings, ...current});
-        this.#current = current;
-        this.emit("change", this.#current, previous);
+        this.#file.write({...this.#unknown_settings, ...user_settings});
+        this.#user_settings = user_settings;
+        this.emit("change", this.current, previous);
     }
 }
 

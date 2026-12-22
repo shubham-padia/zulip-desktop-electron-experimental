@@ -5,7 +5,11 @@ export const settings_schema = z.object({
     quit_on_close: z.boolean(),
 });
 
+export const setting_name_schema = z.keyof(settings_schema);
+
 export type Settings = z.infer<typeof settings_schema>;
+
+export type SettingName = z.infer<typeof setting_name_schema>;
 
 export const default_settings: Settings = {
     start_hidden: false,

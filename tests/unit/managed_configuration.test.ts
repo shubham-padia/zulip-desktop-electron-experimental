@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import {type TestContext, test} from "node:test";
+import {inspect} from "node:util";
+
+import {read_managed_configuration} from "../../src/main/managed_configuration.ts";
+
+import {make_temporary_directory} from "./lib/temporary_directory.ts";
+
+function read_content(t: TestContext, content: string): unknown {
+    const file_path = path.join(make_temporary_directory(t), "global_config.json");
+    fs.writeFileSync(file_path, content);
+    return read_managed_configuration(file_path);
+}
+
+test("reads the names that zulip-desktop uses", (t) => {
+    assert.deepEqual(read_content(t, '{"quitOnClose": true, "unknownName": 1}'), {
+        settings: {quit_on_close: true},
+        is_damaged: false,
+    });
+});
+
+test("most computers have no such file", (t) => {
+    const missing_path = path.join(make_temporary_directory(t), "global_config.json");
+    assert.deepEqual(read_managed_configuration(missing_path), {settings: {}, is_damaged: false});
+});
+
+const damaged = {settings: {}, is_damaged: true};
+
+test("tells when it cannot read the file", (t) => {
+    const log_error = t.mock.method(console, "error", () => undefined);
+    assert.deepEqual(read_content(t, '{"autoUpdate": true'), damaged);
+    assert.deepEqual(read_content(t, "[]"), damaged);
+    assert.deepEqual(read_content(t, '{"proxyRules": secret}'), damaged);
+    // This is a folder.
+    assert.deepEqual(read_managed_configuration(make_temporary_directory(t)), damaged);
+    assert.equal(log_error.mock.callCount(), 4);
+    assert.doesNotMatch(JSON.stringify(log_error.mock.calls), /secret/);
+});
+
+test("does not ignore a value of the wrong type", (t) => {
+    const log_error = t.mock.method(console, "error", () => undefined);
+    for (const wrong_values of [
+        {useManualProxy: "true", proxyRules: "http://user:secret@proxy.example.com"},
+        {proxyRules: ["http://user:secret@proxy.example.com"]},
+        {autoUpdate: "false"},
+        {quitOnClose: null},
+    ]) {
+        const configuration = read_content(t, JSON.stringify(wrong_values));
+        assert.deepEqual(configuration, damaged, JSON.stringify(wrong_values));
+    }
+    const log = inspect(
+        log_error.mock.calls.map((call) => call.arguments),
+        {depth: null},
+    );
+    assert.match(log, /autoUpdate/);
+    assert.doesNotMatch(log, /secret/);
+});
