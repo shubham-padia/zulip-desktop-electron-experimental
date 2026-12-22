@@ -4,6 +4,7 @@ import js from "@eslint/js";
 import {defineConfig} from "eslint/config";
 import prettier from "eslint-config-prettier";
 import {createTypeScriptImportResolver} from "eslint-import-resolver-typescript";
+import formatjs from "eslint-plugin-formatjs";
 import * as importX from "eslint-plugin-import-x";
 import unicorn from "eslint-plugin-unicorn";
 import globals from "globals";
@@ -23,6 +24,7 @@ export default defineConfig(
     tseslint_configs.strictTypeChecked,
     tseslint_configs.stylisticTypeChecked,
     {
+        plugins: {formatjs},
         linterOptions: {
             reportUnusedDisableDirectives: true,
         },
@@ -35,6 +37,7 @@ export default defineConfig(
             },
         },
         settings: {
+            formatjs: {additionalFunctionNames: ["$t"]},
             "import-x/resolver-next": [createTypeScriptImportResolver()],
         },
         rules: {
@@ -78,6 +81,9 @@ export default defineConfig(
             "arrow-body-style": "error",
             curly: "error",
             eqeqeq: "error",
+            "formatjs/enforce-default-message": ["error", "literal"],
+            "formatjs/enforce-placeholders": "error",
+            "formatjs/no-id": "error",
             "guard-for-in": "error",
             "import-x/extensions": ["error", "ignorePackages"],
             "import-x/first": "error",
