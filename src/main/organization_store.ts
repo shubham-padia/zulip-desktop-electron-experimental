@@ -27,6 +27,14 @@ const file_schema = z.looseObject({
     active_organization_id: z.catch(z.nullable(z.string()), null),
 });
 
+function is_complete(value: Record<string, unknown>): boolean {
+    const {data} = file_schema.safeParse(value);
+    return (
+        data?.organizations.every((stored) => organization_schema.safeParse(stored).success) ??
+        false
+    );
+}
+
 // Owns the list of organizations, in the order that the user sees.  Emits
 // "change" after each change to the organizations or the choice of active
 // organization.
@@ -34,21 +42,29 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
     readonly #file: JsonFile;
     // Includes fields that a newer version may have written.
     readonly #stored_data: Record<string, unknown>;
-    // Entries that this version cannot read.  They stay in the file, so that a
-    // newer version, or a person, can still recover them.
-    readonly #unreadable_organizations: unknown[] = [];
+    // Entries that this version cannot read.  They stay in the file until the
+    // user knows about them.
+    #unreadable_organizations: readonly unknown[] = [];
+    readonly #is_list_lost: boolean;
     #organizations: readonly Organization[];
     #active_organization_id: string | null;
 
     constructor(file: JsonFile) {
         super();
         this.#file = file;
+        // The backup may have an organization that is damaged in the file.
         const {data} = file_schema.safeParse(
-            file.read((value) => file_schema.safeParse(value).success),
+            file.read(is_complete) ?? file.read((value) => file_schema.safeParse(value).success),
         );
+        this.#is_list_lost = file.damage === "lost";
         this.#stored_data = data ?? {};
         this.#organizations = this.#read_organizations(data?.organizations ?? []);
         this.#active_organization_id = data?.active_organization_id ?? null;
+    }
+
+    // Whether the user has organizations that the app cannot show.
+    get is_incomplete(): boolean {
+        return this.#is_list_lost || this.#unreadable_organizations.length > 0;
     }
 
     get organizations(): readonly Organization[] {
@@ -94,6 +110,19 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
         );
     }
 
+    // For when the user knows that some are missing.  A copy of the damaged file
+    // stays.
+    forget_unreadable(): void {
+        const unreadable_organizations = this.#unreadable_organizations;
+        this.#unreadable_organizations = [];
+        try {
+            this.#save(this.#organizations);
+        } catch (error) {
+            this.#unreadable_organizations = unreadable_organizations;
+            throw error;
+        }
+    }
+
     set_active(organization_id: string): void {
         if (this.get(organization_id) === undefined) {
             return;
@@ -111,15 +140,17 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
     // One damaged organization must not take the others with it.
     #read_organizations(stored_organizations: unknown[]): Organization[] {
         const organizations = [];
+        const unreadable_organizations = [];
         for (const stored of stored_organizations) {
             const result = organization_schema.safeParse(stored);
             if (result.success) {
                 organizations.push(result.data);
             } else {
                 console.error("Ignoring an organization that cannot be read.", result.error);
-                this.#unreadable_organizations.push(stored);
+                unreadable_organizations.push(stored);
             }
         }
+        this.#unreadable_organizations = unreadable_organizations;
         return organizations;
     }
 

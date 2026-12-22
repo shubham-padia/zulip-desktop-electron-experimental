@@ -62,7 +62,7 @@ test("remembers the active organization", (t) => {
     assert.deepEqual(store.active_organization, first);
 });
 
-test("keeps what it cannot read in the file", (t) => {
+test("keeps what it cannot read in the file until the user knows", (t) => {
     const log_error = t.mock.method(console, "error", () => undefined);
     const file = make_file(t);
     const good_organization = {
@@ -76,10 +76,16 @@ test("keeps what it cannot read in the file", (t) => {
     });
     const store = new OrganizationStore(file);
     assert.deepEqual(names(store), ["good"]);
-    assert.equal(log_error.mock.callCount(), 2);
+    assert.equal(store.is_incomplete, true);
+    assert.equal(log_error.mock.callCount(), 3);
 
     store.set_active(good_organization.organization_id);
     assert.deepEqual(file.read()?.["organizations"], [good_organization, ...damaged_organizations]);
+
+    store.forget_unreadable();
+    const next_store = new OrganizationStore(file);
+    assert.deepEqual(next_store.organizations, [good_organization]);
+    assert.equal(next_store.is_incomplete, false);
 });
 
 test("changes nothing when saving fails", (t) => {
@@ -117,6 +123,35 @@ test("goes back to the last good file if the list is damaged", (t) => {
     fs.writeFileSync(file.file_path, JSON.stringify({organizations: "damaged"}));
     assert.deepEqual(names(new OrganizationStore(file)), ["good"]);
     assert.deepEqual(names(new OrganizationStore(file)), ["good"]);
+});
+
+test("takes a damaged organization from the backup", (t) => {
+    t.mock.method(console, "error", () => undefined);
+    const file = make_file(t);
+    const store = new OrganizationStore(file);
+    const organizations = [
+        store.add(make_server_settings("first")),
+        store.add(make_server_settings("second")),
+    ];
+    const damaged_organizations = [organizations[0], {...organizations[1], url: "damaged"}];
+    fs.writeFileSync(file.file_path, JSON.stringify({organizations: damaged_organizations}));
+    const next_store = new OrganizationStore(file);
+    assert.deepEqual(next_store.organizations, organizations);
+    assert.equal(next_store.is_incomplete, false);
+});
+
+test("says that the list is lost until there is a new one", (t) => {
+    t.mock.method(console, "error", () => undefined);
+    const file = make_file(t);
+    fs.writeFileSync(file.file_path, "{");
+    const store = new OrganizationStore(file);
+    assert.equal(store.is_incomplete, true);
+    // The app can add one for the administrator before the window opens.
+    store.add(make_server_settings("new"));
+    store.forget_unreadable();
+    const next_store = new OrganizationStore(file);
+    assert.deepEqual(names(next_store), ["new"]);
+    assert.equal(next_store.is_incomplete, false);
 });
 
 test("keeps what a newer version of the app has written", (t) => {

@@ -65,11 +65,13 @@ export const test = base.extend<Fixtures>({
         const app = await start_once_if_broken(async () =>
             _electron.launch({args: [...switches, REPOSITORY_ROOT]}),
         );
+        // Playwright forgets the process once it has ended.
+        const process = app.process();
         await use(app);
         // Quitting normally can take a minute on a busy computer, because
         // Chromium waits for threads with a low priority.
         const closed = app.waitForEvent("close");
-        app.process().kill("SIGKILL");
+        process.kill("SIGKILL");
         await closed;
     },
     async shell({app}, use) {
@@ -133,6 +135,30 @@ export async function record_opened_links(
         return opened_links;
     });
     return async () => links.jsonValue();
+}
+
+// Does as if the window opened, without taking over the screen.  Returns the
+// messages that the app then shows, without showing them.
+export async function read_start_messages(
+    app: ElectronApplication,
+): Promise<Electron.MessageBoxOptions[]> {
+    // The window is ready for this once it loads its page.
+    await wait_for_page(app, "app://shell");
+    return app.evaluate(async ({BrowserWindow, dialog}) => {
+        const messages: Electron.MessageBoxOptions[] = [];
+        const show_message = async (
+            _window: unknown,
+            options: Electron.MessageBoxOptions,
+        ): Promise<Electron.MessageBoxReturnValue> => {
+            messages.push(options);
+            return {response: 0, checkboxChecked: false};
+        };
+        Object.assign(dialog, {showMessageBox: show_message});
+        BrowserWindow.getAllWindows()[0]!.emit("show");
+        // The messages come one after the other.
+        await new Promise(setImmediate);
+        return messages;
+    });
 }
 
 // Returns the page of the shell or of an organization.

@@ -1,7 +1,8 @@
 import path from "node:path";
 
-import {type WebContents, app} from "electron/main";
+import {type BrowserWindow, type WebContents, app, dialog} from "electron/main";
 
+import {$t} from "../shared/i18n.ts";
 import type {ShellState} from "../shared/shell_ipc.ts";
 
 import {add_organization} from "./add_organization.ts";
@@ -29,16 +30,37 @@ async function run_app(): Promise<void> {
     // zulip-desktop keeps its files in a folder named "config", which must stay
     // as it is for people who go back to it.
     const state_directory = path.join(app.getPath("userData"), "state");
-    const settings = new SettingsStore(
-        new JsonFile(path.join(state_directory, "settings.json")),
-        managed_configuration.settings,
-    );
+    const settings_file = new JsonFile(path.join(state_directory, "settings.json"));
+    const settings = new SettingsStore(settings_file, managed_configuration.settings);
 
     const window = create_shell_window();
     hide_on_close(window, settings);
-    const organizations = new OrganizationStore(
-        new JsonFile(path.join(state_directory, "organizations.json")),
-    );
+    const organizations_file = new JsonFile(path.join(state_directory, "organizations.json"));
+    const organizations = new OrganizationStore(organizations_file);
+    const settings_damage = settings_file.damage;
+    show_start_problems(window, [
+        ...(managed_configuration.is_damaged ? [managed_configuration_problem] : []),
+        ...(settings_damage === "none"
+            ? []
+            : [
+                  () => {
+                      replace_damaged_file(() => {
+                          settings.update({});
+                      });
+                      return damaged_settings_problem(settings_damage, state_directory);
+                  },
+              ]),
+        ...(organizations.is_incomplete
+            ? [
+                  () => {
+                      replace_damaged_file(() => {
+                          organizations.forget_unreadable();
+                      });
+                      return lost_list_problem(state_directory);
+                  },
+              ]
+            : []),
+    ]);
     const pages = new OrganizationPages(window, organizations);
     connect_shell({shell: window.webContents, settings, organizations, pages});
     if (!app.commandLine.hasSwitch(HIDDEN_SWITCH) && !settings.current.start_hidden) {
@@ -58,6 +80,78 @@ async function run_app(): Promise<void> {
     app.on("window-all-closed", () => {
         app.quit();
     });
+}
+
+type StartProblem = {message: string; detail: string};
+
+// Tells the user about these one after the other, when the window opens.  Each
+// function runs just before its dialog appears.
+function show_start_problems(window: BrowserWindow, problems: (() => StartProblem)[]): void {
+    window.once("show", () => {
+        void (async () => {
+            for (const problem of problems) {
+                await dialog.showMessageBox(window, {type: "warning", ...problem()});
+            }
+        })();
+    });
+}
+
+function managed_configuration_problem(): StartProblem {
+    return {
+        message: $t({defaultMessage: "Error loading global_config"}),
+        detail: $t({
+            defaultMessage:
+                "We encountered an error while reading global_config.json, please make sure the file contains valid JSON and valid values.",
+        }),
+    };
+}
+
+// Otherwise, each start would tell the user about it again.
+function replace_damaged_file(save: () => void): void {
+    try {
+        save();
+    } catch (error) {
+        console.error("Could not replace a damaged file.", error);
+    }
+}
+
+function damaged_settings_problem(damage: "restored" | "lost", directory: string): StartProblem {
+    if (damage === "restored") {
+        // Somebody may have changed the file by hand since the app saved it.
+        return {
+            message: $t({defaultMessage: "Check your settings"}),
+            detail: $t(
+                {
+                    defaultMessage:
+                        "Your settings are damaged, so Zulip uses the last ones that it saved. Check them. The damaged settings are still in {directory}.",
+                },
+                {directory},
+            ),
+        };
+    }
+    return {
+        message: $t({defaultMessage: "Some of your settings are lost"}),
+        detail: $t(
+            {
+                defaultMessage:
+                    "Your settings are damaged, so Zulip uses the default for those that it can't read. Check them. The damaged settings are still in {directory}.",
+            },
+            {directory},
+        ),
+    };
+}
+
+function lost_list_problem(directory: string): StartProblem {
+    return {
+        message: $t({defaultMessage: "Some of your organizations are missing"}),
+        detail: $t(
+            {
+                defaultMessage:
+                    "The list of your organizations is damaged. You may have to add your previous organizations again. The damaged list is still in {directory}.",
+            },
+            {directory},
+        ),
+    };
 }
 
 function connect_shell({
@@ -116,6 +210,9 @@ async function main(): Promise<void> {
         await run_app();
     } catch (error) {
         console.error(error);
+        if (!app.commandLine.hasSwitch(HIDDEN_SWITCH)) {
+            dialog.showErrorBox($t({defaultMessage: "Zulip could not start"}), String(error));
+        }
         app.exit(1);
     }
 }
