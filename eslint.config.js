@@ -131,6 +131,7 @@ export default defineConfig(
             "unicorn/numeric-separators-style": "off",
             "unicorn/prefer-continue": "off",
             "unicorn/prefer-early-return": "off",
+            "unicorn/prefer-event-target": "off",
             "unicorn/prefer-global-this": "off",
             "unicorn/prefer-https": "off",
             "unicorn/prefer-private-class-fields": "off",
