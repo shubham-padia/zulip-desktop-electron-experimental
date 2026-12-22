@@ -110,6 +110,8 @@ export type ShellRequests = {
     // These open a dialog, and change the setting if the user chooses something.
     choose_download_directory: {params: undefined; result: undefined};
     choose_custom_css: {params: undefined; result: undefined};
+    // Saves a file with the logs in the download folder, and shows it there.
+    save_logs: {params: undefined; result: undefined};
     set_unread_image: {params: UnreadImage; result: undefined};
     check_for_updates: {params: undefined; result: undefined};
     // For a version that is available, or whose download failed.
@@ -138,6 +140,7 @@ export const shell_request_schemas: {
     update_settings: settings_changes_schema,
     choose_download_directory: z.undefined(),
     choose_custom_css: z.undefined(),
+    save_logs: z.undefined(),
     set_unread_image: unread_image_schema,
     check_for_updates: z.undefined(),
     download_update: z.undefined(),

@@ -29,6 +29,7 @@ type MenuContext = {
     pages: OrganizationPages;
     settings: SettingsStore;
     changes: ChangeSaver;
+    save_logs: () => void;
 };
 
 export function show_application_menu(context: MenuContext): void {
@@ -301,6 +302,14 @@ function tools_items(context: MenuContext): MenuItemConstructorOptions[] {
                     void open_in_browser(
                         `https://github.com/zulip/zulip-desktop/releases/tag/v${app.getVersion()}`,
                     );
+                },
+            },
+        ],
+        [
+            {
+                label: $t({defaultMessage: "Download app logs"}),
+                click() {
+                    context.save_logs();
                 },
             },
         ],

@@ -25,6 +25,7 @@ import {OrganizationPages} from "./organization_pages.ts";
 import {OrganizationStore} from "./organization_store.ts";
 import {ProxySwitch} from "./proxy.ts";
 import {delete_removed_data} from "./removed_data.ts";
+import {save_logs} from "./save_logs.ts";
 import {secure_fetch} from "./secure_fetch.ts";
 import type {Fetch} from "./server_settings.ts";
 import {SettingsStore} from "./settings_store.ts";
@@ -176,7 +177,17 @@ async function run_app(): Promise<void> {
     flash_taskbar(window, pages, settings);
     show_tray_icon(window, unread_total, settings);
     const changes = new ChangeSaver();
-    show_application_menu({window, organizations, pages, settings, changes});
+    const save_app_logs = (): void => {
+        save_logs(logs_directory(), settings);
+    };
+    show_application_menu({
+        window,
+        organizations,
+        pages,
+        settings,
+        changes,
+        save_logs: save_app_logs,
+    });
     proxy_switch.on("change", () => {
         pages.reload_all();
     });
@@ -205,6 +216,7 @@ async function run_app(): Promise<void> {
         changes,
         unread_total,
         app_language,
+        save_logs: save_app_logs,
     });
     if (!app.commandLine.hasSwitch(HIDDEN_SWITCH) && !settings.current.start_hidden) {
         window.once("ready-to-show", () => {
@@ -341,6 +353,7 @@ function connect_shell({
     pages,
     unread_total,
     app_language,
+    save_logs: save_app_logs,
     updater,
 }: {
     window: BrowserWindow;
@@ -352,6 +365,7 @@ function connect_shell({
     pages: OrganizationPages;
     unread_total: UnreadTotal;
     app_language: AppLanguage;
+    save_logs: () => void;
     updater: Updater | undefined;
 }): void {
     const shell = window.webContents;
@@ -449,6 +463,9 @@ function connect_shell({
                     settings.update({custom_css_path});
                 });
             }
+        },
+        save_logs() {
+            save_app_logs();
         },
         set_unread_image(image) {
             unread_total.set_image(image);

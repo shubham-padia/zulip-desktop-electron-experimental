@@ -111,11 +111,19 @@ function is_own_upload(
     return is_own_request && is_uploaded_file(organization_url, first_url);
 }
 
-function download_directory(settings: SettingsStore): string {
+export function download_directory(settings: SettingsStore): string {
     const {download_directory: directory} = settings.current;
-    return directory !== null && is_usable_directory(directory)
-        ? directory
-        : app.getPath("downloads");
+    if (directory !== null && is_usable_directory(directory)) {
+        return directory;
+    }
+    const system_directory = app.getPath("downloads");
+    try {
+        // Linux names this folder even if it does not exist.
+        fs.mkdirSync(system_directory, {recursive: true});
+    } catch (error) {
+        console.error("Could not make the downloads folder.", error);
+    }
+    return system_directory;
 }
 
 // The folder may be on a disk that is not connected, or that is read-only.
