@@ -59,8 +59,12 @@ export class OrganizationFinder {
         if (server_settings === undefined || this.#get_existing(url) !== undefined) {
             throw new Error("This organization cannot be added.");
         }
+        return this.#activate(() => this.#organizations.add(server_settings));
+    }
+
+    #activate(add: () => Organization): SaveFailure | null {
         try {
-            const {organization_id} = this.#organizations.add(server_settings);
+            const {organization_id} = add();
             this.#organizations.set_active(organization_id);
         } catch (error) {
             console.error("Could not save an organization.", error);

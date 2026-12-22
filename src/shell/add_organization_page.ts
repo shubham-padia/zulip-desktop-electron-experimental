@@ -320,13 +320,17 @@ async function connect(
         if (!is_wanted()) {
             return undefined;
         }
-        const failure = await desktop_app.add_organization({url});
-        if (failure !== null) {
-            return {status: "not_saved", failure};
-        }
+        return await finish(desktop_app.add_organization({url}));
     } catch (error) {
         console.error(error);
         return {status: "unknown"};
+    }
+}
+
+async function finish(adding: Promise<SaveFailure | null>): Promise<Problem | undefined> {
+    const failure = await adding;
+    if (failure !== null) {
+        return {status: "not_saved", failure};
     }
     close_add_organization_page();
     return undefined;

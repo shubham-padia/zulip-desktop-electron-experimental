@@ -4,6 +4,7 @@ import {shell as file_manager} from "electron/common";
 import {type BrowserWindow, app, dialog, net, powerMonitor, screen, session} from "electron/main";
 
 import {$t, isolate} from "../shared/i18n.ts";
+import type {SaveFailure} from "../shared/save_failure.ts";
 import type {ShellState} from "../shared/shell_ipc.ts";
 
 import {describe_account} from "./account_names.ts";
@@ -477,6 +478,14 @@ function connect_shell({
         }
     }
 
+    function report_added(failure: SaveFailure | null): SaveFailure | null {
+        if (failure === null) {
+            // Saving works again, so an older problem is over.
+            changes.dismiss();
+        }
+        return failure;
+    }
+
     async function disconnect_organization(organization_id: string): Promise<void> {
         const organization = organizations.get(organization_id);
         if (organization === undefined) {
@@ -518,14 +527,7 @@ function connect_shell({
         get_languages: () => app_language.languages,
         get_spelling_languages: () => list_spelling_languages(settings, shell.session),
         find_organization: async (params) => finder.find(params),
-        add_organization(params) {
-            const failure = finder.add(params);
-            if (failure === null) {
-                // Saving works again, so an older problem is over.
-                changes.dismiss();
-            }
-            return failure;
-        },
+        add_organization: (params) => report_added(finder.add(params)),
         retry_failed_connections() {
             pages.retry_failed_connections();
             updater?.retry_failed_check();
