@@ -27,6 +27,9 @@ export function general_section(state: ShellState): Section {
             {
                 title: $t({defaultMessage: "Window"}),
                 rows: [
+                    checkbox_row(state, "show_organization_list", {
+                        label: $t({defaultMessage: "Show the organization list"}),
+                    }),
                     checkbox_row(state, "quit_on_close", {
                         label: $t({defaultMessage: "Quit when you close the window"}),
                         hint: state.settings.quit_on_close

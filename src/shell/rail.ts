@@ -33,6 +33,14 @@ export function initialize_rail(): HTMLElement {
 export function render_rail(state: ShellState): void {
     last_state = state;
     element.ariaLabel = $t({defaultMessage: "Organizations"});
+    const is_hidden = !state.settings.show_organization_list;
+    const {activeElement: focused} = document;
+    if (is_hidden && focused instanceof HTMLElement && element.contains(focused)) {
+        // Otherwise, the browser would do this too late for the shell to move
+        // the focus to the page.
+        focused.blur();
+    }
+    element.hidden = is_hidden;
     element.classList.toggle("is-offline", !navigator.onLine);
     render(rail_template(state), element);
     // The arrow makes the list shorter, so it has to be there before scrolling.

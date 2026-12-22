@@ -53,6 +53,7 @@ const NEW_NAMES: ReadonlyMap<string, keyof Settings> = new Map([
     ["proxyRules", "proxy_rules"],
     ["quitOnClose", "quit_on_close"],
     ["showNotification", "show_notifications"],
+    ["showSidebar", "show_organization_list"],
     ["spellcheckerLanguages", "spelling_languages"],
     ["startAtLogin", "start_at_login"],
     ["startMinimized", "start_hidden"],

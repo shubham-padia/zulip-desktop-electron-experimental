@@ -104,7 +104,10 @@ export const test = base.extend<Fixtures>({
         }
     },
     async shell({app}, use) {
-        await use(await wait_for_page(app, "app://shell"));
+        const shell = await wait_for_page(app, "app://shell");
+        // The page exists before its script runs and listens for the menu.
+        await expect(shell.locator(".rail-tools")).toBeAttached();
+        await use(shell);
     },
 });
 

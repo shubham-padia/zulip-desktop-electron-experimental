@@ -26,6 +26,9 @@ export function create_shell_window(settings: SettingsStore): BrowserWindow {
         backgroundColor: background_color("window", settings.current),
         webPreferences: {
             preload: path.join(import.meta.dirname, "../preload/shell.cjs"),
+            // An organization's page can cover all of the shell.  Chromium would
+            // then stop its layout, and the page would keep its size forever.
+            backgroundThrottling: false,
             // A download can end before the user has clicked in the shell.
             autoplayPolicy: "no-user-gesture-required",
         },

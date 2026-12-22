@@ -129,6 +129,8 @@
     "Set by your administrator": "Set by your administrator",
     "Settings": "Settings",
     "Show desktop notifications": "Show desktop notifications",
+    "Show organization list": "Show organization list",
+    "Show the organization list": "Show the organization list",
     "Show tray icon": "Show tray icon",
     "Some logins may still be on this computer. To remove them, quit Zulip and delete this folder: {folder}": "Some logins may still be on this computer. To remove them, quit Zulip and delete this folder: {folder}",
     "Some logins may still be on this computer. Zulip will try again the next time it starts.": "Some logins may still be on this computer. Zulip will try again the next time it starts.",

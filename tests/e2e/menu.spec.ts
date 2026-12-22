@@ -167,6 +167,43 @@ test("shows the version in the help menu", async ({app}) => {
     ]);
 });
 
+test("opens the settings, and brings back the list of organizations", async ({app, shell}) => {
+    await record_window_shown(app);
+    await click_menu_item(app, "App settings");
+    const checkbox = shell.getByLabel("Show the organization list");
+    await checkbox.click();
+    const organization_list = shell.getByRole("navigation", {name: "Organizations"});
+    await expect(organization_list).toBeHidden();
+    await click_menu_item(app, "Show organization list");
+    await expect(organization_list).toBeVisible();
+    await expect(checkbox).toBeChecked();
+
+    // The focus cannot stay in a list that goes away.
+    await organization_list.getByRole("button", {name: "First"}).focus();
+    await click_menu_item(app, "Show organization list");
+    await expect(organization_list).toBeHidden();
+    await expect(shell.getByRole("main")).toBeFocused();
+});
+
+test("opens the settings even if the shell is still starting", async ({app, shell}) => {
+    await record_window_shown(app);
+    await expect(shell.getByRole("button", {name: "First"})).toBeVisible();
+    const state = await shell.evaluate(async () => desktop_app.get_state());
+    await app.evaluate(({BrowserWindow, Menu}, saved_state) => {
+        const {ipc} = BrowserWindow.getAllWindows()[0]!.webContents;
+        ipc.removeHandler("shell-request:get_state");
+        ipc.handle("shell-request:get_state", () => {
+            const item = Menu.getApplicationMenu()!
+                .items.flatMap((menu) => menu.submenu?.items ?? [])
+                .find(({label}) => label === "App settings")!;
+            Reflect.apply(item.click, item, []);
+            return saved_state;
+        });
+    }, state);
+    await shell.reload();
+    await expect(shell.getByRole("navigation", {name: "App settings"})).toBeVisible();
+});
+
 test("zooms and reloads only the active organization", async ({app, servers}) => {
     const [first_page, second_page] = await Promise.all(
         servers.map(async (server) => wait_for_page(app, server.url)),
@@ -337,7 +374,7 @@ test("reloads an organization while the shell explains a problem", async ({
     await expect(problem).toBeHidden();
 
     await record_window_shown(app);
-    await click_menu_item(app, "Add organization");
+    await click_menu_item(app, "App settings");
     await expect.poll(async () => get_menu_item(app, "Reload")).toMatchObject({enabled: false});
 });
 

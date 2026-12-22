@@ -18,6 +18,7 @@ import {initialize_rail, render_rail} from "./rail.ts";
 import {set_draw} from "./redraw.ts";
 import {run, with_pending_settings} from "./requests.ts";
 import {handle_escape, settings_page} from "./settings/page.ts";
+import {open_settings} from "./settings/state.ts";
 import {draw_unread_image} from "./unread_image.ts";
 import {current_view, show_view} from "./view.ts";
 
@@ -26,6 +27,26 @@ type Page = "add_organization" | "organization" | "settings" | "welcome";
 const pane = document.createElement("div");
 pane.className = "pane";
 document.body.replaceChildren(initialize_rail(), pane);
+
+const download_sound = new Audio(new URL("sounds/ding.ogg", import.meta.url).href);
+// The user can use the menu before the first drawing, which then shows the
+// result.
+desktop_app.on_command((command) => {
+    switch (command) {
+        case "add_organization":
+            show_view("add_organization");
+            break;
+        case "open_settings":
+            open_settings();
+            break;
+        case "play_download_sound":
+            void download_sound.play();
+            break;
+        case "show_organization":
+            show_view("organization");
+            break;
+    }
+});
 
 let saved_state = await desktop_app.get_state();
 let shown_locale: string | undefined;
@@ -199,21 +220,7 @@ desktop_app.on_state((new_state) => {
     }
     send_unread_image();
 });
-const download_sound = new Audio(new URL("sounds/ding.ogg", import.meta.url).href);
-desktop_app.on_command((command) => {
-    switch (command) {
-        case "add_organization":
-            show_view("add_organization");
-            break;
-        case "play_download_sound":
-            void download_sound.play();
-            break;
-        case "show_organization":
-            show_view("organization");
-            break;
-    }
-});
-set_draw(draw);
 await load_translation();
+set_draw(draw);
 draw();
 send_unread_image();

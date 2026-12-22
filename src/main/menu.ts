@@ -154,6 +154,14 @@ function app_items(context: MenuContext): MenuItemConstructorOptions[] {
             ...setting_checkbox(context, "do_not_disturb"),
         },
         {
+            label: $t({defaultMessage: "App settings"}),
+            accelerator: "CommandOrControl+,",
+            click() {
+                show_window(window);
+                send_shell_command(window.webContents, "open_settings");
+            },
+        },
+        {
             ...web_app_item(
                 context,
                 $t({defaultMessage: "Keyboard shortcuts"}),
@@ -297,6 +305,11 @@ function appearance_items(context: MenuContext): MenuItemConstructorOptions[] {
         {
             label: $t({defaultMessage: "Show tray icon"}),
             ...setting_checkbox(context, "show_tray_icon"),
+        },
+        {
+            label: $t({defaultMessage: "Show organization list"}),
+            accelerator: "CommandOrControl+Shift+S",
+            ...setting_checkbox(context, "show_organization_list"),
         },
         ...(process.platform === "darwin"
             ? []
@@ -471,7 +484,8 @@ function help_items(): MenuItemConstructorOptions[] {
     ];
 }
 
-type BooleanSetting = "auto_hide_menu_bar" | "do_not_disturb" | "show_tray_icon";
+type BooleanSetting =
+    "auto_hide_menu_bar" | "do_not_disturb" | "show_organization_list" | "show_tray_icon";
 
 function setting_checkbox(
     {settings, changes}: MenuContext,

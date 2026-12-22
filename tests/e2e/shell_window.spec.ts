@@ -26,6 +26,16 @@ test("shell cannot use Node.js or leave its page", async ({app, shell}) => {
     expect(await opened_links()).toEqual(["https://example.com/"]);
 });
 
+// Otherwise, the organization list could not come back once a page covers the
+// whole window.  Playwright makes every page visible, so a test cannot see that.
+test("the shell goes on when a page covers it", async ({app, shell}) => {
+    await expect(shell.getByRole("main")).toBeAttached();
+    const is_throttled = await app.evaluate(({BrowserWindow}) =>
+        BrowserWindow.getAllWindows()[0]!.webContents.getBackgroundThrottling(),
+    );
+    expect(is_throttled).toBe(false);
+});
+
 test("a second copy of the app exits", async ({app, shell, user_data_directory}) => {
     await expect(shell.getByRole("main")).toBeAttached();
     const is_window_shown = await record_window_shown(app);

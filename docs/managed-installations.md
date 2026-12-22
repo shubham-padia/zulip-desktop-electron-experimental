@@ -43,6 +43,7 @@ again.
 | `promptDownload`        | asks where to save each download                                               | `false` |
 | `quitOnClose`           | quits when the user closes the window                                          | `false` |
 | `showNotification`      | shows notifications                                                            | `true`  |
+| `showSidebar`           | shows the list of organizations                                                | `true`  |
 | `silent`                | plays no notification sounds                                                   | `false` |
 | `startAtLogin`          | starts when the user logs in to the computer                                   | `false` |
 | `startMinimized`        | starts without showing its window                                              | `false` |

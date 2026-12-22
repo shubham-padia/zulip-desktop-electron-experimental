@@ -11,6 +11,7 @@ export const settings_schema = z.object({
     start_at_login: z.boolean(),
     // How the app itself looks.  Each organization has its own setting.
     theme: theme_schema,
+    show_organization_list: z.boolean(),
     start_hidden: z.boolean(),
     quit_on_close: z.boolean(),
     show_notifications: z.boolean(),
@@ -56,6 +57,7 @@ export const default_settings: Settings = {
     language: null,
     start_at_login: false,
     theme: "automatic",
+    show_organization_list: true,
     start_hidden: false,
     quit_on_close: false,
     show_notifications: true,

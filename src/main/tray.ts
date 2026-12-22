@@ -6,6 +6,7 @@ import {type BrowserWindow, Menu, type MenuItemConstructorOptions, Tray, app} fr
 import {$t} from "../shared/i18n.ts";
 
 import type {SettingsStore} from "./settings_store.ts";
+import {send_shell_command} from "./shell_ipc.ts";
 import type {UnreadTotal} from "./unread_total.ts";
 import {show_window} from "./window_visibility.ts";
 
@@ -84,6 +85,13 @@ function menu_items(window: BrowserWindow): MenuItemConstructorOptions[] {
             label: "Zulip",
             click() {
                 show_window(window);
+            },
+        },
+        {
+            label: $t({defaultMessage: "Settings"}),
+            click() {
+                show_window(window);
+                send_shell_command(window.webContents, "open_settings");
             },
         },
         {type: "separator"},
