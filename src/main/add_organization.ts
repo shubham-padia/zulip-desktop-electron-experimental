@@ -1,12 +1,11 @@
-import {net} from "electron/main";
-
 import type {AddOrganizationResult} from "../shared/shell_ipc.ts";
 
 import type {OrganizationStore} from "./organization_store.ts";
-import {fetch_server_settings, parse_organization_address} from "./server_settings.ts";
+import {type Fetch, fetch_server_settings, parse_organization_address} from "./server_settings.ts";
 
 export async function add_organization(
     organizations: OrganizationStore,
+    fetch: Fetch,
     {address}: {address: string},
 ): Promise<AddOrganizationResult> {
     const server_url = parse_organization_address(address);
@@ -14,10 +13,7 @@ export async function add_organization(
         return {status: "invalid_address"};
     }
 
-    const result = await fetch_server_settings(
-        async (url, options) => net.fetch(url, options),
-        server_url,
-    );
+    const result = await fetch_server_settings(fetch, server_url);
     if (result.status !== "ok") {
         return result;
     }

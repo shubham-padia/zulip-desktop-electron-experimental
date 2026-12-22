@@ -6,6 +6,7 @@ import {
     type WebContents,
     app,
     dialog,
+    net,
     powerMonitor,
     session,
 } from "electron/main";
@@ -19,6 +20,8 @@ import {managed_configuration_path, read_managed_configuration} from "./managed_
 import {OrganizationPages} from "./organization_pages.ts";
 import {OrganizationStore} from "./organization_store.ts";
 import {delete_removed_data} from "./removed_data.ts";
+import {secure_fetch} from "./secure_fetch.ts";
+import type {Fetch} from "./server_settings.ts";
 import {SettingsStore} from "./settings_store.ts";
 import {handle_shell_requests, send_shell_state} from "./shell_ipc.ts";
 import {register_shell_scheme, serve_shell} from "./shell_protocol.ts";
@@ -27,6 +30,10 @@ import {handle_closing, show_window} from "./window_visibility.ts";
 
 // Starts the app without showing its window.
 const HIDDEN_SWITCH = "hidden";
+
+// The answer decides which address the app adds.
+const fetch_from_server: Fetch = async (url, options) =>
+    secure_fetch((request_options) => net.request(request_options), url, options);
 
 async function run_app(): Promise<void> {
     register_shell_scheme();
@@ -226,7 +233,8 @@ function connect_shell({
 
     handle_shell_requests(shell, {
         get_state,
-        add_organization: async (params) => add_organization(organizations, params),
+        add_organization: async (params) =>
+            add_organization(organizations, fetch_from_server, params),
         retry_connection({organization_id}) {
             pages.get(organization_id)?.retry_now();
         },

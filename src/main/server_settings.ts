@@ -19,7 +19,7 @@ export type ServerSettingsResult =
     // Something answered, but it is not a Zulip organization.
     | {status: "not_zulip"};
 
-type Fetch = (url: string, options: RequestInit) => Promise<Response>;
+export type Fetch = (url: string, options: RequestInit) => Promise<Response>;
 
 // Zulip allows names of 40 characters.  Another server could send megabytes.
 const MAXIMUM_TEXT_LENGTH = 100;
