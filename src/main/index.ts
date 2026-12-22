@@ -15,6 +15,7 @@ import {handle_downloads} from "./downloads.ts";
 import {flash_taskbar} from "./flash_taskbar.ts";
 import {JsonFile} from "./json_file.ts";
 import {AppLanguage} from "./language.ts";
+import {log_shell_problems, write_log_file} from "./log_file.ts";
 import {managed_configuration_path, read_managed_configuration} from "./managed_configuration.ts";
 import {ManagedOrganizations} from "./managed_organizations.ts";
 import {show_application_menu} from "./menu.ts";
@@ -53,6 +54,16 @@ const WINDOWS_APP_ID = "org.zulip.zulip-electron";
 const HIDDEN_SWITCH = "hidden";
 const MANAGED_CONFIGURATION_SWITCH = "managed-configuration";
 
+// zulip-desktop keeps its files in a folder named "config", which must stay as
+// it is for people who go back to it.
+function state_directory(): string {
+    return path.join(app.getPath("userData"), "state");
+}
+
+function logs_directory(): string {
+    return path.join(state_directory(), "logs");
+}
+
 // The answer decides which address the app adds.
 const fetch_from_server: Fetch = async (url, options) =>
     secure_fetch((request_options) => net.request(request_options), url, options);
@@ -68,11 +79,8 @@ async function run_app(): Promise<void> {
     await app.whenReady();
 
     const managed_configuration = read_managed_configuration(find_managed_configuration());
-    // zulip-desktop keeps its files in a folder named "config", which must stay
-    // as it is for people who go back to it.
     const zulip_desktop_directory = path.join(app.getPath("userData"), "config");
-    const state_directory = path.join(app.getPath("userData"), "state");
-    const settings_file = new JsonFile(path.join(state_directory, "settings.json"));
+    const settings_file = new JsonFile(path.join(state_directory(), "settings.json"));
     const unsaved_settings = import_settings(zulip_desktop_directory, settings_file);
     const settings = new SettingsStore(
         settings_file,
@@ -96,14 +104,15 @@ async function run_app(): Promise<void> {
         icons_directory,
     });
     const window = create_shell_window();
+    log_shell_problems(window.webContents);
     remember_window_state(
         window,
-        new JsonFile(path.join(state_directory, "window.json")),
+        new JsonFile(path.join(state_directory(), "window.json")),
         (point) => screen.getDisplayNearestPoint(point).workArea,
     );
     show_context_menus(window.webContents, window, () => ({x: 0, y: 0}));
-    const organizations_file = new JsonFile(path.join(state_directory, "organizations.json"));
-    const import_file = new JsonFile(path.join(state_directory, "import.json"));
+    const organizations_file = new JsonFile(path.join(state_directory(), "organizations.json"));
+    const import_file = new JsonFile(path.join(state_directory(), "import.json"));
     const is_something_missing = import_organizations({
         zulip_desktop_directory,
         organizations_file,
@@ -120,7 +129,7 @@ async function run_app(): Promise<void> {
                       replace_damaged_file(() => {
                           settings.update({});
                       });
-                      return damaged_settings_problem(settings_damage, state_directory);
+                      return damaged_settings_problem(settings_damage, state_directory());
                   },
               ]),
         ...(organizations.is_incomplete
@@ -129,7 +138,7 @@ async function run_app(): Promise<void> {
                       replace_damaged_file(() => {
                           organizations.forget_unreadable();
                       });
-                      return lost_list_problem(state_directory);
+                      return lost_list_problem(state_directory());
                   },
               ]
             : []),
@@ -184,7 +193,7 @@ async function run_app(): Promise<void> {
         managed_configuration.organization_addresses,
     );
     void managed_organizations.add_missing();
-    const updater = start_updates({window, pages, settings, state_directory});
+    const updater = start_updates({window, pages, settings, state_directory: state_directory()});
     connect_shell({
         window,
         settings,
@@ -465,6 +474,10 @@ async function main(): Promise<void> {
         return;
     }
 
+    write_log_file(logs_directory());
+    console.log(
+        `Starting Zulip ${app.getVersion()} on ${process.platform} ${process.getSystemVersion()}.`,
+    );
     try {
         await run_app();
     } catch (error) {
