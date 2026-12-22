@@ -23,7 +23,9 @@ export function organizations_section({organizations}: ShellState): Section {
                 rows: [
                     {
                         label: title,
-                        search_text: organizations.map(({name, url}) => `${name} ${url}`).join(" "),
+                        search_text: organizations
+                            .map(({name, url, account}) => `${name} ${url} ${account?.email ?? ""}`)
+                            .join(" "),
                         content: organization_list(organizations),
                     },
                 ],
@@ -93,12 +95,13 @@ function organization_list(organizations: readonly OrganizationSummary[]): Templ
 }
 
 function organization_item(organization: OrganizationSummary, index: number): TemplateResult {
-    const {name, url, can_disconnect} = organization;
+    const {name, url, account, can_disconnect} = organization;
     return html`<li>
         ${organization_icon(organization)}
         <div class="who">
             <b><bdi>${name}</bdi></b
-            ><small>${display_url(url)}</small>${problem_line(organization)}
+            ><small>${display_url(url)}</small
+            >${account === null ? nothing : html`<small><bdi>${account.email}</bdi></small>`}${problem_line(organization)}
         </div>
         ${
             can_disconnect

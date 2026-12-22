@@ -38,6 +38,7 @@ test.describe("with two accounts on one server", () => {
         await expect(rows.nth(0)).toHaveAttribute("title", /^.Example. \(.Ada.\)$/);
         await expect(rows.nth(1)).toHaveAttribute("title", /^.Example. \(.Grace.\)$/);
         await expect(rows.nth(1)).toHaveAccessibleName(/Grace/);
+        await expect(shell.locator(".org-account")).toHaveText(["A", "G"]);
 
         const menu_labels = await app.evaluate(({Menu}) =>
             Menu.getApplicationMenu()!.items.flatMap(({submenu}) =>
@@ -55,6 +56,7 @@ test.describe("with two accounts on one server", () => {
         ]);
         await expect(rows).toHaveCount(1);
         await expect(rows.nth(0)).toHaveAttribute("title", "Example");
+        await expect(shell.locator(".org-account")).toHaveCount(0);
     });
 
     test("the settings find an account by its full name", async ({app, shell, servers}) => {

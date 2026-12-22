@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
 
-import {display_name} from "../../src/main/account_names.ts";
+import {describe_account, display_name} from "../../src/main/account_names.ts";
 import type {Organization} from "../../src/main/organization_store.ts";
 
 function make_organization(
@@ -30,6 +30,7 @@ function display_names(organizations: Organization[], is_logged_out = false): st
     );
 }
 
+const ACUTE_ACCENT = "\u{301}";
 const ADA = {full_name: "Ada", email: "ada@example.com"};
 const ADA_ADMIN = {full_name: "Ada", email: "admin@example.com"};
 const GRACE = {full_name: "Grace", email: "grace@example.com"};
@@ -82,4 +83,53 @@ test("shows the email address if two accounts have the same name", () => {
         ]),
         ["Example (ada@example.com)", "Example (admin@example.com)", "Example (Grace)"],
     );
+});
+
+test("describes an account with a letter and the email address", () => {
+    const organizations = [
+        make_organization("1", {user: {...ADA, full_name: ` e${ACUTE_ACCENT}lodie`}}),
+        make_organization("2", {user: {...GRACE, full_name: " "}}),
+        make_organization("3"),
+        make_organization("4", {user: ADA, url: "https://other.example.com"}),
+    ];
+    assert.deepEqual(
+        organizations.map((organization) => describe_account(organization, organizations)),
+        [
+            {mark: `E${ACUTE_ACCENT}`, email: "ada@example.com"},
+            {mark: "", email: "grace@example.com"},
+            null,
+            null,
+        ],
+    );
+});
+
+test("takes the first letter that people can see", () => {
+    const ZERO_WIDTH_SPACE = "\u{200B}";
+    const WORD_JOINER = "\u{2060}";
+    const EMPTY_BRAILLE_PATTERN = "\u{2800}";
+    const organizations = [
+        make_organization("1", {user: {...ADA, full_name: `${ZERO_WIDTH_SPACE} ada`}}),
+        make_organization("2", {user: {...GRACE, full_name: `${WORD_JOINER}grace`}}),
+        make_organization("3", {user: {...ADA_ADMIN, full_name: ZERO_WIDTH_SPACE}}),
+        make_organization("4", {user: {...ADA, full_name: `${EMPTY_BRAILLE_PATTERN}zoe`}}),
+    ];
+    assert.deepEqual(
+        organizations.map((organization) => describe_account(organization, organizations)?.mark),
+        ["A", "G", "", "Z"],
+    );
+});
+
+test("numbers the accounts if two have the same letter", () => {
+    const personal = make_organization("a", {user: {...ADA, full_name: "ada"}});
+    const admin = make_organization("b", {user: {...ADA_ADMIN, full_name: "Ada (admin)"}});
+    const other = make_organization("c", {user: GRACE});
+    function marks(organizations: Organization[]): (string | undefined)[] {
+        return organizations.map(
+            (organization) => describe_account(organization, organizations)?.mark,
+        );
+    }
+    assert.deepEqual(marks([personal, other]), ["A", "G"]);
+    assert.deepEqual(marks([personal, admin, other]), ["1", "2", "3"]);
+    // Moving an organization does not change its number.
+    assert.deepEqual(marks([other, admin, personal]), ["3", "2", "1"]);
 });

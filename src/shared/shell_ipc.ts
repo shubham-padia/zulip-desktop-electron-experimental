@@ -18,6 +18,9 @@ export type OrganizationSummary = {
     // Whether the name already says that nobody is logged in.
     is_named_as_logged_out: boolean;
     url: string;
+    // Only if there is another account on the same server, and somebody has
+    // logged in.
+    account: {mark: string; email: string} | null;
     // Null while the app has no copy of the icon.
     icon_url: string | null;
     // The version of a server that is too old for the web app to work well.

@@ -6,6 +6,7 @@ import {type BrowserWindow, app, dialog, net, powerMonitor, screen, session} fro
 import {$t, isolate} from "../shared/i18n.ts";
 import type {ShellState} from "../shared/shell_ipc.ts";
 
+import {describe_account} from "./account_names.ts";
 import {OrganizationFinder} from "./add_organization.ts";
 import {show_unread_badge} from "./badge.ts";
 import {ChangeSaver} from "./change_saver.ts";
@@ -427,6 +428,7 @@ function connect_shell({
                     name: pages.display_name(organization),
                     is_named_as_logged_out: pages.is_named_as_logged_out(organization),
                     url,
+                    account: describe_account(organization, organizations.organizations),
                     icon_url: icon_name && icon_address(icon_name),
                     outdated_version:
                         feature_level < MINIMUM_FEATURE_LEVEL && server_version !== UNKNOWN_VERSION

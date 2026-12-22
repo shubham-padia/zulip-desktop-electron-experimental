@@ -230,7 +230,8 @@ function organization_button(
             run(desktop_app.open_organization_menu({organization_id, x, y}));
         }}
     >
-        <span class="org-cell">${organization_icon(organization)}${problem_mark(organization)}</span
+        <span class="org-cell"
+            >${organization_icon(organization)}${account_mark(organization)}${problem_mark(organization)}</span
         >${unread_count > 0 ? html`<span class="count">${short_count(unread_count)}</span>` : nothing}<span
             class="org-shortcut"
             >${shortcut_digit === undefined ? "" : shown_shortcut(shortcut_digit)}</span
@@ -306,6 +307,13 @@ function organization_label(organization: OrganizationSummary): string {
 // Without a network, every organization would have the same mark.
 function rail_mark(organization: OrganizationSummary): ConnectionMark | undefined {
     return navigator.onLine ? connection_mark(organization) : undefined;
+}
+
+// Two accounts on one server have the same icon.
+function account_mark({account}: OrganizationSummary): TemplateResult | typeof nothing {
+    return account === null || account.mark === ""
+        ? nothing
+        : html`<span class="org-account" aria-hidden="true">${account.mark}</span>`;
 }
 
 function problem_mark(organization: OrganizationSummary): TemplateResult | typeof nothing {
