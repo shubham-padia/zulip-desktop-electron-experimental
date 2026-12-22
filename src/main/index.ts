@@ -8,6 +8,7 @@ import {
     dialog,
     net,
     powerMonitor,
+    screen,
     session,
 } from "electron/main";
 
@@ -28,6 +29,7 @@ import {SettingsStore} from "./settings_store.ts";
 import {handle_shell_requests, send_shell_command, send_shell_state} from "./shell_ipc.ts";
 import {icon_address, register_shell_scheme, serve_shell} from "./shell_protocol.ts";
 import {create_shell_window} from "./shell_window.ts";
+import {remember_window_state} from "./window_state.ts";
 import {handle_closing, show_window} from "./window_visibility.ts";
 
 // Starts the app without showing its window.
@@ -59,6 +61,11 @@ async function run_app(): Promise<void> {
     const settings = new SettingsStore(settings_file, managed_configuration.settings);
 
     const window = create_shell_window();
+    remember_window_state(
+        window,
+        new JsonFile(path.join(state_directory, "window.json")),
+        (point) => screen.getDisplayNearestPoint(point).workArea,
+    );
     const organizations_file = new JsonFile(path.join(state_directory, "organizations.json"));
     const organizations = new OrganizationStore(organizations_file);
     const settings_damage = settings_file.damage;
