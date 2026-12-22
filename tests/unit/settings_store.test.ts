@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import path from "node:path";
 import {type TestContext, test} from "node:test";
 
@@ -46,6 +47,22 @@ test("replaces only the invalid values in the file", (t) => {
     assert.equal(file.read()?.["removed_setting"], 1);
 });
 
+test("does not drop an invalid proxy in silence", (t) => {
+    t.mock.method(console, "error", () => undefined);
+    const file = make_file(t);
+    const damaged_settings = {proxy_mode: "manul", proxy_rules: "proxy.example.com:8080"};
+    fs.mkdirSync(path.dirname(file.file_path), {recursive: true});
+    fs.writeFileSync(file.file_path, JSON.stringify(damaged_settings));
+    assert.deepEqual(new SettingsStore(file, {}).current, default_settings);
+    // The app tells the user about this.
+    assert.equal(file.damage, "lost");
+
+    new SettingsStore(file, {}).update({...damaged_settings, proxy_mode: "manual"});
+    fs.writeFileSync(file.file_path, JSON.stringify(damaged_settings));
+    assert.equal(new SettingsStore(file, {}).current.proxy_mode, "manual");
+    assert.equal(file.damage, "restored");
+});
+
 test("uses managed settings instead of the user's", (t) => {
     const file = make_file(t);
     file.write({start_hidden: false, quit_on_close: false});
@@ -62,6 +79,27 @@ test("uses managed settings instead of the user's", (t) => {
 
     const settings_without_administrator = new SettingsStore(file, {});
     assert.equal(settings_without_administrator.current.quit_on_close, false);
+});
+
+test("needs an address for the manual proxy of an administrator", (t) => {
+    const file = make_file(t);
+    const managed_settings = {proxy_mode: "manual"};
+    const settings = new SettingsStore(file, managed_settings);
+    assert.equal(settings.current.proxy_mode, "direct");
+    assert.deepEqual(settings.locked_names, ["proxy_mode"]);
+
+    for (const address of [{proxy_rules: "a b"}, {proxy_pac_url: "http://example.com/p.pac"}]) {
+        assert.equal(
+            new SettingsStore(file, {...managed_settings, ...address}).current.proxy_mode,
+            "manual",
+        );
+        file.write(address);
+        assert.equal(new SettingsStore(file, managed_settings).current.proxy_mode, "manual");
+    }
+
+    // The app uses these for a file that it cannot read.
+    const blocking_settings = {...managed_settings, proxy_pac_url: "", proxy_rules: ""};
+    assert.equal(new SettingsStore(file, blocking_settings).current.proxy_mode, "manual");
 });
 
 test("changes nothing when saving fails", (t) => {

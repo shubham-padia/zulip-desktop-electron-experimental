@@ -14,6 +14,15 @@ import {
 import type {JsonFile} from "./json_file.ts";
 import {report_change} from "./report_change.ts";
 
+const proxy_settings_schema = z.partial(
+    z.pick(settings_schema, {
+        proxy_mode: true,
+        proxy_pac_url: true,
+        proxy_rules: true,
+        proxy_bypass_rules: true,
+    }),
+);
+
 // Owns the user's settings.  Emits "change" after each update, so that every
 // feature can follow the settings while the app runs.
 export class SettingsStore extends EventEmitter<{change: [current: Settings, previous: Settings]}> {
@@ -36,7 +45,7 @@ export class SettingsStore extends EventEmitter<{change: [current: Settings, pre
         this.#file = file;
         this.#managed_settings = valid_stored_settings(managed_settings);
         this.locked_names = z.array(setting_name_schema).parse(Object.keys(this.#managed_settings));
-        const stored_settings = file.read() ?? unsaved_settings;
+        const stored_settings = file.read(has_valid_proxy) ?? unsaved_settings;
         this.#user_settings = settings_schema.parse({
             ...default_settings,
             ...valid_stored_settings(stored_settings),
@@ -49,7 +58,27 @@ export class SettingsStore extends EventEmitter<{change: [current: Settings, pre
     }
 
     get current(): Settings {
-        return settings_schema.parse({...this.#user_settings, ...this.#managed_settings});
+        const settings = settings_schema.parse({
+            ...this.#user_settings,
+            ...this.#managed_settings,
+        });
+        // Like zulip-desktop, connect directly until the user enters an address.
+        return this.is_proxy_left_to_user &&
+            settings.proxy_pac_url === "" &&
+            settings.proxy_rules === ""
+            ? {...settings, proxy_mode: "direct"}
+            : settings;
+    }
+
+    // An administrator can choose a manual proxy and leave its address to the
+    // user.
+    get is_proxy_left_to_user(): boolean {
+        const {proxy_mode, proxy_pac_url, proxy_rules} = this.#managed_settings;
+        return (
+            proxy_mode === "manual" &&
+            [proxy_pac_url, proxy_rules].includes(undefined) &&
+            [proxy_pac_url, proxy_rules].every((address) => address === undefined || address === "")
+        );
     }
 
     update(changes: SettingsChanges): void {
@@ -66,6 +95,12 @@ export class SettingsStore extends EventEmitter<{change: [current: Settings, pre
         this.#user_settings = user_settings;
         report_change(this.rawListeners("change"), this.current, previous);
     }
+}
+
+// Dropping one of these would connect the user without their proxy, so the file
+// counts as damaged instead.
+function has_valid_proxy(stored: Record<string, unknown>): boolean {
+    return proxy_settings_schema.safeParse(stored).success;
 }
 
 // Returns the settings in a file that any version of the app may have written,

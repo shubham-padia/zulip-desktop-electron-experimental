@@ -15,6 +15,13 @@ export const settings_schema = z.object({
     show_tray_icon: z.boolean(),
     // Does nothing on macOS, where the menu is not in the window.
     auto_hide_menu_bar: z.boolean(),
+    proxy_mode: z.enum(["direct", "system", "manual"]),
+    // These three only apply to the "manual" mode, in the formats that
+    // https://www.electronjs.org/docs/latest/api/structures/proxy-config
+    // describes.  The rules do nothing if there is a PAC script.
+    proxy_pac_url: z.string(),
+    proxy_rules: z.string(),
+    proxy_bypass_rules: z.string(),
 });
 
 export const settings_changes_schema = z.partial(settings_schema);
@@ -40,6 +47,10 @@ export const default_settings: Settings = {
     show_badge: true,
     show_tray_icon: true,
     auto_hide_menu_bar: false,
+    proxy_mode: "direct",
+    proxy_pac_url: "",
+    proxy_rules: "",
+    proxy_bypass_rules: "",
 };
 
 // Do Not Disturb does not change the other settings, so there is nothing to

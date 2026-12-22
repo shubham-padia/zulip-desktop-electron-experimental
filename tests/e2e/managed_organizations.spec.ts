@@ -4,10 +4,18 @@ import path from "node:path";
 import {test as base, expect, read_start_messages, wait_for_page} from "./lib/fixtures.ts";
 
 // Starts the app with the file of an administrator who chose the last server.
-const test = base.extend<{is_file_damaged: boolean; is_server_down: boolean}>({
+const test = base.extend<{
+    is_file_damaged: boolean;
+    is_server_down: boolean;
+    managed_proxy: Record<string, unknown>;
+}>({
     is_file_damaged: [false, {option: true}],
     is_server_down: [false, {option: true}],
-    async extra_switches({servers, user_data_directory, is_file_damaged, is_server_down}, use) {
+    managed_proxy: [{}, {option: true}],
+    async extra_switches(
+        {servers, user_data_directory, is_file_damaged, is_server_down, managed_proxy},
+        use,
+    ) {
         if (is_server_down) {
             await servers.at(-1)!.stop();
         }
@@ -15,6 +23,7 @@ const test = base.extend<{is_file_damaged: boolean; is_server_down: boolean}>({
         const content = JSON.stringify({
             presetOrganizations: [servers.at(-1)!.url],
             quitOnClose: true,
+            ...managed_proxy,
         });
         await fs.writeFile(file_path, is_file_damaged ? content.slice(0, -1) : content);
         await use([`--managed-configuration=${file_path}`]);
@@ -63,11 +72,27 @@ test.describe("with a server that does not answer", () => {
     });
 });
 
+test.describe("with a manual proxy that has no address", () => {
+    test.use({managed_proxy: {useManualProxy: true}});
+
+    test("connects directly", async ({app, shell, servers}) => {
+        await wait_for_page(app, servers[1]!.url);
+        const {settings, locked_settings} = await shell.evaluate(async () =>
+            desktop_app.get_state(),
+        );
+        expect(settings.proxy_mode).toBe("direct");
+        expect(locked_settings).toContain("proxy_mode");
+    });
+});
+
 test.describe("with a file that cannot be read", () => {
     test.use({is_file_damaged: true});
 
-    test("says so", async ({app, shell}) => {
-        await expect(shell.getByRole("button", {name: "Own"})).toBeVisible();
+    test("does not connect, and says why", async ({app, shell, servers}) => {
+        await expect(shell.getByRole("heading", {name: "Could not show Own"})).toBeVisible();
+        expect(servers[0]!.user_agents.size).toBe(0);
+        const {locked_settings} = await shell.evaluate(async () => desktop_app.get_state());
+        expect(locked_settings).toEqual(expect.arrayContaining(["proxy_mode", "auto_update"]));
         expect(await read_start_messages(app)).toEqual([
             expect.objectContaining({message: "Error loading global_config"}),
         ]);

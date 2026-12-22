@@ -26,6 +26,7 @@ import {wait_for_focus} from "./message_dialog.ts";
 import {OrganizationIcons} from "./organization_icons.ts";
 import {OrganizationPages} from "./organization_pages.ts";
 import {OrganizationStore} from "./organization_store.ts";
+import {ProxySwitch} from "./proxy.ts";
 import {delete_removed_data} from "./removed_data.ts";
 import {secure_fetch} from "./secure_fetch.ts";
 import type {Fetch} from "./server_settings.ts";
@@ -67,11 +68,6 @@ async function run_app(): Promise<void> {
         app.setAppUserModelId(WINDOWS_APP_ID);
     }
     await app.whenReady();
-    const icons_directory = path.join(app.getPath("userData"), "organization-icons");
-    serve_shell({
-        bundle_directory: path.join(import.meta.dirname, "../shell"),
-        icons_directory,
-    });
 
     const managed_configuration = read_managed_configuration(find_managed_configuration());
     // zulip-desktop keeps its files in a folder named "config", which must stay
@@ -86,6 +82,7 @@ async function run_app(): Promise<void> {
         unsaved_settings,
     );
 
+    const proxy_switch = new ProxySwitch(settings);
     handle_downloads(
         settings,
         (contents) => pages.find_by_contents(contents),
@@ -93,6 +90,11 @@ async function run_app(): Promise<void> {
             send_shell_command(window.webContents, "play_download_sound");
         },
     );
+    const icons_directory = path.join(app.getPath("userData"), "organization-icons");
+    serve_shell({
+        bundle_directory: path.join(import.meta.dirname, "../shell"),
+        icons_directory,
+    });
     const window = create_shell_window();
     remember_window_state(
         window,
@@ -160,6 +162,9 @@ async function run_app(): Promise<void> {
     show_tray_icon(window, settings);
     const changes = new ChangeSaver();
     show_application_menu({window, organizations, pages, settings, changes});
+    proxy_switch.on("change", () => {
+        pages.reload_all();
+    });
     pages.on("recovered", ({icon_url}) => {
         icons.retry(icon_url);
     });
@@ -242,7 +247,7 @@ function managed_configuration_problem(): StartProblem {
         message: $t({defaultMessage: "Error loading global_config"}),
         detail: $t({
             defaultMessage:
-                "We encountered an error while reading global_config.json, please make sure the file contains valid JSON and valid values.",
+                "We encountered an error while reading global_config.json, please make sure the file contains valid JSON and valid values. Zulip won't connect to any server until this is fixed.",
         }),
     };
 }
@@ -264,7 +269,7 @@ function damaged_settings_problem(damage: "restored" | "lost", directory: string
             detail: $t(
                 {
                     defaultMessage:
-                        "Your settings are damaged, so Zulip uses the last ones that it saved. Check them. The damaged settings are still in {directory}.",
+                        "Your settings are damaged, so Zulip uses the last ones that it saved. Check them, above all the proxy. The damaged settings are still in {directory}.",
                 },
                 {directory},
             ),
@@ -275,7 +280,7 @@ function damaged_settings_problem(damage: "restored" | "lost", directory: string
         detail: $t(
             {
                 defaultMessage:
-                    "Your settings are damaged, so Zulip uses the default for those that it can't read. Check them. The damaged settings are still in {directory}.",
+                    "Your settings are damaged, so Zulip uses the default for those that it can't read. Check them, above all the proxy. The damaged settings are still in {directory}.",
             },
             {directory},
         ),

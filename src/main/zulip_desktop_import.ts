@@ -5,7 +5,7 @@ import path from "node:path";
 import * as z from "zod/mini";
 
 import {type JsonFile, describe_read_error, is_file_missing} from "./json_file.ts";
-import {convert_legacy_settings} from "./legacy_settings.ts";
+import {convert_legacy_user_settings} from "./legacy_settings.ts";
 import type {Organization} from "./organization_store.ts";
 import {UNKNOWN_VERSION, clean_text} from "./server_settings.ts";
 
@@ -65,7 +65,7 @@ export function import_settings(
     if (fs.existsSync(file.file_path)) {
         return undefined;
     }
-    const settings = convert_legacy_settings(read_settings(zulip_desktop_directory));
+    const settings = convert_legacy_user_settings(read_settings(zulip_desktop_directory));
     if (Object.keys(settings).length === 0) {
         return undefined;
     }

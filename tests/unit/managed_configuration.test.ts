@@ -36,9 +36,25 @@ test("most computers have no such file", (t) => {
     });
 });
 
-const damaged = {settings: {auto_update: false}, organization_addresses: [], is_damaged: true};
+test("uses no proxy if the fields for it are empty", (t) => {
+    const fields = {useManualProxy: true, proxyPAC: "", proxyRules: " "};
+    assert.partialDeepStrictEqual(read_content(t, JSON.stringify(fields)), {
+        settings: {proxy_mode: "direct"},
+    });
+    // The app has to block everything for a proxy that it cannot use.
+    for (const wrong_fields of [{proxyRules: "a b"}, {proxyPAC: "proxy.example.com/a.pac"}]) {
+        const content = JSON.stringify({...fields, ...wrong_fields});
+        assert.partialDeepStrictEqual(read_content(t, content), {settings: {proxy_mode: "manual"}});
+    }
+});
 
-test("allows no updates if it cannot read the file", (t) => {
+const damaged = {
+    settings: {proxy_mode: "manual", proxy_pac_url: "", proxy_rules: "", auto_update: false},
+    organization_addresses: [],
+    is_damaged: true,
+};
+
+test("allows no traffic and no updates if it cannot read the file", (t) => {
     const log_error = t.mock.method(console, "error", () => undefined);
     assert.deepEqual(read_content(t, '{"autoUpdate": true'), damaged);
     assert.deepEqual(read_content(t, "[]"), damaged);

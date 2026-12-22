@@ -113,6 +113,12 @@ export class OrganizationPages extends EventEmitter<{
         }
     }
 
+    reload_all(): void {
+        for (const page of this.#pages.values()) {
+            page.reload();
+        }
+    }
+
     reload_all_without_cache(): void {
         for (const page of this.#pages.values()) {
             page.reload_without_cache();

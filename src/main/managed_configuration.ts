@@ -20,9 +20,10 @@ const EMPTY_CONFIGURATION: ManagedConfiguration = {
     is_damaged: false,
 };
 
-// The file may have turned updates off.
+// The file may have named a proxy that the user must not go around, or turned
+// updates off.  A manual proxy without an address blocks all traffic.
 const DAMAGED_CONFIGURATION: ManagedConfiguration = {
-    settings: {auto_update: false},
+    settings: {proxy_mode: "manual", proxy_pac_url: "", proxy_rules: "", auto_update: false},
     organization_addresses: [],
     is_damaged: true,
 };
@@ -32,6 +33,14 @@ const BYTE_ORDER_MARK = "\u{FEFF}";
 const file_schema = z.extend(legacy_settings_schema, {
     presetOrganizations: z.optional(z.array(z.string())),
 });
+
+// zulip-desktop connects directly if the fields for a manual proxy are empty.
+function without_empty_proxy(settings: Record<string, unknown>): Record<string, unknown> {
+    const {proxy_mode, proxy_pac_url, proxy_rules} = settings;
+    return proxy_mode === "manual" && proxy_pac_url === "" && proxy_rules === ""
+        ? {...settings, proxy_mode: "direct"}
+        : settings;
+}
 
 export function managed_configuration_path(platform: NodeJS.Platform): string {
     return platform === "win32"
@@ -48,7 +57,7 @@ export function read_managed_configuration(file_path: string): ManagedConfigurat
             JSON.parse(content),
         );
         return {
-            settings: convert_legacy_settings(legacy_settings),
+            settings: without_empty_proxy(convert_legacy_settings(legacy_settings)),
             organization_addresses: addresses,
             is_damaged: false,
         };

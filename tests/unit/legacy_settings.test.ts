@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
 
-import {convert_legacy_settings} from "../../src/main/legacy_settings.ts";
+import {
+    convert_legacy_settings,
+    convert_legacy_user_settings,
+} from "../../src/main/legacy_settings.ts";
 
 test("finds the settings that Do Not Disturb had turned off", () => {
     const legacy_settings = {
@@ -19,4 +22,51 @@ test("finds the settings that Do Not Disturb had turned off", () => {
         show_notifications: false,
         play_notification_sounds: false,
     });
+});
+
+test("finds the way to connect to the internet", () => {
+    const cases = [
+        {legacy: {useSystemProxy: true, useManualProxy: false}, expected: "system"},
+        {legacy: {useSystemProxy: false, useManualProxy: true}, expected: "manual"},
+        {legacy: {useSystemProxy: false, useManualProxy: false}, expected: "direct"},
+        {legacy: {useProxy: true}, expected: "manual"},
+    ];
+    for (const {legacy, expected} of cases) {
+        assert.deepEqual(convert_legacy_settings(legacy), {proxy_mode: expected});
+    }
+    assert.deepEqual(convert_legacy_settings({}), {});
+});
+
+test("connects without a proxy where zulip-desktop did", () => {
+    const pac_url = "http://proxy.example.com/proxy.pac";
+    const rules = "proxy.example.com:8080";
+    const cases = [
+        {proxyPAC: "", proxyRules: "", proxy_mode: "direct"},
+        {proxyPAC: "", proxyRules: " ", proxy_mode: "direct"},
+        // Nothing goes around this proxy in zulip-desktop.
+        {proxyPAC: "", proxyRules: "proxy example.com", proxy_mode: "manual"},
+        {proxyPAC: "", proxyRules: ` ${rules} `, proxy_mode: "manual"},
+        {proxyPAC: "", proxyRules: "http=proxy.example.com", proxy_mode: "manual"},
+        {proxyPAC: ` ${pac_url} `, proxyRules: "", proxy_mode: "manual"},
+        {proxyPAC: "example.com/pacfile.js", proxyRules: rules, proxy_mode: "direct"},
+        {proxyPAC: " ", proxyRules: rules, proxy_mode: "direct"},
+        // Chromium cannot load these scripts, and then blocks everything.
+        {proxyPAC: "proxy.example.com:8080/a.pac", proxyRules: "", proxy_mode: "manual"},
+        {proxyPAC: "ftp://example.com/proxy.pac", proxyRules: "", proxy_mode: "manual"},
+    ];
+    for (const {proxyPAC, proxyRules, proxy_mode} of cases) {
+        assert.deepEqual(
+            convert_legacy_user_settings({
+                useSystemProxy: false,
+                useManualProxy: true,
+                proxyPAC,
+                proxyRules,
+            }),
+            {proxy_mode, proxy_pac_url: proxyPAC.trim(), proxy_rules: proxyRules.trim()},
+            `${proxyPAC}, ${proxyRules}`,
+        );
+    }
+    assert.deepEqual(convert_legacy_user_settings({useManualProxy: true}), {proxy_mode: "direct"});
+    // The user may have an address for the proxy that an administrator wants.
+    assert.deepEqual(convert_legacy_settings({useManualProxy: true}), {proxy_mode: "manual"});
 });

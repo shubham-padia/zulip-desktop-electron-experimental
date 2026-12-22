@@ -42,6 +42,9 @@ const NEW_NAMES: ReadonlyMap<string, keyof Settings> = new Map([
     ["dnd", "do_not_disturb"],
     ["downloadsPath", "download_directory"],
     ["promptDownload", "ask_where_to_save_downloads"],
+    ["proxyBypass", "proxy_bypass_rules"],
+    ["proxyPAC", "proxy_pac_url"],
+    ["proxyRules", "proxy_rules"],
     ["quitOnClose", "quit_on_close"],
     ["showNotification", "show_notifications"],
     ["startMinimized", "start_hidden"],
@@ -61,6 +64,12 @@ export function convert_legacy_settings(
             ? legacy_settings["dndPreviousSettings"]
             : {};
     const user_settings: Record<string, unknown> = {...legacy_settings, ...settings_before_dnd};
+    for (const name of ["proxyPAC", "proxyRules", "proxyBypass"]) {
+        const text = user_settings[name];
+        if (typeof text === "string") {
+            user_settings[name] = text.trim();
+        }
+    }
     const settings: Record<string, unknown> = {};
     if (typeof user_settings["silent"] === "boolean") {
         settings["play_notification_sounds"] = !user_settings["silent"];
@@ -71,5 +80,49 @@ export function convert_legacy_settings(
             settings[new_name] = value;
         }
     }
-    return settings;
+    const proxy_mode = convert_proxy_mode(user_settings);
+    return proxy_mode === undefined ? settings : {...settings, proxy_mode};
+}
+
+// Converts the settings that zulip-desktop saved for a user.
+export function convert_legacy_user_settings(
+    legacy_settings: Record<string, unknown>,
+): Record<string, unknown> {
+    const settings = convert_legacy_settings(legacy_settings);
+    return settings["proxy_mode"] === "manual" && is_proxy_unused(legacy_settings)
+        ? {...settings, proxy_mode: "direct"}
+        : settings;
+}
+
+// zulip-desktop connects directly if a manual proxy has no address, or one for
+// its script that Chromium does not understand.  Its switch for a manual proxy
+// saves at once, before the user has filled in an address.
+function is_proxy_unused({
+    proxyPAC: pac_url = "",
+    proxyRules: rules = "",
+}: Record<string, unknown>): boolean {
+    if (typeof pac_url !== "string" || typeof rules !== "string") {
+        return false;
+    }
+    return pac_url === ""
+        ? rules.trim() === ""
+        : // Chromium does not look at the rules then.
+          !URL.canParse(pac_url);
+}
+
+function convert_proxy_mode(legacy_settings: Record<string, unknown>): string | undefined {
+    const {
+        useSystemProxy: use_system_proxy,
+        useManualProxy: use_manual_proxy,
+        // Older versions had this instead of the other two.
+        useProxy: use_proxy,
+    } = legacy_settings;
+    if (use_system_proxy === true) {
+        return "system";
+    }
+    if (use_manual_proxy === true || use_proxy === true) {
+        return "manual";
+    }
+    const is_configured = [use_system_proxy, use_manual_proxy, use_proxy].includes(false);
+    return is_configured ? "direct" : undefined;
 }
