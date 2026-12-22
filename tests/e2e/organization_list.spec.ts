@@ -176,6 +176,7 @@ test("the menu of an organization moves it", async ({app, shell, servers}) => {
     await expect(buttons.nth(0)).toHaveAccessibleName("Second");
     await expect(buttons.nth(1)).toHaveAccessibleName("First");
     await expect(buttons.nth(1)).toHaveAttribute("aria-current", "page");
+    await expect(shell.locator("[aria-live]")).toHaveText(/^.Second.: position 1 of 2$/);
     for (const page of pages) {
         await expect(page).toHaveTitle("Not loaded again");
     }
@@ -188,6 +189,63 @@ test("the menu of an organization moves it", async ({app, shell, servers}) => {
         Reflect.apply(second.click, second, []);
     });
     await expect(buttons.nth(0)).toHaveAttribute("aria-current", "page");
+});
+
+test("the keyboard moves an organization", async ({shell}) => {
+    const buttons = shell.locator(".org");
+    const second_button = shell.getByRole("button", {name: "Second"});
+    const announcement = shell.locator("[aria-live]");
+    await second_button.focus();
+    await shell.keyboard.press("Alt+ArrowUp");
+    await expect(buttons.nth(0)).toHaveAccessibleName("Second");
+    await expect(second_button).toBeFocused();
+    await expect(announcement).toHaveText(/^.Second.: position 1 of 2$/);
+
+    // It is at the top already.
+    await shell.keyboard.press("Alt+ArrowUp");
+    await shell.keyboard.press("Alt+ArrowDown");
+    await expect(buttons.nth(1)).toHaveAccessibleName("Second");
+    await expect(second_button).toBeFocused();
+    await expect(announcement).toHaveText(/^.Second.: position 2 of 2$/);
+    // Without this, Electron would give the focus to the menu bar.
+    const is_key_for_page = await second_button.evaluate(
+        (button) =>
+            !button.dispatchEvent(
+                new KeyboardEvent("keydown", {
+                    key: "ArrowDown",
+                    altKey: true,
+                    bubbles: true,
+                    cancelable: true,
+                }),
+            ),
+    );
+    expect(is_key_for_page).toBe(process.platform === "darwin");
+    // The keys open nothing.
+    await expect(buttons.nth(0)).toHaveAttribute("aria-current", "page");
+});
+
+test("says when a new order could not be saved", async ({shell, user_data_directory}) => {
+    const second_button = shell.getByRole("button", {name: "Second"});
+    await second_button.focus();
+    // A folder in the place of the file makes saving fail.
+    const new_file_path = path.join(user_data_directory, "state", "organizations.json.new");
+    await fs.mkdir(new_file_path);
+    await shell.keyboard.press("Alt+ArrowUp");
+    await expect(shell.getByRole("alert")).toBeVisible();
+    await expect(shell.locator(".org").nth(1)).toHaveAccessibleName("Second");
+    await expect(shell.locator("[aria-live]")).toBeEmpty();
+
+    // This one is at the top already.  So the problem is still there.
+    await shell.evaluate(async () =>
+        desktop_app.move_organization({organization_id: "id-of-First", step_count: -1}),
+    );
+    const {save_failure} = await shell.evaluate(async () => desktop_app.get_state());
+    expect(save_failure).not.toBeNull();
+
+    await fs.rmdir(new_file_path);
+    await shell.getByRole("button", {name: "Try again"}).click();
+    await expect(shell.locator(".org").nth(0)).toHaveAccessibleName("Second");
+    await expect(shell.getByRole("alert")).toBeHidden();
 });
 
 test("a page that cannot load has no notification settings", async ({app, shell, servers}) => {

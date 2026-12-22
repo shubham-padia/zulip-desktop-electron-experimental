@@ -12,6 +12,7 @@ import {type ConnectionMark, connection_mark} from "./connection_mark.ts";
 import {type IconName, icon} from "./icons.ts";
 import {organization_icon} from "./organization.ts";
 import {platform} from "./platform.ts";
+import {redraw} from "./redraw.ts";
 import {change_settings, run} from "./requests.ts";
 import {open_settings} from "./settings/state.ts";
 import {current_view, show_view} from "./view.ts";
@@ -26,9 +27,12 @@ element.className = "rail";
 let below: readonly OrganizationSummary[] = [];
 let shown_organization_id: string | null = null;
 let last_state: ShellState | undefined;
+// What a screen reader says after an organization has moved.
+let announcement = "";
 
 export function initialize_rail(): HTMLElement {
     new ResizeObserver(update_below).observe(element);
+    desktop_app.on_organization_moved(announce_move);
     return element;
 }
 
@@ -45,6 +49,15 @@ export function render_rail(state: ShellState): void {
     element.hidden = is_hidden;
     element.classList.toggle("is-offline", !navigator.onLine);
     render(rail_template(state), element);
+    if (
+        !is_hidden &&
+        focused instanceof HTMLElement &&
+        focused !== document.activeElement &&
+        element.contains(focused)
+    ) {
+        // A button that moves in the list loses the focus.
+        focused.focus();
+    }
     // The arrow makes the list shorter, so it has to be there before scrolling.
     update_below();
     const organization_id = current_view() === "organization" ? state.active_organization_id : null;
@@ -109,7 +122,8 @@ function rail_template(state: ShellState): TemplateResult {
                 show_view("add_organization");
             },
         })}
-        ${tools(state, active)}`;
+        ${tools(state, active)}
+        <p class="visually-hidden" aria-live="polite">${announcement}</p>`;
 }
 
 function tools(
@@ -183,6 +197,9 @@ function organization_button(
         @click=${() => {
             run(desktop_app.set_active_organization({organization_id}));
         }}
+        @keydown=${(event: KeyboardEvent) => {
+            move_with_key(event, organization);
+        }}
         @contextmenu=${(event: MouseEvent) => {
             event.preventDefault();
             const {clientX: x, clientY: y} = event;
@@ -195,6 +212,41 @@ function organization_button(
             >${shortcut_digit === undefined ? "" : shown_shortcut(shortcut_digit)}</span
         >
     </button>`;
+}
+
+function move_with_key(event: KeyboardEvent, organization: OrganizationSummary): void {
+    const {key, altKey, ctrlKey, metaKey, shiftKey} = event;
+    if (!altKey || ctrlKey || metaKey || shiftKey || (key !== "ArrowUp" && key !== "ArrowDown")) {
+        return;
+    }
+    // This would also scroll the list, but only on macOS.  Elsewhere, Electron has
+    // to see the key.  Otherwise, it takes Alt for the key of the menu bar, which
+    // then gets the focus.
+    if (platform() === "macos") {
+        event.preventDefault();
+    }
+    run(move(organization, key === "ArrowUp" ? -1 : 1));
+}
+
+async function move({organization_id}: OrganizationSummary, step_count: number): Promise<void> {
+    await desktop_app.move_organization({organization_id, step_count});
+}
+
+// The new state arrives before this.
+function announce_move(moved_organization_id: string): void {
+    const {organizations} = last_state!;
+    const index = organizations.findIndex(
+        ({organization_id}) => organization_id === moved_organization_id,
+    );
+    announcement = $t(
+        {defaultMessage: "{name}: position {position, number} of {total, number}"},
+        {
+            name: isolate(organizations[index]!.name),
+            position: index + 1,
+            total: organizations.length,
+        },
+    );
+    redraw();
 }
 
 // The menu has the same shortcuts.

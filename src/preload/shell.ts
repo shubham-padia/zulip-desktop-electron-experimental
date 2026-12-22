@@ -2,6 +2,7 @@ import {contextBridge, ipcRenderer} from "electron/renderer";
 
 import {
     type DesktopApp,
+    ORGANIZATION_MOVED_CHANNEL,
     SHELL_COMMAND_CHANNEL,
     SHELL_STATE_CHANNEL,
     type ShellCommand,
@@ -23,6 +24,7 @@ const desktop_app: DesktopApp = {
     set_content_bounds: async (bounds) => request("set_content_bounds", bounds),
     set_organization_shown: async (is_shown) => request("set_organization_shown", is_shown),
     open_organization_menu: async (params) => request("open_organization_menu", params),
+    move_organization: async (params) => request("move_organization", params),
     focus_page: async () => request("focus_page", undefined),
     open_organization_settings: async (params) => request("open_organization_settings", params),
     disconnect_organization: async (params) => request("disconnect_organization", params),
@@ -52,6 +54,11 @@ const desktop_app: DesktopApp = {
     on_command(listener) {
         ipcRenderer.on(SHELL_COMMAND_CHANNEL, (_event, command: ShellCommand) => {
             listener(command);
+        });
+    },
+    on_organization_moved(listener) {
+        ipcRenderer.on(ORGANIZATION_MOVED_CHANNEL, (_event, organization_id: string) => {
+            listener(organization_id);
         });
     },
 };

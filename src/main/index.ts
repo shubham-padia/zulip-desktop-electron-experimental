@@ -38,7 +38,12 @@ import {save_and_show_logs, save_logs} from "./save_logs.ts";
 import {secure_fetch} from "./secure_fetch.ts";
 import {type Fetch, UNKNOWN_VERSION} from "./server_settings.ts";
 import {SettingsStore} from "./settings_store.ts";
-import {handle_shell_requests, send_shell_command, send_shell_state} from "./shell_ipc.ts";
+import {
+    handle_shell_requests,
+    send_organization_moved,
+    send_shell_command,
+    send_shell_state,
+} from "./shell_ipc.ts";
 import {icon_address, register_shell_scheme, serve_shell} from "./shell_protocol.ts";
 import {create_shell_window} from "./shell_window.ts";
 import {check_spelling, list_spelling_languages} from "./spelling.ts";
@@ -461,6 +466,7 @@ function connect_shell({
         if (organizations.can_move_by(organization_id, step_count)) {
             changes.save(() => {
                 organizations.move_by(organization_id, step_count);
+                send_organization_moved(shell, organization_id);
             });
         }
     }
@@ -558,6 +564,9 @@ function connect_shell({
                     move_organization(organization_id, step_count);
                 },
             });
+        },
+        move_organization({organization_id, step_count}) {
+            move_organization(organization_id, step_count);
         },
         focus_page() {
             pages.focus_active_page();

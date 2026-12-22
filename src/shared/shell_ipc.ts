@@ -139,6 +139,11 @@ export type ShellRequests = {
         params: {organization_id: string; x: number; y: number};
         result: undefined;
     };
+    // Moves it down the list, or up if the number is negative.
+    move_organization: {
+        params: {organization_id: string; step_count: number};
+        result: undefined;
+    };
     // Does nothing while the user works in another app.
     focus_page: {params: undefined; result: undefined};
     open_organization_settings: {params: {organization_id: string}; result: undefined};
@@ -195,6 +200,7 @@ export const shell_request_schemas: {
         x: z.number(),
         y: z.number(),
     }),
+    move_organization: z.object({organization_id: z.string(), step_count: z.int()}),
     focus_page: z.undefined(),
     open_organization_settings: z.object({organization_id: z.string()}),
     disconnect_organization: z.object({organization_id: z.string()}),
@@ -232,6 +238,9 @@ export type ShellCommand =
 
 export const SHELL_COMMAND_CHANNEL = "shell-command";
 
+// Sends the ID of an organization after the user has moved it in the list.
+export const ORGANIZATION_MOVED_CHANNEL = "organization-moved";
+
 // The type of window.desktop_app in the shell.
 export type DesktopApp = {
     [Name in ShellRequestName]: ShellRequests[Name]["params"] extends undefined
@@ -240,4 +249,5 @@ export type DesktopApp = {
 } & {
     on_state: (listener: (state: ShellState) => void) => void;
     on_command: (listener: (command: ShellCommand) => void) => void;
+    on_organization_moved: (listener: (organization_id: string) => void) => void;
 };

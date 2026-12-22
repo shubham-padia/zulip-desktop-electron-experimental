@@ -7,7 +7,7 @@ import type {Row, Section} from "./rows.ts";
 
 type Shortcut = {name: string; keys: readonly string[]};
 
-// These belong to the menu, which the main process makes.
+// Nearly all of these belong to the menu, which the main process makes.
 export function shortcuts_section(): Section {
     const is_macos = platform() === "macos";
     const primary = is_macos ? "⌘" : "Ctrl";
@@ -41,6 +41,10 @@ export function shortcuts_section(): Section {
                             keys: with_shift("N"),
                         },
                         {name: $t({defaultMessage: "Copy Zulip URL"}), keys: with_shift("C")},
+                        {
+                            name: $t({defaultMessage: "Move an organization up or down"}),
+                            keys: [is_macos ? "⌥" : "Alt", "↑ ↓"],
+                        },
                     ]),
                 ],
             },
