@@ -2,6 +2,7 @@ import {contextBridge} from "electron/renderer";
 
 import {ORGANIZATION_ORIGIN_SWITCH} from "../shared/organization_ipc.ts";
 
+import {decrypt_clipboard} from "./clipboard_decrypter.ts";
 import type {ElectronBridge} from "./electron_bridge.ts";
 import {silence_notification_sounds} from "./notification_sounds.ts";
 import {new_notification} from "./notifications.ts";
@@ -32,6 +33,7 @@ const electron_bridge: ElectronBridge = {
     new_notification,
     get_idle_on_system: () => page_state.is_idle,
     get_last_active_on_system: () => page_state.last_active_at,
+    decrypt_clipboard,
 };
 
 // An organization's view can show another site while the user logs in.  That

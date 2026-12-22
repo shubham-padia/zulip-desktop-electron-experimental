@@ -11,8 +11,13 @@ import {may_play_notification_sounds} from "../shared/settings.ts";
 import {open_in_browser} from "./external_browser.ts";
 import type {IdleMonitor} from "./idle_monitor.ts";
 import {LinkLimiter} from "./link_limiter.ts";
-import {action_for_navigation} from "./links.ts";
-import {handle_page_messages, send_page_state} from "./organization_ipc.ts";
+import {action_for_navigation, is_browser_login_link} from "./links.ts";
+import {wait_for_login_token} from "./login_token.ts";
+import {
+    handle_login_token_requests,
+    handle_page_messages,
+    send_page_state,
+} from "./organization_ipc.ts";
 import type {Organization} from "./organization_store.ts";
 import {organization_page_may_use, set_permission_policy} from "./permissions.ts";
 import {PRESS_EVENT_TYPES} from "./press_events.ts";
@@ -48,6 +53,12 @@ export class OrganizationPage extends EventEmitter<{
     readonly #idle_monitor: IdleMonitor;
     readonly #is_in_use: () => boolean;
     readonly #link_limiter = new LinkLimiter();
+    // Ends the wait for a login token when the page no longer needs it.
+    #login_abort_controller = new AbortController();
+    // What the login page wanted to open while the user was elsewhere.
+    #waiting_login_link: string | undefined;
+    // Whether the user has done anything since the page last opened such a link.
+    #may_open_login_link = true;
     #failed_attempts = 0;
     #retry_timer: NodeJS.Timeout | undefined;
     // Aborted when it is too late for the answer of a server check to matter.
@@ -109,6 +120,15 @@ export class OrganizationPage extends EventEmitter<{
                 this.send_state();
             },
         });
+        handle_login_token_requests(this.view.webContents, origin, async (key) => {
+            this.#login_abort_controller.abort();
+            this.#login_abort_controller = new AbortController();
+            return wait_for_login_token(
+                this.view.webContents,
+                key,
+                this.#login_abort_controller.signal,
+            );
+        });
         this.#watch_connection();
         void this.#load(this.url);
     }
@@ -118,6 +138,15 @@ export class OrganizationPage extends EventEmitter<{
             ...this.#idle_monitor.state,
             may_play_notification_sounds: may_play_notification_sounds(this.#settings.current),
         });
+    }
+
+    // Call this when the user comes back to the page.
+    open_waiting_login_link(): void {
+        this.#may_open_login_link = true;
+        const url = this.#waiting_login_link;
+        if (url !== undefined && this.#is_in_use()) {
+            this.#open_in_browser(url);
+        }
     }
 
     // For a user who does not want to wait any longer.
@@ -157,6 +186,7 @@ export class OrganizationPage extends EventEmitter<{
     }
 
     #stop(): void {
+        this.#login_abort_controller.abort();
         this.#stop_retrying();
         this.removeAllListeners();
     }
@@ -173,6 +203,8 @@ export class OrganizationPage extends EventEmitter<{
         const contents = this.view.webContents;
         contents.on("did-navigate", (_event, _url, http_status) => {
             const previous_return_url = this.#return_url;
+            this.#login_abort_controller.abort();
+            this.#waiting_login_link = undefined;
             // The new page may be a login page, which has no unread messages.
             this.#set_unread_count(0);
             this.was_used = false;
@@ -280,6 +312,9 @@ export class OrganizationPage extends EventEmitter<{
             if (PRESS_EVENT_TYPES.has(type)) {
                 this.was_used = true;
             }
+            if (type === "mouseDown" || type === "rawKeyDown") {
+                this.#may_open_login_link = true;
+            }
         });
         contents.on("will-navigate", (event) => {
             const action = action_for_navigation({
@@ -300,7 +335,22 @@ export class OrganizationPage extends EventEmitter<{
 
     #open_in_browser(url: string): void {
         // Zulip's login page opens a link without a click, so this cannot ask
-        // for one.
+        // for one.  The page may have loaded slowly, and says that the user has
+        // to go on in the browser.
+        if (
+            is_browser_login_link({
+                organization_url: this.url,
+                current_url: this.view.webContents.getURL(),
+                target_url: url,
+            })
+        ) {
+            if (!this.#is_in_use() || !this.#may_open_login_link) {
+                this.#waiting_login_link = url;
+                return;
+            }
+            this.#may_open_login_link = false;
+            this.#waiting_login_link = undefined;
+        }
         if (this.#is_in_use() && this.#link_limiter.try_to_open()) {
             void open_in_browser(url);
         } else {

@@ -11,6 +11,13 @@ export type ElectronBridge = {
     ) => NotificationData;
     get_idle_on_system: () => boolean;
     get_last_active_on_system: () => number;
+    decrypt_clipboard: (version: number) => ClipboardDecrypter;
+};
+
+export type ClipboardDecrypter = {
+    version: number;
+    key: Uint8Array;
+    pasted: Promise<string>;
 };
 
 type NotificationData = Pick<

@@ -28,6 +28,15 @@ export function page_message_channel(name: PageMessageName): string {
     return `page-message:${name}`;
 }
 
+// The page sends its key, and gets the decrypted token or undefined.
+export const LOGIN_TOKEN_CHANNEL = "page-request:login_token";
+
+export const login_token_key_schema = z
+    .instanceof(Uint8Array)
+    .check(z.refine((key) => key.length === LOGIN_TOKEN_KEY_LENGTH));
+
+export const LOGIN_TOKEN_KEY_LENGTH = 32;
+
 export type IdleState = {
     is_idle: boolean;
     // In milliseconds, like Date.now().

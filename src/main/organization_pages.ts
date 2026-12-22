@@ -46,6 +46,7 @@ export class OrganizationPages extends EventEmitter<{change: []; notification_cl
             if (page !== undefined && this.#is_shown(page)) {
                 page.view.webContents.focus();
             }
+            this.active_page?.open_waiting_login_link();
         });
         const send_state = (): void => {
             for (const page of this.#pages.values()) {
@@ -205,6 +206,7 @@ export class OrganizationPages extends EventEmitter<{change: []; notification_cl
             // This would also bring the window to the front.
             if (this.#window.isFocused()) {
                 page.view.webContents.focus();
+                page.open_waiting_login_link();
             }
         }
     }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
 
-import {action_for_navigation} from "../../src/main/links.ts";
+import {action_for_navigation, is_browser_login_link} from "../../src/main/links.ts";
 
 const organization_url = "https://chat.example.com";
 
@@ -40,4 +40,29 @@ test("lets the user finish a login on another site", () => {
             target_url,
         );
     }
+});
+
+test("recognizes the link that the login page opens by itself", () => {
+    const login_page = `${organization_url}/accounts/login/social/google`;
+    const links = {
+        [`${login_page}?desktop_flow_otp=0a`]: true,
+        [`${login_page}?next=/&desktop_flow_otp=0a`]: true,
+        [`${login_page}?next=desktop_flow_otp`]: false,
+        "https://evil.example/?desktop_flow_otp=0a": false,
+    };
+    for (const [target_url, is_expected] of Object.entries(links)) {
+        assert.equal(
+            is_browser_login_link({organization_url, current_url: login_page, target_url}),
+            is_expected,
+            target_url,
+        );
+    }
+    assert.equal(
+        is_browser_login_link({
+            organization_url,
+            current_url: "https://evil.example/",
+            target_url: `${login_page}?desktop_flow_otp=0a`,
+        }),
+        false,
+    );
 });

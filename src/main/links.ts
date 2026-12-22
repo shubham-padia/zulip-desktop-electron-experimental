@@ -24,3 +24,23 @@ export function action_for_navigation({
     const is_web_page = target?.protocol === "https:" || target?.protocol === "http:";
     return is_leaving || !is_web_page ? "open_in_browser" : "open_here";
 }
+
+// Whether this is the link that Zulip's login page opens by itself, so that the
+// user can log in with the browser.
+export function is_browser_login_link({
+    organization_url,
+    current_url,
+    target_url,
+}: {
+    organization_url: string;
+    current_url: string;
+    target_url: string;
+}): boolean {
+    const {origin} = new URL(organization_url);
+    const target = URL.parse(target_url);
+    return (
+        URL.parse(current_url)?.origin === origin &&
+        target?.origin === origin &&
+        target.searchParams.has("desktop_flow_otp")
+    );
+}

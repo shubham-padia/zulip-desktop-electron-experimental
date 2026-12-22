@@ -1,10 +1,12 @@
-import type {WebContents} from "electron/main";
+import type {WebContents, WebFrameMain} from "electron/main";
 
 import {
+    LOGIN_TOKEN_CHANNEL,
     PAGE_STATE_CHANNEL,
     type PageMessageName,
     type PageMessages,
     type PageState,
+    login_token_key_schema,
     page_message_channel,
     page_message_schemas,
 } from "../shared/organization_ipc.ts";
@@ -23,8 +25,7 @@ export function handle_page_messages(
         handler: PageMessageHandlers[Name],
     ): void {
         contents.ipc.on(page_message_channel(name), (event, value: unknown) => {
-            const {senderFrame: frame} = event;
-            if (frame?.parent !== null || frame.origin !== organization_origin) {
+            if (!is_from_organization(event.senderFrame, organization_origin)) {
                 return;
             }
             const result = page_message_schemas[name].safeParse(value);
@@ -40,6 +41,23 @@ export function handle_page_messages(
     handle("organization_changed", handlers.organization_changed);
     handle("notification_clicked", handlers.notification_clicked);
     handle("preload_started", handlers.preload_started);
+}
+
+export function handle_login_token_requests(
+    contents: WebContents,
+    organization_origin: string,
+    handler: (key: Uint8Array) => Promise<string | undefined>,
+): void {
+    contents.ipc.handle(LOGIN_TOKEN_CHANNEL, async (event, key: unknown) => {
+        if (!is_from_organization(event.senderFrame, organization_origin)) {
+            throw new Error("This page may not send requests.");
+        }
+        return handler(login_token_key_schema.parse(key));
+    });
+}
+
+function is_from_organization(frame: WebFrameMain | null, organization_origin: string): boolean {
+    return frame?.parent === null && frame.origin === organization_origin;
 }
 
 export function send_page_state(contents: WebContents, state: PageState): void {
