@@ -57,6 +57,7 @@ export function handle_shell_requests(shell: WebContents, handlers: ShellRequest
     handle("choose_download_directory", handlers.choose_download_directory);
     handle("choose_custom_css", handlers.choose_custom_css);
     handle("save_logs", handlers.save_logs);
+    handle("restart_app", handlers.restart_app);
     handle("reset_app", handlers.reset_app);
     handle("get_spelling_languages", handlers.get_spelling_languages);
     handle("check_chosen_files", handlers.check_chosen_files);

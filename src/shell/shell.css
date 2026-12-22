@@ -92,6 +92,12 @@ html {
     }
 }
 
+/* The message about the administrator's file has no line about the next
+   attempt. */
+.card > p + .buttons {
+    margin-top: 18px;
+}
+
 /* A link to a web site looks like the buttons beside it. */
 a.link {
     display: inline-block;

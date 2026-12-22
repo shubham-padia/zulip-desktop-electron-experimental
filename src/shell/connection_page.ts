@@ -5,6 +5,10 @@ import {ifDefined} from "lit-html/directives/if-defined.js";
 
 import type {PageFailure} from "../shared/connection.ts";
 import {$t, isolate} from "../shared/i18n.ts";
+import {
+    managed_configuration_problem_text,
+    managed_configuration_problem_title,
+} from "../shared/managed_configuration_problem.ts";
 import type {OrganizationSummary} from "../shared/shell_ipc.ts";
 
 import {icon} from "./icons.ts";
@@ -39,11 +43,35 @@ export function loading_page({organization_id, name}: OrganizationSummary): Temp
     </main>`;
 }
 
+// The app reads the file only when it starts.
+export function managed_configuration_problem_page(
+    organization: OrganizationSummary,
+): TemplateResult {
+    return html`<main class="page">
+        ${page_header(organization)}
+        <div class="card">
+            <h1>${managed_configuration_problem_title()}</h1>
+            <p>${managed_configuration_problem_text()}</p>
+            <div class="buttons">
+                <button
+                    type="button"
+                    class="button is-primary"
+                    @click=${() => {
+                        run(desktop_app.restart_app());
+                    }}
+                >
+                    ${$t({defaultMessage: "Restart Zulip"})}
+                </button>
+            </div>
+        </div>
+    </main>`;
+}
+
 export function connection_problem_page(
     organization: OrganizationSummary,
     failure: PageFailure,
 ): TemplateResult {
-    const {organization_id, name, url, next_try_at} = organization;
+    const {organization_id, next_try_at} = organization;
     const {title, text, reason} = explain(organization, failure);
     const is_offline = is_about_connection(failure) && !navigator.onLine;
     // The app never gives up such a page by itself, because the user could
@@ -53,10 +81,7 @@ export function connection_problem_page(
     // Otherwise, a server has answered.
     const can_be_the_network = failure.status === "unreachable" || is_offline;
     return html`<main class="page">
-        <header class="page-header">
-            ${organization_icon(organization)}<b><bdi>${name}</bdi></b
-            ><span class="address">${display_url(url)}</span>
-        </header>
+        ${page_header(organization)}
         <div class="card">
             <h1>${title}</h1>
             <p>${text}</p>
@@ -78,6 +103,13 @@ export function connection_problem_page(
             </div>
         </div>
     </main>`;
+}
+
+function page_header(organization: OrganizationSummary): TemplateResult {
+    return html`<header class="page-header">
+        ${organization_icon(organization)}<b><bdi>${organization.name}</bdi></b
+        ><span class="address">${display_url(organization.url)}</span>
+    </header>`;
 }
 
 function network_settings_button(): TemplateResult {

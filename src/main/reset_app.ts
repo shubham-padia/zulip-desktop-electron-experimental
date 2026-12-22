@@ -21,12 +21,15 @@ async function restart(settings: SettingsStore, updater: Updater | undefined): P
     if (!settings.locked_names.includes("start_at_login")) {
         await do_not_start_at_login();
     }
+    await restart_this_app(updater);
+}
+
+// Call this for a user who is looking at the app.
+export async function restart_this_app(updater: Updater | undefined): Promise<void> {
     await restart_app({
         app,
         updater,
         program: {environment: process.env, executable_path: process.execPath},
-        // The user is looking at the app, and it may have to say that it could not
-        // delete everything.
         arguments_: with_shown_window(process.argv.slice(1)),
     });
 }

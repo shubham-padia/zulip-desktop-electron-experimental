@@ -11,7 +11,11 @@ import {
     focus_address,
     reset_add_organization_page,
 } from "./add_organization_page.ts";
-import {connection_problem_page, loading_page} from "./connection_page.ts";
+import {
+    connection_problem_page,
+    loading_page,
+    managed_configuration_problem_page,
+} from "./connection_page.ts";
 import {notice} from "./notice.ts";
 import {retry_failed_icons} from "./organization.ts";
 import {initialize_rail, render_rail} from "./rail.ts";
@@ -135,15 +139,21 @@ function page_template(
             return settings_page(state);
         case "add_organization":
         case "welcome":
-            return add_organization_page(state.organizations);
+            return add_organization_page(state);
         case "organization":
             // Another organization gets new elements, so that its loading page
             // also appears only after a moment.
-            return keyed(active!.organization_id, organization_page(active!));
+            return keyed(active!.organization_id, organization_page(state, active!));
     }
 }
 
-function organization_page(organization: OrganizationSummary): TemplateResult {
+function organization_page(
+    {is_managed_configuration_damaged}: ShellState,
+    organization: OrganizationSummary,
+): TemplateResult {
+    if (is_managed_configuration_damaged) {
+        return managed_configuration_problem_page(organization);
+    }
     const {connection, next_try_at} = organization;
     if (connection.status === "loading") {
         return loading_page(organization);

@@ -24,6 +24,7 @@ import {wait_for_focus} from "./message_dialog.ts";
 import {OrganizationIcons} from "./organization_icons.ts";
 import {
     confirm_disconnect,
+    explain_damaged_managed_configuration,
     explain_managed_organization,
     show_organization_menu,
 } from "./organization_menu.ts";
@@ -31,7 +32,7 @@ import {OrganizationPages} from "./organization_pages.ts";
 import {OrganizationStore} from "./organization_store.ts";
 import {ProxySwitch, find_unusable_field} from "./proxy.ts";
 import {delete_removed_data} from "./removed_data.ts";
-import {reset_app} from "./reset_app.ts";
+import {reset_app, restart_this_app} from "./reset_app.ts";
 import {save_logs} from "./save_logs.ts";
 import {secure_fetch} from "./secure_fetch.ts";
 import {type Fetch, UNKNOWN_VERSION} from "./server_settings.ts";
@@ -244,6 +245,7 @@ async function run_app(): Promise<void> {
         icons,
         pages,
         updater: updates?.updater,
+        is_managed_configuration_damaged: managed_configuration.is_damaged,
         changes,
         unread_total,
         app_language,
@@ -389,6 +391,7 @@ function connect_shell({
     app_language,
     save_logs: save_app_logs,
     updater,
+    is_managed_configuration_damaged,
 }: {
     window: BrowserWindow;
     settings: SettingsStore;
@@ -401,6 +404,7 @@ function connect_shell({
     app_language: AppLanguage;
     save_logs: () => void;
     updater: Updater | undefined;
+    is_managed_configuration_damaged: boolean;
 }): void {
     const shell = window.webContents;
     const finder = new OrganizationFinder(organizations, icons, fetch_from_server);
@@ -436,8 +440,10 @@ function connect_shell({
             settings: settings.current,
             locked_settings: settings.locked_names,
             is_proxy_left_to_user: settings.is_proxy_left_to_user,
+            is_managed_configuration_damaged,
+            // A damaged file is no mistake in one of these fields.
             unusable_proxy_field:
-                settings.current.proxy_mode === "manual"
+                settings.current.proxy_mode === "manual" && !is_managed_configuration_damaged
                     ? find_unusable_field(settings.current)
                     : null,
             is_full_screen: window.isFullScreen(),
@@ -457,7 +463,9 @@ function connect_shell({
         if (organization === undefined) {
             return;
         }
-        if (managed_organizations.is_managed(organization)) {
+        if (is_managed_configuration_damaged) {
+            await explain_damaged_managed_configuration(window);
+        } else if (managed_organizations.is_managed(organization)) {
             await explain_managed_organization(window, organization);
         } else if (await confirm_disconnect(window, organization)) {
             changes.save(() => {
@@ -577,6 +585,9 @@ function connect_shell({
         },
         save_logs() {
             save_app_logs();
+        },
+        async restart_app() {
+            await restart_this_app(updater);
         },
         reset_app() {
             changes.save(() => {

@@ -35,6 +35,7 @@ const desktop_app: DesktopApp = {
     choose_download_directory: async () => request("choose_download_directory", undefined),
     choose_custom_css: async () => request("choose_custom_css", undefined),
     save_logs: async () => request("save_logs", undefined),
+    restart_app: async () => request("restart_app", undefined),
     reset_app: async () => request("reset_app", undefined),
     get_spelling_languages: async () => request("get_spelling_languages", undefined),
     check_chosen_files: async () => request("check_chosen_files", undefined),

@@ -158,12 +158,44 @@ test.describe("with a file that cannot be read", () => {
     test.use({is_file_damaged: true});
 
     test("does not connect, and says why", async ({app, shell, servers}) => {
-        await expect(shell.getByRole("heading", {name: "Can't connect"})).toBeVisible();
+        const title = "Can't use your administrator's settings";
+        await expect(shell.getByRole("heading", {name: title})).toBeVisible();
+        await expect(shell.getByRole("button", {name: "Network settings"})).toBeHidden();
         expect(servers[0]!.user_agents.size).toBe(0);
         const {locked_settings} = await shell.evaluate(async () => desktop_app.get_state());
         expect(locked_settings).toEqual(expect.arrayContaining(["proxy_mode", "auto_update"]));
         expect(await read_start_messages(app)).toEqual([
             expect.objectContaining({message: "Error loading global_config"}),
         ]);
+
+        // The app cannot know whether the administrator chose this one.
+        const questions = await answer_questions(app, "Disconnect");
+        const {organizations} = await shell.evaluate(async () => {
+            const [organization] = (await desktop_app.get_state()).organizations;
+            await desktop_app.disconnect_organization(organization!);
+            return desktop_app.get_state();
+        });
+        expect(await questions()).toEqual([title]);
+        expect(organizations).toHaveLength(1);
+    });
+
+    test("the user can only start the app again", async ({app, shell, servers}) => {
+        await shell.getByRole("button", {name: "Add organization"}).click();
+        await shell.getByLabel("Organization URL").fill(servers[1]!.url);
+        await shell.getByRole("button", {name: "Connect", exact: true}).click();
+        await expect(shell.getByRole("alert")).toContainText("global_config.json is damaged");
+
+        await shell.getByRole("button", {name: "Cancel"}).click();
+        // A second copy of the app would outlive the test.
+        const is_restarted = await app.evaluateHandle(({app}) => {
+            const record = {value: false};
+            app.relaunch = () => {
+                record.value = true;
+            };
+            app.quit = () => undefined;
+            return record;
+        });
+        await shell.getByRole("button", {name: "Restart Zulip"}).click();
+        await expect.poll(async () => is_restarted.evaluate(({value}) => value)).toBe(true);
     });
 });

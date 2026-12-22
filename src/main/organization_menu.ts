@@ -1,6 +1,10 @@
 import {type BrowserWindow, Menu, clipboard, dialog} from "electron/main";
 
 import {$t, isolate} from "../shared/i18n.ts";
+import {
+    managed_configuration_problem_text,
+    managed_configuration_problem_title,
+} from "../shared/managed_configuration_problem.ts";
 
 import {ask} from "./message_dialog.ts";
 import type {Organization} from "./organization_store.ts";
@@ -54,6 +58,16 @@ export async function confirm_disconnect(
         default_button: 1,
     });
     return answer === 0;
+}
+
+// Nothing tells which organizations the administrator chose then.
+export async function explain_damaged_managed_configuration(window: BrowserWindow): Promise<void> {
+    await dialog.showMessageBox(window, {
+        type: "warning",
+        message: managed_configuration_problem_title(),
+        detail: managed_configuration_problem_text(),
+        buttons: [$t({defaultMessage: "OK"})],
+    });
 }
 
 export async function explain_managed_organization(
