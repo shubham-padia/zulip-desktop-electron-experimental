@@ -1,12 +1,19 @@
 import {spawnSync} from "node:child_process";
 import path from "node:path";
 
-import {expect, record_window_shown, test, test_switches} from "./lib/fixtures.ts";
+import {
+    expect,
+    record_opened_links,
+    record_window_shown,
+    test,
+    test_switches,
+} from "./lib/fixtures.ts";
 
 test("shell cannot use Node.js or leave its page", async ({app, shell}) => {
     await expect(shell.getByRole("main")).toBeAttached();
     expect(await shell.evaluate(() => "process" in window || "require" in window)).toBe(false);
 
+    const opened_links = await record_opened_links(app);
     const url = shell.url();
     await shell.evaluate(() => {
         window.open("https://example.com/");
@@ -16,6 +23,7 @@ test("shell cannot use Node.js or leave its page", async ({app, shell}) => {
     // main process, so it finishes after the navigation was blocked.
     expect(await app.evaluate(({webContents}) => webContents.getAllWebContents().length)).toBe(1);
     expect(shell.url()).toBe(url);
+    expect(await opened_links()).toEqual(["https://example.com/"]);
 });
 
 test("a second copy of the app exits", async ({app, shell, user_data_directory}) => {

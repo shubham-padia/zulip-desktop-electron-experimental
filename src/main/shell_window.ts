@@ -3,6 +3,7 @@ import path from "node:path";
 import {BrowserWindow, type WebContents, nativeTheme, session} from "electron/main";
 
 import {background_color} from "./background_color.ts";
+import {open_in_browser} from "./external_browser.ts";
 import {set_permission_policy} from "./permissions.ts";
 import type {SettingsStore} from "./settings_store.ts";
 import {SHELL_ORIGIN} from "./shell_protocol.ts";
@@ -63,5 +64,8 @@ function stay_on_shell_page(contents: WebContents): void {
     contents.on("will-navigate", (event) => {
         event.preventDefault();
     });
-    contents.setWindowOpenHandler(() => ({action: "deny"}));
+    contents.setWindowOpenHandler(({url}) => {
+        void open_in_browser(url);
+        return {action: "deny"};
+    });
 }
