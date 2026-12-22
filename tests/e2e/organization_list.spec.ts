@@ -1,14 +1,16 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
-import type {ElectronApplication, Page} from "@playwright/test";
+import type {ElectronApplication, Locator, Page} from "@playwright/test";
 
 import {
     answer_questions,
     test as base,
     expect,
+    pretend_window_is_focused,
     read_start_messages,
     wait_for_page,
+    wait_for_shown_page,
 } from "./lib/fixtures.ts";
 
 const test = base.extend<{damaged_file: string | null; damage: string; has_backup: boolean}>({
@@ -224,6 +226,135 @@ test("the keyboard moves an organization", async ({shell}) => {
     await expect(buttons.nth(0)).toHaveAttribute("aria-current", "page");
 });
 
+// Presses the main button on an organization and moves the pointer down.
+async function drag_by(row: Locator, distance: number): Promise<{x: number; y: number}> {
+    const box = (await row.boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    const {mouse} = row.page();
+    await mouse.move(x, y);
+    await mouse.down();
+    await mouse.move(x, y + distance, {steps: 5});
+    return {x, y: y + distance};
+}
+
+test("dragging moves an organization", async ({shell}) => {
+    const rows = shell.locator(".org");
+    const second_button = shell.getByRole("button", {name: "Second"});
+    const {y} = await drag_by(second_button, -50);
+    // The list has the same order until the user releases the button.
+    await expect(rows.nth(1)).toHaveAccessibleName("Second");
+    const top_of = async (row: Locator): Promise<number> => (await row.boundingBox())!.y;
+    await expect.poll(async () => top_of(rows.nth(0))).toBeGreaterThan(await top_of(rows.nth(1)));
+    await expect(second_button).not.toHaveAttribute("title");
+
+    // The pointer is on the page of the organization now.
+    await shell.mouse.move(400, y);
+    await shell.mouse.up();
+    await expect(rows.nth(0)).toHaveAccessibleName("Second");
+    await expect(rows.nth(1)).toHaveAttribute("aria-current", "page");
+    await expect(shell.locator("[aria-live]")).toHaveText(/^.Second.: position 1 of 2$/);
+    expect(await top_of(rows.nth(0))).toBeLessThan(await top_of(rows.nth(1)));
+    await expect(second_button).toHaveAttribute("title", "Second");
+
+    // A press that moves only a little is a click.
+    await drag_by(second_button, 4);
+    await shell.mouse.up();
+    await expect(second_button).toHaveAttribute("aria-current", "page");
+});
+
+test("Escape ends a drag", async ({shell}) => {
+    const rows = shell.locator(".org");
+    await shell.getByRole("button", {name: "Settings", exact: true}).click();
+    const {x, y} = await drag_by(rows.nth(1), -50);
+    await shell.keyboard.press("Escape");
+    await expect(rows.nth(1)).toHaveAttribute("title", "Second");
+    await shell.mouse.move(x, y - 5);
+    await shell.mouse.up();
+    await expect(rows.nth(1)).toHaveAccessibleName("Second");
+    // Neither the key nor the button does anything else.
+    await expect(shell.getByRole("navigation", {name: "App settings"})).toBeVisible();
+    await expect(rows.nth(1)).not.toHaveAttribute("aria-current");
+});
+
+test("dragging gives the focus back to the page", async ({app, shell, servers}) => {
+    await wait_for_shown_page(app, servers[0]!.url);
+    await pretend_window_is_focused(app);
+    const focused = await app.evaluateHandle(({BrowserWindow, webContents}) => {
+        const names: string[] = [];
+        const shell_contents = BrowserWindow.getAllWindows()[0]!.webContents;
+        for (const contents of webContents.getAllWebContents()) {
+            contents.focus = () => {
+                names.push(contents === shell_contents ? "shell" : "page");
+            };
+        }
+        return names;
+    });
+    const pretend_shell_is_focused = async (is_focused: boolean): Promise<void> =>
+        shell.evaluate((has_focus) => {
+            document.hasFocus = () => has_focus;
+        }, is_focused);
+    const rows = shell.locator(".org");
+
+    await pretend_shell_is_focused(false);
+    await drag_by(rows.nth(1), -50);
+    await expect(rows.nth(1)).toBeFocused();
+    await expect.poll(async () => focused.jsonValue()).toEqual(["shell"]);
+    await shell.mouse.up();
+    await expect.poll(async () => focused.jsonValue()).toEqual(["shell", "page"]);
+    await expect(rows.nth(0)).toHaveAccessibleName("Second");
+
+    await drag_by(rows.nth(1), -50);
+    await shell.keyboard.press("Escape");
+    await expect.poll(async () => focused.jsonValue()).toEqual(["shell", "page", "shell", "page"]);
+    await shell.mouse.up();
+
+    // The press itself has moved the focus to the shell.
+    await pretend_shell_is_focused(true);
+    await rows.nth(1).hover();
+    await shell.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await shell.mouse.down();
+    await shell.mouse.move(0, 0);
+    await shell.mouse.up();
+    await expect(rows.nth(0)).toHaveAccessibleName("First");
+    await expect.poll(async () => (await focused.jsonValue()).slice(4)).toEqual(["shell", "page"]);
+
+    // The user was in the rail already.
+    await drag_by(rows.nth(1), -50);
+    await shell.mouse.up();
+    await expect(rows.nth(0)).toHaveAccessibleName("Second");
+    // The answer comes after those to all earlier requests.
+    await shell.evaluate(async () => desktop_app.get_state());
+    expect((await focused.jsonValue()).slice(6)).toEqual(["shell"]);
+});
+
+test("drops an organization if the release of the button got lost", async ({shell}) => {
+    const rows = shell.locator(".org");
+    await drag_by(rows.nth(1), -50);
+    await shell.evaluate(() => {
+        window.dispatchEvent(new PointerEvent("pointermove", {buttons: 0, clientX: 30}));
+    });
+    await expect(rows.nth(0)).toHaveAccessibleName("Second");
+    await shell.mouse.up();
+});
+
+test.describe("with three organizations", () => {
+    test.use({organization_names: ["First", "Second", "Third"]});
+
+    test("a drag ends when an organization disappears", async ({app, shell}) => {
+        const rows = shell.locator(".org");
+        await answer_questions(app, "Disconnect");
+        await drag_by(rows.nth(1), -50);
+        await shell.evaluate(async () =>
+            desktop_app.disconnect_organization({organization_id: "id-of-Third"}),
+        );
+        await expect(rows).toHaveCount(2);
+        await expect(rows.nth(1)).toHaveAttribute("title", "Second");
+        await shell.mouse.up();
+        await expect(rows.nth(1)).toHaveAccessibleName("Second");
+    });
+});
+
 test("says when a new order could not be saved", async ({shell, user_data_directory}) => {
     const second_button = shell.getByRole("button", {name: "Second"});
     await second_button.focus();
@@ -341,6 +472,25 @@ test.describe("with more organizations than fit", () => {
                 return document.querySelector(".org-list")!.scrollTop;
             });
         expect(scroll_position).toBeGreaterThan(0);
+    });
+
+    test("scrolls while an organization is at the edge", async ({app, shell}) => {
+        await app.evaluate(({BrowserWindow}) => {
+            BrowserWindow.getAllWindows()[0]!.setContentSize(800, 440);
+        });
+        const rows = shell.locator(".org");
+        await drag_by(rows.nth(0), 400);
+        const list = shell.locator(".org-list");
+        await expect
+            .poll(async () =>
+                list.evaluate(
+                    ({scrollTop, scrollHeight, clientHeight}) =>
+                        scrollHeight - clientHeight - scrollTop,
+                ),
+            )
+            .toBeLessThan(1);
+        await shell.mouse.up();
+        await expect(rows.nth(13)).toHaveAccessibleName("Organization 1");
     });
 
     test("scrolls to the organization that opens", async ({shell}) => {

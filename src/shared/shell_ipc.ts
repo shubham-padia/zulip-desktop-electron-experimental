@@ -144,7 +144,8 @@ export type ShellRequests = {
         params: {organization_id: string; step_count: number};
         result: undefined;
     };
-    // Does nothing while the user works in another app.
+    // Both do nothing while the user works in another app.
+    focus_shell: {params: undefined; result: undefined};
     focus_page: {params: undefined; result: undefined};
     open_organization_settings: {params: {organization_id: string}; result: undefined};
     // Asks the user first.
@@ -201,6 +202,7 @@ export const shell_request_schemas: {
         y: z.number(),
     }),
     move_organization: z.object({organization_id: z.string(), step_count: z.int()}),
+    focus_shell: z.undefined(),
     focus_page: z.undefined(),
     open_organization_settings: z.object({organization_id: z.string()}),
     disconnect_organization: z.object({organization_id: z.string()}),

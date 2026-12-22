@@ -568,6 +568,12 @@ function connect_shell({
         move_organization({organization_id, step_count}) {
             move_organization(organization_id, step_count);
         },
+        focus_shell() {
+            // Otherwise, this would bring the window to the front.
+            if (window.isFocused()) {
+                shell.focus();
+            }
+        },
         focus_page() {
             pages.focus_active_page();
         },

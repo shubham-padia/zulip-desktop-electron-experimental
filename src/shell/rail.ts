@@ -11,6 +11,14 @@ import type {OrganizationSummary, ShellState} from "../shared/shell_ipc.ts";
 import {type ConnectionMark, connection_mark} from "./connection_mark.ts";
 import {type IconName, icon} from "./icons.ts";
 import {organization_icon} from "./organization.ts";
+import {
+    check_drag,
+    follow_focus,
+    is_dragged,
+    is_dragging,
+    is_end_of_drag,
+    start_press,
+} from "./organization_drag.ts";
 import {platform} from "./platform.ts";
 import {redraw} from "./redraw.ts";
 import {change_settings, run} from "./requests.ts";
@@ -33,6 +41,7 @@ let announcement = "";
 export function initialize_rail(): HTMLElement {
     new ResizeObserver(update_below).observe(element);
     desktop_app.on_organization_moved(announce_move);
+    follow_focus();
     return element;
 }
 
@@ -47,6 +56,7 @@ export function render_rail(state: ShellState): void {
         focused.blur();
     }
     element.hidden = is_hidden;
+    check_drag(is_hidden ? [] : state.organizations);
     element.classList.toggle("is-offline", !navigator.onLine);
     render(rail_template(state), element);
     if (
@@ -101,7 +111,8 @@ function rail_template(state: ShellState): TemplateResult {
         ({organization_id}) =>
             view === "organization" && organization_id === active_organization_id,
     );
-    return html`<div class="org-list ${below.length > 0 ? "has-more" : ""}" @scroll=${update_below}>
+    const list_class = `org-list ${below.length > 0 ? "has-more" : ""} ${is_dragging() ? "is-reordering" : ""}`;
+    return html`<div class=${list_class} @scroll=${update_below}>
             ${repeat(
                 organizations,
                 ({organization_id}) => organization_id,
@@ -109,6 +120,7 @@ function rail_template(state: ShellState): TemplateResult {
                     organization_button(organization, {
                         is_current: organization === active,
                         shortcut_digit: index < NUMBERED_SHORTCUTS ? index + 1 : undefined,
+                        organizations,
                     }),
             )}
         </div>
@@ -180,28 +192,40 @@ function organization_button(
     {
         is_current,
         shortcut_digit,
+        organizations,
     }: {
         is_current: boolean;
         // Only the first organizations have a shortcut.
         shortcut_digit: number | undefined;
+        organizations: readonly OrganizationSummary[];
     },
 ): TemplateResult {
     const {organization_id, name, unread_count, connection} = organization;
     return html`<button
         type="button"
-        class="org ${is_failure(connection) ? "has-problem" : ""}"
-        title=${name}
+        class="org ${is_failure(connection) ? "has-problem" : ""} ${
+            is_dragged(organization) ? "is-dragged" : ""
+        }"
+        title=${ifDefined(is_dragging() ? undefined : name)}
         aria-label=${organization_label(organization)}
         aria-current=${ifDefined(is_current ? "page" : undefined)}
         aria-keyshortcuts=${ifDefined(shortcut_digit && spoken_shortcut(shortcut_digit))}
-        @click=${() => {
-            run(desktop_app.set_active_organization({organization_id}));
+        @pointerdown=${(event: PointerEvent) => {
+            start_press(event, organization, {organizations, move});
+        }}
+        @click=${(event: MouseEvent) => {
+            if (!is_end_of_drag(event)) {
+                run(desktop_app.set_active_organization({organization_id}));
+            }
         }}
         @keydown=${(event: KeyboardEvent) => {
             move_with_key(event, organization);
         }}
         @contextmenu=${(event: MouseEvent) => {
             event.preventDefault();
+            if (is_dragging()) {
+                return;
+            }
             const {clientX: x, clientY: y} = event;
             run(desktop_app.open_organization_menu({organization_id, x, y}));
         }}
