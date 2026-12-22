@@ -14,8 +14,8 @@
   },
   "scripts": {
     "build": "electron-vite build",
-    "lint": "tsc && tsc -p src/shared && tsc -p src/main && tsc -p src/preload && tsc -p src/shell && tsc -p tests/e2e && eslint . && prettier --check --log-level=warn .",
-    "lint-fix": "eslint --fix . && prettier --write --log-level=warn .",
+    "lint": "tsc && tsc -p src/shared && tsc -p src/main && tsc -p src/preload && tsc -p src/shell && tsc -p tests/e2e && node tools/extract-strings.ts --check && eslint . && prettier --check --log-level=warn .",
+    "lint-fix": "node tools/extract-strings.ts && eslint --fix . && prettier --write --log-level=warn .",
     "package": "node --run build && electron-builder --dir --publish=never --config.mac.identity=null",
     "start": "node --run build && electron .",
     "test": "node --test \"tests/unit/**/*.test.ts\"",
