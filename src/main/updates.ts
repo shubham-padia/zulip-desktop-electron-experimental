@@ -9,6 +9,7 @@ import {JsonFile} from "./json_file.ts";
 import {make_message_dialog, wait_for_focus} from "./message_dialog.ts";
 import type {OrganizationPages} from "./organization_pages.ts";
 import type {SettingsStore} from "./settings_store.ts";
+import {follow_renamed_app_image} from "./start_at_login.ts";
 import {show_system_notification} from "./system_notifications.ts";
 import {UpdateHistory} from "./update_history.ts";
 import {UpdateMessages} from "./update_messages.ts";
@@ -38,6 +39,9 @@ export function start_updates({
         platform: process.platform,
         environment: process.env,
         executable_path: process.execPath,
+    });
+    autoUpdater.on("appimage-filename-updated", (app_image_path) => {
+        follow_renamed_app_image(settings, app_image_path);
     });
     const history = new UpdateHistory(new JsonFile(path.join(state_directory, "update.json")));
     const updater = new Updater(source, settings, history);

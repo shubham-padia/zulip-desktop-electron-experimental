@@ -36,6 +36,7 @@ import {handle_shell_requests, send_shell_command, send_shell_state} from "./she
 import {icon_address, register_shell_scheme, serve_shell} from "./shell_protocol.ts";
 import {create_shell_window} from "./shell_window.ts";
 import {check_spelling} from "./spelling.ts";
+import {start_at_login} from "./start_at_login.ts";
 import {show_tray_icon} from "./tray.ts";
 import {UnreadTotal} from "./unread_total.ts";
 import {type Updater, make_update_request_handlers} from "./updater.ts";
@@ -169,6 +170,7 @@ async function run_app(): Promise<void> {
     proxy_switch.on("change", () => {
         pages.reload_all();
     });
+    start_at_login(settings);
     pages.on("recovered", ({icon_url}) => {
         icons.retry(icon_url);
     });

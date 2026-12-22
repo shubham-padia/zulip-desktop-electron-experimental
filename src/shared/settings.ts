@@ -1,6 +1,7 @@
 import * as z from "zod/mini";
 
 export const settings_schema = z.object({
+    start_at_login: z.boolean(),
     start_hidden: z.boolean(),
     quit_on_close: z.boolean(),
     show_notifications: z.boolean(),
@@ -39,6 +40,7 @@ export type SettingsChanges = z.infer<typeof settings_changes_schema>;
 export type SettingName = z.infer<typeof setting_name_schema>;
 
 export const default_settings: Settings = {
+    start_at_login: false,
     start_hidden: false,
     quit_on_close: false,
     show_notifications: true,
