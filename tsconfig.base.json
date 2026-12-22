@@ -1,0 +1,34 @@
+{
+    "compilerOptions": {
+        /* Type checking */
+        "exactOptionalPropertyTypes": true,
+        "noFallthroughCasesInSwitch": true,
+        "noImplicitOverride": true,
+        "noImplicitReturns": true,
+        "noPropertyAccessFromIndexSignature": true,
+        "noUncheckedIndexedAccess": true,
+        "noUnusedLocals": true,
+        "noUnusedParameters": true,
+        "strict": true,
+
+        /* Modules */
+        "allowImportingTsExtensions": true,
+        "module": "preserve",
+        "moduleResolution": "bundler",
+        "resolveJsonModule": true,
+        "types": [],
+
+        /* Emit */
+        "noEmit": true,
+
+        /* Interop constraints */
+        "erasableSyntaxOnly": true,
+        "forceConsistentCasingInFileNames": true,
+        "verbatimModuleSyntax": true,
+
+        /* Language and environment */
+        "lib": ["ESNext"],
+        "target": "ESNext",
+        "skipLibCheck": true,
+    },
+}

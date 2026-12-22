@@ -1,0 +1,10 @@
+{
+    // Everything that runs in Node.js outside the app: tools, tests and
+    // configuration files.
+    "extends": "./tsconfig.base.json",
+    "compilerOptions": {
+        "allowJs": true,
+        "types": ["node"],
+    },
+    "include": ["*.js", "*.ts", "tests/**/*.ts", "tools/**/*.ts"],
+}

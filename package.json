@@ -11,10 +11,12 @@
     "node": ">=24"
   },
   "scripts": {
-    "lint": "prettier --check --log-level=warn .",
+    "lint": "tsc && prettier --check --log-level=warn .",
     "lint-fix": "prettier --write --log-level=warn ."
   },
   "devDependencies": {
-    "prettier": "^3.10.3"
+    "@types/node": "^24.19.5",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.3"
   }
 }
