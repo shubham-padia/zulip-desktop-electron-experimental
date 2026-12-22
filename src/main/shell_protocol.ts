@@ -14,7 +14,7 @@ const ICONS_PATH = "/organization-icons/";
 const CONTENT_SECURITY_POLICY = [
     "default-src 'none'",
     "font-src 'self'",
-    "img-src 'self'",
+    "img-src 'self' data:",
     "media-src 'self'",
     "script-src 'self'",
     "style-src 'self'",

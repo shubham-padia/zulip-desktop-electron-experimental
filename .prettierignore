@@ -2,3 +2,6 @@
 /out/
 /test-results/
 pnpm-lock.yaml
+# These are copies from Lucide and Adobe.
+/src/shell/design/icons.css
+/src/shell/design/fonts/
