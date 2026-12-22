@@ -33,7 +33,7 @@ const test = base.extend<{unreadable_entries: unknown[]}>({
         );
         await fs.writeFile(
             path.join(directory, "config", "settings.json"),
-            JSON.stringify({lastActiveTab: 1}),
+            JSON.stringify({lastActiveTab: 1, quitOnClose: true}),
         );
         await use(directory);
         await delete_directory(directory);
@@ -48,6 +48,8 @@ test("the first start takes over from zulip-desktop", async ({app, shell, server
         "aria-current",
         "true",
     );
+    const {settings} = await shell.evaluate(async () => desktop_app.get_state());
+    expect(settings.quit_on_close).toBe(true);
 
     // The page has to use the session that holds the user's login.
     const page = await wait_for_page(app, servers[0]!.url);

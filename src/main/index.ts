@@ -31,7 +31,11 @@ import {icon_address, register_shell_scheme, serve_shell} from "./shell_protocol
 import {create_shell_window} from "./shell_window.ts";
 import {remember_window_state} from "./window_state.ts";
 import {handle_closing, show_window} from "./window_visibility.ts";
-import {import_organizations, record_import_report} from "./zulip_desktop_import.ts";
+import {
+    import_organizations,
+    import_settings,
+    record_import_report,
+} from "./zulip_desktop_import.ts";
 
 // Starts the app without showing its window.
 const HIDDEN_SWITCH = "hidden";
@@ -60,7 +64,12 @@ async function run_app(): Promise<void> {
     const zulip_desktop_directory = path.join(app.getPath("userData"), "config");
     const state_directory = path.join(app.getPath("userData"), "state");
     const settings_file = new JsonFile(path.join(state_directory, "settings.json"));
-    const settings = new SettingsStore(settings_file, managed_configuration.settings);
+    const unsaved_settings = import_settings(zulip_desktop_directory, settings_file);
+    const settings = new SettingsStore(
+        settings_file,
+        managed_configuration.settings,
+        unsaved_settings,
+    );
 
     const window = create_shell_window();
     remember_window_state(

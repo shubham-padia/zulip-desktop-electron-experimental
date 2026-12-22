@@ -26,12 +26,17 @@ export class SettingsStore extends EventEmitter<{change: [current: Settings, pre
     // Settings of a newer version of the app.  They stay in the file.
     readonly #unknown_settings: Record<string, unknown>;
 
-    constructor(file: JsonFile, managed_settings: Record<string, unknown>) {
+    constructor(
+        file: JsonFile,
+        managed_settings: Record<string, unknown>,
+        // What to use if there is no file.
+        unsaved_settings: Record<string, unknown> = {},
+    ) {
         super();
         this.#file = file;
         this.#managed_settings = valid_stored_settings(managed_settings);
         this.locked_names = z.array(setting_name_schema).parse(Object.keys(this.#managed_settings));
-        const stored_settings = file.read() ?? {};
+        const stored_settings = file.read() ?? unsaved_settings;
         this.#user_settings = settings_schema.parse({
             ...default_settings,
             ...valid_stored_settings(stored_settings),

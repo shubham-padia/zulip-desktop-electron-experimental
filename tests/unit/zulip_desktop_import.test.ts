@@ -5,7 +5,12 @@ import {type TestContext, test} from "node:test";
 
 import {JsonFile} from "../../src/main/json_file.ts";
 import {OrganizationStore} from "../../src/main/organization_store.ts";
-import {import_organizations, record_import_report} from "../../src/main/zulip_desktop_import.ts";
+import {SettingsStore} from "../../src/main/settings_store.ts";
+import {
+    import_organizations,
+    import_settings,
+    record_import_report,
+} from "../../src/main/zulip_desktop_import.ts";
 
 import {make_temporary_directory} from "./lib/temporary_directory.ts";
 
@@ -204,4 +209,34 @@ test("reports that the list cannot be saved", (t) => {
     // A file is in the way of the directory.
     fs.writeFileSync(path.dirname(file.file_path), "");
     assert.equal(import_files(), true);
+});
+
+test("imports the settings once", (t) => {
+    const {old_directory} = make_profile(t, {
+        "settings.json": JSON.stringify({quitOnClose: true, startMinimized: "yes"}),
+    });
+    const log_error = t.mock.method(console, "error", () => undefined);
+    const file = new JsonFile(path.join(old_directory, "..", "state", "settings.json"));
+    import_settings(old_directory, file);
+    const settings = new SettingsStore(file, {});
+    assert.equal(settings.current.quit_on_close, true);
+    assert.equal(settings.current.start_hidden, false);
+    assert.equal(log_error.mock.callCount(), 1);
+
+    settings.update({quit_on_close: false});
+    import_settings(old_directory, file);
+    assert.equal(new SettingsStore(file, {}).current.quit_on_close, false);
+});
+
+test("uses the imported settings even if they cannot be saved", (t) => {
+    const log_error = t.mock.method(console, "error", () => undefined);
+    const {old_directory, file} = make_profile(t, {
+        "settings.json": JSON.stringify({quitOnClose: true}),
+    });
+    t.mock.method(file, "write", () => {
+        throw new Error("The disk is full.");
+    });
+    const settings = new SettingsStore(file, {}, import_settings(old_directory, file));
+    assert.equal(settings.current.quit_on_close, true);
+    assert.equal(log_error.mock.callCount(), 1);
 });

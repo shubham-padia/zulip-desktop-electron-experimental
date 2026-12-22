@@ -5,6 +5,7 @@ import path from "node:path";
 import * as z from "zod/mini";
 
 import {type JsonFile, describe_read_error, is_file_missing} from "./json_file.ts";
+import {convert_legacy_settings} from "./legacy_settings.ts";
 import type {Organization} from "./organization_store.ts";
 import {clean_text} from "./server_settings.ts";
 
@@ -52,8 +53,32 @@ const organization_schema = z.pipe(
 
 const settings_schema = z.catch(z.record(z.string(), z.unknown()), {});
 
-// Copies the user's organizations when this app replaces zulip-desktop.  It
+// These copy the user's data when this app replaces zulip-desktop.  That
 // happens once, and never changes the old files, so that people can go back.
+
+// Returns the settings if they could not be saved.  The app needs them anyway,
+// because the user may have to use a proxy.
+export function import_settings(
+    zulip_desktop_directory: string,
+    file: JsonFile,
+): Record<string, unknown> | undefined {
+    if (fs.existsSync(file.file_path)) {
+        return undefined;
+    }
+    const settings = convert_legacy_settings(read_settings(zulip_desktop_directory));
+    if (Object.keys(settings).length === 0) {
+        return undefined;
+    }
+    try {
+        // SettingsStore checks the values when it reads the file.
+        file.write(settings);
+        return undefined;
+    } catch (error) {
+        console.error("Could not save the imported settings.", error);
+        return settings;
+    }
+}
+
 // Returns whether to tell the user that some organizations are missing.
 export function import_organizations({
     zulip_desktop_directory,
