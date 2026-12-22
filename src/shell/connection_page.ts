@@ -107,8 +107,8 @@ export function connection_problem_page(
 
 function page_header(organization: OrganizationSummary): TemplateResult {
     return html`<header class="page-header">
-        ${organization_icon(organization)}<b><bdi>${organization.name}</bdi></b
-        ><span class="address">${display_url(organization.url)}</span>
+        ${organization_icon(organization)}<b dir="auto">${organization.name}</b
+        ><span class="address" dir="ltr">${display_url(organization.url)}</span>
     </header>`;
 }
 

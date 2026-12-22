@@ -3,7 +3,7 @@ import path from "node:path";
 import {shell as file_manager} from "electron/common";
 import {type BrowserWindow, app, dialog, net, powerMonitor, screen, session} from "electron/main";
 
-import {$t} from "../shared/i18n.ts";
+import {$t, isolate} from "../shared/i18n.ts";
 import type {ShellState} from "../shared/shell_ipc.ts";
 
 import {OrganizationFinder} from "./add_organization.ts";
@@ -89,7 +89,7 @@ function report_incomplete_reset(errors: unknown[]): void {
                     defaultMessage:
                         "Some logins may still be on this computer. To remove them, quit Zulip and delete this folder: {folder}",
                 },
-                {folder: app.getPath("userData")},
+                {folder: isolate(app.getPath("userData"))},
             ),
         );
     }
@@ -336,7 +336,7 @@ function damaged_settings_problem(damage: "restored" | "lost", directory: string
                     defaultMessage:
                         "Your settings are damaged, so Zulip uses the last ones that it saved. Check them, above all the proxy. The damaged settings are still in {directory}.",
                 },
-                {directory},
+                {directory: isolate(directory)},
             ),
         };
     }
@@ -347,7 +347,7 @@ function damaged_settings_problem(damage: "restored" | "lost", directory: string
                 defaultMessage:
                     "Your settings are damaged, so Zulip uses the default for those that it can't read. Check them, above all the proxy. The damaged settings are still in {directory}.",
             },
-            {directory},
+            {directory: isolate(directory)},
         ),
     };
 }
@@ -360,7 +360,7 @@ function lost_list_problem(directory: string): StartProblem {
                 defaultMessage:
                     "The list of your organizations is damaged. You may have to add your previous organizations again. The damaged list is still in {directory}.",
             },
-            {directory},
+            {directory: isolate(directory)},
         ),
     };
 }
@@ -373,7 +373,7 @@ function import_problem(zulip_desktop_directory: string): StartProblem {
                 defaultMessage:
                     "Zulip could not import everything from its previous version. You can add the missing organizations again. The old list is still in {directory}.",
             },
-            {directory: zulip_desktop_directory},
+            {directory: isolate(zulip_desktop_directory)},
         ),
     };
 }

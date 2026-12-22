@@ -214,6 +214,7 @@ function field_rows({
             control: html`<input
                 type="text"
                 class="field"
+                dir="ltr"
                 id=${id}
                 placeholder=${placeholders[name]}
                 autocomplete="off"

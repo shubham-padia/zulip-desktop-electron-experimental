@@ -122,14 +122,8 @@ a.link:hover {
     overflow-wrap: anywhere;
 }
 
-/* The sidebar is dark in both themes. */
-.settings > nav ul {
-    color-scheme: dark;
-}
-
-/* Beside the icons, there is no space for a scroll bar. */
-@container settings (width < 640px) {
-    .settings > nav ul {
-        scrollbar-width: none;
-    }
+/* "Back" points to the start of the line. */
+[dir="rtl"] .zi-arrow-left,
+[dir="rtl"] .header-back .settings-icon {
+    transform: scaleX(-1);
 }

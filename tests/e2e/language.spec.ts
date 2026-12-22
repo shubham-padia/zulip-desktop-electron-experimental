@@ -1,4 +1,4 @@
-import {expect, test} from "./lib/fixtures.ts";
+import {expect, test, wait_for_shown_page} from "./lib/fixtures.ts";
 
 test("shows the chosen language without a restart", async ({app, shell}) => {
     const address_label = shell.getByLabel("Organization URL");
@@ -14,4 +14,37 @@ test("shows the chosen language without a restart", async ({app, shell}) => {
     await expect(shell.getByRole("button", {name: "Organisation hinzufügen"})).toBeVisible();
     await expect(shell.locator("html")).toHaveAttribute("lang", "de");
     expect(await menu_labels()).toContain("Bearbeiten");
+});
+
+test.describe("with an organization", () => {
+    test.use({organization_names: ["Example"]});
+
+    test("an organization moves to the other side in a language from right to left", async ({
+        app,
+        shell,
+        servers,
+    }) => {
+        await wait_for_shown_page(app, servers[0]!.url);
+        const page_x = async (): Promise<number> =>
+            app.evaluate(
+                ({BrowserWindow}) =>
+                    BrowserWindow.getAllWindows()[0]!.contentView.children[0]!.getBounds().x,
+            );
+        expect(await page_x()).toBeGreaterThan(0);
+        await shell.evaluate(async () => desktop_app.update_settings({language: "ar"}));
+        await expect(shell.locator("html")).toHaveAttribute("dir", "rtl");
+        await expect.poll(page_x).toBe(0);
+        await shell.evaluate(async () => desktop_app.update_settings({language: "en"}));
+        await expect.poll(page_x).toBeGreaterThan(0);
+    });
+
+    test("a long name loses its end in every direction of the text", async ({shell, servers}) => {
+        await servers[0]!.stop();
+        await shell.evaluate(async () => desktop_app.update_settings({language: "ar"}));
+        await shell.getByRole("button", {name: "Reload"}).click();
+        const header = shell.locator(".page-header");
+        await expect(shell.locator("html")).toHaveAttribute("dir", "rtl");
+        await expect(header.getByText("Example")).toHaveCSS("direction", "ltr");
+        await expect(header.locator(".address")).toHaveCSS("direction", "ltr");
+    });
 });

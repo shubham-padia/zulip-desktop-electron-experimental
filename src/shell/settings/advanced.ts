@@ -41,7 +41,8 @@ function custom_css_row(state: ShellState): Row {
         id,
         label: $t({defaultMessage: "CSS file for all organizations"}),
         is_locked,
-        control: html`<span class="path">${custom_css_path ?? $t({defaultMessage: "No file"})}</span
+        control: html`<span class="path"
+                ><bdi>${custom_css_path ?? $t({defaultMessage: "No file"})}</bdi></span
             ><button
                 type="button"
                 class="button"

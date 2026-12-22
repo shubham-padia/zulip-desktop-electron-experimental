@@ -75,7 +75,7 @@ test("explains what is wrong, and when the app tries again", async ({app, shell,
     }
     const page = shell.getByRole("main");
     await show_next_try(180);
-    await expect(page.locator("header bdi")).toHaveText("Broken");
+    await expect(page.locator("header b")).toHaveText("Broken");
     await expect(page.getByRole("heading")).toHaveText("Can't connect securely");
     await expect(page).toContainText("The certificate is for another address.");
     await expect(page).toContainText("Trying again in 3 minutes.");

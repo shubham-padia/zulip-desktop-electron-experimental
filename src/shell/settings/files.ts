@@ -63,7 +63,9 @@ function download_directory_row(state: ShellState): Row {
         label: $t({defaultMessage: "Save files to"}),
         is_locked,
         control: html`<span class="path"
-                >${settings.download_directory ?? files?.system_download_directory ?? ""}</span
+                ><bdi
+                    >${settings.download_directory ?? files?.system_download_directory ?? ""}</bdi
+                ></span
             ><button
                 type="button"
                 class="button"

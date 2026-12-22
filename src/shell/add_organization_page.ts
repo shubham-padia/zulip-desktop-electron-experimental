@@ -87,6 +87,7 @@ export function add_organization_page(state: ShellState): TemplateResult {
                 <label for="organization-url">${$t({defaultMessage: "Organization URL"})}</label
                 ><input
                     class="field"
+                    dir="ltr"
                     id="organization-url"
                     placeholder="your-org.zulipchat.com"
                     autocomplete="off"

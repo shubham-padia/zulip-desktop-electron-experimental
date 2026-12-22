@@ -23,6 +23,7 @@ import {set_draw} from "./redraw.ts";
 import {run, with_pending_settings} from "./requests.ts";
 import {handle_escape, settings_page} from "./settings/page.ts";
 import {open_settings} from "./settings/state.ts";
+import {text_direction} from "./text_direction.ts";
 import {draw_unread_image} from "./unread_image.ts";
 import {current_view, show_view} from "./view.ts";
 
@@ -65,6 +66,7 @@ async function load_translation(): Promise<void> {
     const {locale, messages} = await desktop_app.get_translation();
     set_language(locale, messages);
     document.documentElement.lang = locale;
+    document.documentElement.dir = text_direction(locale);
     shown_locale = locale;
 }
 
@@ -225,7 +227,12 @@ desktop_app.on_state((new_state) => {
     if (saved_state.locale === shown_locale) {
         draw();
     } else {
-        void load_translation().then(draw);
+        void load_translation().then(() => {
+            draw();
+            // The other direction moves the area without a change of its size,
+            // which the observer does not notice.
+            report_content_bounds();
+        });
     }
     send_unread_image();
 });
