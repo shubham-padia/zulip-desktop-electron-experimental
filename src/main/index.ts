@@ -34,7 +34,7 @@ import {SettingsStore} from "./settings_store.ts";
 import {handle_shell_requests, send_shell_command, send_shell_state} from "./shell_ipc.ts";
 import {icon_address, register_shell_scheme, serve_shell} from "./shell_protocol.ts";
 import {create_shell_window} from "./shell_window.ts";
-import {check_spelling} from "./spelling.ts";
+import {check_spelling, list_spelling_languages} from "./spelling.ts";
 import {start_at_login} from "./start_at_login.ts";
 import {show_tray_icon} from "./tray.ts";
 import {UnreadTotal} from "./unread_total.ts";
@@ -458,6 +458,7 @@ function connect_shell({
         get_state,
         get_translation: () => app_language.translation,
         get_languages: () => app_language.languages,
+        get_spelling_languages: () => list_spelling_languages(settings, shell.session),
         find_organization: async (params) => finder.find(params),
         add_organization(params) {
             const failure = finder.add(params);

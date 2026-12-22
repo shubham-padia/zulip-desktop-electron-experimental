@@ -1,5 +1,8 @@
 import {type Session, app, webContents} from "electron/main";
 
+import {name_of_language} from "../shared/language_name.ts";
+import type {SpellingLanguages} from "../shared/shell_ipc.ts";
+
 import type {SettingsStore} from "./settings_store.ts";
 import {choose_spelling_languages, default_spelling_languages} from "./spelling_languages.ts";
 
@@ -40,6 +43,22 @@ function wanted_languages(settings: SettingsStore, session: Session): string[] {
     return spelling_languages === null
         ? default_spelling_languages(app.getPreferredSystemLanguages(), available)
         : choose_spelling_languages(spelling_languages, available);
+}
+
+// The user also sees the languages while the checker is off.
+export function list_spelling_languages(
+    settings: SettingsStore,
+    session: Session,
+): SpellingLanguages {
+    if (process.platform === "darwin") {
+        return {available: [], chosen: []};
+    }
+    return {
+        available: session.availableSpellCheckerLanguages
+            .map((locale) => ({locale, name: name_of_language(locale)}))
+            .toSorted((a, b) => a.name.localeCompare(b.name)),
+        chosen: wanted_languages(settings, session),
+    };
 }
 
 // macOS and Windows keep one dictionary for the user.  On Linux, each session

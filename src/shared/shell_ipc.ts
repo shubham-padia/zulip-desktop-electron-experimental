@@ -35,6 +35,12 @@ export type Language = {
     name: string;
 };
 
+export type SpellingLanguages = {
+    available: readonly Language[];
+    // The locales that the app uses, also when the user did not choose any.
+    chosen: readonly string[];
+};
+
 export type Translation = {
     locale: string;
     // The English strings are the keys.
@@ -135,6 +141,8 @@ export type ShellRequests = {
     download_update: {params: undefined; result: undefined};
     // Restarts the app.
     install_update: {params: undefined; result: undefined};
+    // macOS has none, because it detects the language itself.
+    get_spelling_languages: {params: undefined; result: SpellingLanguages};
 };
 
 export type ShellRequestName = keyof ShellRequests;
@@ -173,6 +181,7 @@ export const shell_request_schemas: {
     check_for_updates: z.undefined(),
     download_update: z.undefined(),
     install_update: z.undefined(),
+    get_spelling_languages: z.undefined(),
 };
 
 export function shell_request_channel(name: ShellRequestName): string {

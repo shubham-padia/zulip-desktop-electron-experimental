@@ -1,6 +1,6 @@
 import type {Locator} from "@playwright/test";
 
-import {setting_name_schema} from "../../src/shared/settings.ts";
+import {type Settings, setting_name_schema} from "../../src/shared/settings.ts";
 
 import {answer_questions, expect, show_state, test, wait_for_page} from "./lib/fixtures.ts";
 
@@ -30,6 +30,36 @@ test("changes settings", async ({shell}) => {
         play_notification_sounds: false,
         do_not_disturb: true,
     });
+});
+
+test("a click on a checkbox changes the right setting after scrolling", async ({app, shell}) => {
+    await app.evaluate(({BrowserWindow}) => {
+        BrowserWindow.getAllWindows()[0]!.setContentSize(800, 400);
+    });
+    await expect.poll(async () => shell.evaluate(() => innerHeight)).toBe(400);
+    await shell.getByRole("button", {name: "Settings", exact: true}).click();
+    const scroll_position = await shell.getByRole("main").evaluate((main) => {
+        main.scrollTop = main.scrollHeight;
+        return main.scrollTop;
+    });
+    expect(scroll_position).toBeGreaterThan(0);
+
+    const checkbox = shell.getByLabel("Check spelling while you type");
+    const picture = shell.locator(".checkbox", {has: checkbox}).locator("i");
+    const {x, y, width, height} = (await picture.boundingBox())!;
+    const center = {x: x + width / 2, y: y + height / 2};
+    // The real checkbox is invisible, and has to be on top of its picture.
+    const is_on_top = await checkbox.evaluate(
+        (element, point) => document.elementFromPoint(point.x, point.y) === element,
+        center,
+    );
+    expect(is_on_top).toBe(true);
+
+    const read_settings = async (): Promise<Settings> =>
+        shell.evaluate(async () => (await desktop_app.get_state()).settings);
+    const settings = await read_settings();
+    await shell.mouse.click(center.x, center.y);
+    await expect.poll(read_settings).toEqual({...settings, check_spelling: false});
 });
 
 test("finds a setting", async ({shell}) => {
