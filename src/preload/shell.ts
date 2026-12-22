@@ -36,6 +36,7 @@ const desktop_app: DesktopApp = {
     save_logs: async () => request("save_logs", undefined),
     reset_app: async () => request("reset_app", undefined),
     get_spelling_languages: async () => request("get_spelling_languages", undefined),
+    check_chosen_files: async () => request("check_chosen_files", undefined),
     set_unread_image: async (image) => request("set_unread_image", image),
     check_for_updates: async () => request("check_for_updates", undefined),
     download_update: async () => request("download_update", undefined),

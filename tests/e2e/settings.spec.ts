@@ -1,8 +1,18 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+
 import type {Locator} from "@playwright/test";
 
 import {type Settings, setting_name_schema} from "../../src/shared/settings.ts";
 
-import {answer_questions, expect, show_state, test, wait_for_page} from "./lib/fixtures.ts";
+import {
+    answer_file_dialogs,
+    answer_questions,
+    expect,
+    show_state,
+    test,
+    wait_for_page,
+} from "./lib/fixtures.ts";
 
 test.use({organization_names: ["First", "Second", "Third", "Fourth"]});
 
@@ -158,6 +168,35 @@ test("disconnects an organization", async ({app, shell}) => {
     ).toBeFocused();
 });
 
+test("notices when it cannot save to the folder for downloads", async ({
+    app,
+    shell,
+    user_data_directory,
+}) => {
+    const directory = path.join(user_data_directory, "downloads");
+    await fs.mkdir(directory);
+    await answer_file_dialogs(app, directory);
+    await shell.getByRole("button", {name: "Settings", exact: true}).click();
+    await shell.getByRole("button", {name: "Files"}).click();
+    await shell.getByRole("button", {name: "Change the downloads folder"}).click();
+    await expect(shell.getByText(directory)).toBeVisible();
+
+    const problem = shell.getByText("Zulip can't save to this folder.");
+    await expect(problem).toBeHidden();
+    // The app may still have its test file in there.
+    await fs.rm(directory, {recursive: true, maxRetries: 5});
+    await shell.getByRole("button", {name: "Files"}).click();
+    await expect(problem).toBeVisible();
+    await expect(
+        shell.getByRole("button", {name: "Change the downloads folder"}),
+    ).toHaveAccessibleDescription(/^Zulip can't save to this folder/);
+
+    // The same folder can come back.
+    await fs.mkdir(directory);
+    await shell.getByRole("button", {name: "Change the downloads folder"}).click();
+    await expect(problem).toBeHidden();
+});
+
 test("nobody can change what the administrator has set", async ({app, shell}) => {
     const {settings} = await shell.evaluate(async () => desktop_app.get_state());
     await shell.getByRole("button", {name: "Settings", exact: true}).click();
@@ -170,6 +209,7 @@ test("nobody can change what the administrator has set", async ({app, shell}) =>
     const buttons_without_setting = {
         General: [],
         Notifications: [],
+        Files: [],
     };
     const page = shell.getByRole("main");
     for (const [name, buttons] of Object.entries(buttons_without_setting)) {

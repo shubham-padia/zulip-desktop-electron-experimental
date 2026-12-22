@@ -3,10 +3,11 @@
 import {redraw} from "../redraw.ts";
 import {show_view} from "../view.ts";
 
-export type SectionId = "general" | "notifications" | "organizations";
+export type SectionId = "general" | "notifications" | "organizations" | "files";
 
 let section_id: SectionId = "general";
 let query = "";
+let visit = 0;
 
 export function current_section_id(): SectionId {
     return section_id;
@@ -16,9 +17,15 @@ export function current_query(): string {
     return query;
 }
 
+// Changes each time that the user opens a section.
+export function current_visit(): number {
+    return visit;
+}
+
 export function show_section(new_section_id: SectionId): void {
     section_id = new_section_id;
     query = "";
+    visit += 1;
     redraw();
 }
 
@@ -30,5 +37,6 @@ export function search_settings(new_query: string): void {
 // Settings open where the user left them.
 export function open_settings(): void {
     query = "";
+    visit += 1;
     show_view("settings");
 }

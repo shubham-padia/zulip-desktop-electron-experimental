@@ -9,6 +9,7 @@ import {OrganizationFinder} from "./add_organization.ts";
 import {show_unread_badge} from "./badge.ts";
 import {ChangeSaver} from "./change_saver.ts";
 import {choose_custom_css, choose_download_directory} from "./choose_path.ts";
+import {check_chosen_files} from "./chosen_files.ts";
 import {show_context_menus} from "./context_menu.ts";
 import {handle_missing_css} from "./custom_css.ts";
 import {handle_downloads} from "./downloads.ts";
@@ -541,6 +542,7 @@ function connect_shell({
                 settings.update(new_settings);
             });
         },
+        check_chosen_files: async () => check_chosen_files(settings),
         async choose_download_directory() {
             const download_directory = await choose_download_directory(window);
             if (download_directory !== null) {

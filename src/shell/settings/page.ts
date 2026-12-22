@@ -8,6 +8,7 @@ import type {OrganizationSummary, ShellState} from "../../shared/shell_ipc.ts";
 import {run} from "../requests.ts";
 import {show_view} from "../view.ts";
 
+import {files_section} from "./files.ts";
 import {general_section} from "./general.ts";
 import {settings_icon} from "./icons.ts";
 import {notifications_section} from "./notifications.ts";
@@ -20,6 +21,7 @@ export function settings_page(state: ShellState): TemplateResult {
         general_section(state),
         notifications_section(state),
         organizations_section(state),
+        files_section(state),
     ];
     const query = current_query().trim();
     const is_searching = query !== "";

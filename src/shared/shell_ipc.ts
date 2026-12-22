@@ -41,6 +41,12 @@ export type SpellingLanguages = {
     chosen: readonly string[];
 };
 
+export type ChosenFiles = {
+    system_download_directory: string;
+    can_save_downloads: boolean;
+    can_read_custom_css: boolean;
+};
+
 export type Translation = {
     locale: string;
     // The English strings are the keys.
@@ -143,6 +149,7 @@ export type ShellRequests = {
     install_update: {params: undefined; result: undefined};
     // macOS has none, because it detects the language itself.
     get_spelling_languages: {params: undefined; result: SpellingLanguages};
+    check_chosen_files: {params: undefined; result: ChosenFiles};
 };
 
 export type ShellRequestName = keyof ShellRequests;
@@ -182,6 +189,7 @@ export const shell_request_schemas: {
     download_update: z.undefined(),
     install_update: z.undefined(),
     get_spelling_languages: z.undefined(),
+    check_chosen_files: z.undefined(),
 };
 
 export function shell_request_channel(name: ShellRequestName): string {

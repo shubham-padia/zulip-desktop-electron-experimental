@@ -58,6 +58,7 @@ export function handle_shell_requests(shell: WebContents, handlers: ShellRequest
     handle("save_logs", handlers.save_logs);
     handle("reset_app", handlers.reset_app);
     handle("get_spelling_languages", handlers.get_spelling_languages);
+    handle("check_chosen_files", handlers.check_chosen_files);
     handle("set_unread_image", handlers.set_unread_image);
     handle("check_for_updates", handlers.check_for_updates);
     handle("download_update", handlers.download_update);
