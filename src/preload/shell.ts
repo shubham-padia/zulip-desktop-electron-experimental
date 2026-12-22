@@ -25,6 +25,7 @@ const desktop_app: DesktopApp = {
     update_settings: async (changes) => request("update_settings", changes),
     check_for_updates: async () => request("check_for_updates", undefined),
     download_update: async () => request("download_update", undefined),
+    install_update: async () => request("install_update", undefined),
     on_state(listener) {
         ipcRenderer.on(SHELL_STATE_CHANNEL, (_event, state: ShellState) => {
             listener(state);

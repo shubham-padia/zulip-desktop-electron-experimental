@@ -225,7 +225,7 @@ test("looks for beta versions if the user turns them on during a check", async (
 });
 
 test("the shell can ask for each step", async (t) => {
-    const {updater} = await start_updater(t, {
+    const {updater, install_count} = await start_updater(t, {
         find_update: async () => UPDATE,
         managed_settings: {auto_update: false},
     });
@@ -236,6 +236,8 @@ test("the shell can ask for each step", async (t) => {
     void handlers.download_update(undefined);
     await setImmediate();
     assert.deepEqual(updater.status, {status: "ready", ...UPDATE});
+    void handlers.install_update(undefined);
+    assert.equal(install_count(), 1);
 });
 
 test("does not download by itself what it cannot install by itself", async (t) => {

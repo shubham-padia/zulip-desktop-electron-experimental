@@ -250,13 +250,16 @@ function is_network_error(error: unknown): boolean {
 // A build from source has no updater.
 export function make_update_request_handlers(
     updater: Updater | undefined,
-): Pick<ShellRequestHandlers, "check_for_updates" | "download_update"> {
+): Pick<ShellRequestHandlers, "check_for_updates" | "download_update" | "install_update"> {
     return {
         check_for_updates() {
             void updater?.check();
         },
         download_update() {
             void updater?.download();
+        },
+        install_update() {
+            void updater?.install();
         },
     };
 }

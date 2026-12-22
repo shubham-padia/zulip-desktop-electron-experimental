@@ -47,6 +47,7 @@ export function handle_shell_requests(shell: WebContents, handlers: ShellRequest
     handle("update_settings", handlers.update_settings);
     handle("check_for_updates", handlers.check_for_updates);
     handle("download_update", handlers.download_update);
+    handle("install_update", handlers.install_update);
 }
 
 export function send_shell_state(shell: WebContents, state: ShellState): void {

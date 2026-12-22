@@ -82,6 +82,8 @@ export type ShellRequests = {
     check_for_updates: {params: undefined; result: undefined};
     // For a version that is available, or whose download failed.
     download_update: {params: undefined; result: undefined};
+    // Restarts the app.
+    install_update: {params: undefined; result: undefined};
 };
 
 export type ShellRequestName = keyof ShellRequests;
@@ -102,6 +104,7 @@ export const shell_request_schemas: {
     update_settings: settings_changes_schema,
     check_for_updates: z.undefined(),
     download_update: z.undefined(),
+    install_update: z.undefined(),
 };
 
 export function shell_request_channel(name: ShellRequestName): string {

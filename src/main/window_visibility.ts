@@ -1,4 +1,4 @@
-import {type BrowserWindow, app} from "electron/main";
+import {type BrowserWindow, app, autoUpdater} from "electron/main";
 
 import type {OrganizationPages} from "./organization_pages.ts";
 import type {SettingsStore} from "./settings_store.ts";
@@ -40,6 +40,11 @@ export function handle_closing(
         if (state === "running") {
             void close_pages_and_quit();
         }
+    });
+    // To install an update, macOS closes the windows before it quits the app.
+    // The pages are closed by then.
+    autoUpdater.on("before-quit-for-update", () => {
+        state = "pages_closed";
     });
     // For when the app did not quit after all.
     window.on("show", () => {
