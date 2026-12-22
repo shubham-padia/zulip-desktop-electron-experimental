@@ -16,6 +16,7 @@ test("changes settings", async ({shell}) => {
 
     await shell.getByRole("button", {name: "Notifications"}).click();
     await shell.getByLabel("Mute notification sounds").click();
+    await shell.getByLabel(/^Show the unread count/).uncheck();
     await shell.getByRole("checkbox", {name: "Do not disturb"}).check();
     // The system's own checkbox stays invisible behind the one of the design.
     const muted = shell.getByRole("checkbox", {name: "Mute notification sounds"});
@@ -28,6 +29,7 @@ test("changes settings", async ({shell}) => {
         theme: "light",
         show_notifications: true,
         play_notification_sounds: false,
+        show_badge: false,
         do_not_disturb: true,
     });
 });

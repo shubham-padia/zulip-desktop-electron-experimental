@@ -1,7 +1,8 @@
 import {$t} from "../../shared/i18n.ts";
 import type {ShellState} from "../../shared/shell_ipc.ts";
+import {platform} from "../platform.ts";
 
-import {type Section, checkbox_row} from "./rows.ts";
+import {type Row, type Section, checkbox_row} from "./rows.ts";
 
 export function notifications_section(state: ShellState): Section {
     return {
@@ -40,6 +41,26 @@ export function notifications_section(state: ShellState): Section {
                         "Choose which messages notify you in each organization's own settings.",
                 }),
             },
+            {title: $t({defaultMessage: "Unread messages"}), rows: unread_rows(state)},
         ],
     };
+}
+
+function unread_rows(state: ShellState): Row[] {
+    const labels = {
+        macos: $t({defaultMessage: "Show the unread count on the Dock icon"}),
+        windows: $t({defaultMessage: "Show the unread count on the taskbar icon"}),
+        linux: $t({defaultMessage: "Show the unread count on the app icon"}),
+    };
+    const badge_row = checkbox_row(state, "show_badge", {label: labels[platform()]});
+    if (platform() !== "windows") {
+        return [badge_row];
+    }
+    return [
+        badge_row,
+        checkbox_row(state, "flash_taskbar", {
+            label: $t({defaultMessage: "Flash the taskbar for new messages"}),
+            value_while_do_not_disturb: false,
+        }),
+    ];
 }
