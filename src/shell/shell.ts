@@ -1,5 +1,4 @@
 import {type TemplateResult, html, render} from "lit-html";
-import {guard} from "lit-html/directives/guard.js";
 
 import {is_failure} from "../shared/connection.ts";
 import {$t, set_language} from "../shared/i18n.ts";
@@ -11,7 +10,7 @@ import {
     focus_address,
     reset_add_organization_page,
 } from "./add_organization_page.ts";
-import {make_connection_problem} from "./connection_problem.ts";
+import {connection_problem_page} from "./connection_page.ts";
 import {notice} from "./notice.ts";
 import {retry_failed_icons} from "./organization.ts";
 import {initialize_rail, render_rail} from "./rail.ts";
@@ -29,6 +28,7 @@ document.body.replaceChildren(initialize_rail(), pane);
 let saved_state = await desktop_app.get_state();
 let shown_locale: string | undefined;
 let shown_page: Page | undefined;
+let countdown: ReturnType<typeof setTimeout> | undefined;
 
 // The main process puts the organization's page on top of this element.
 let web_area: Element | null = null;
@@ -49,6 +49,7 @@ function send_unread_image(): void {
 }
 
 function draw(): void {
+    clearTimeout(countdown);
     const state = with_pending_settings(saved_state);
     const had_focus = document.activeElement !== document.body;
     show_theme(state);
@@ -114,15 +115,12 @@ function page_template(
 }
 
 function organization_page(organization: OrganizationSummary): TemplateResult {
-    const {connection} = organization;
+    const {connection, next_try_at} = organization;
     if (is_failure(connection)) {
-        const {organization_id, name} = organization;
-        // The same elements stay while nothing changes, with the focus.
-        const problem = guard(
-            [shown_locale, organization_id, name, JSON.stringify(connection)],
-            () => make_connection_problem(organization, connection),
-        );
-        return html`<main class="page"><div class="card">${problem}</div></main>`;
+        if (next_try_at !== null) {
+            countdown = setTimeout(draw, 1000);
+        }
+        return connection_problem_page(organization, connection);
     }
     return html`<div class="web-area"></div>`;
 }

@@ -31,6 +31,19 @@ html {
     background: none;
 }
 
+.button[aria-disabled="true"] {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.app .button[aria-disabled="true"]:hover {
+    background: var(--p-quiet);
+}
+
+.app .button.is-primary[aria-disabled="true"]:hover {
+    background: var(--p-accent);
+}
+
 /* These only get the focus when the control that had it is gone. */
 .app main:focus {
     outline: none;

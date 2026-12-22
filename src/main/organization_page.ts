@@ -95,6 +95,8 @@ export class OrganizationPage extends EventEmitter<{
     #return_url: string | undefined;
     // The address of the last crash, until a page has worked for some time.
     #crashed_url: string | undefined;
+    // In milliseconds, from the last certificate that Chromium did not accept.
+    #certificate_starts_at = 0;
     #stable_timer: NodeJS.Timeout | undefined;
     #is_closing = false;
 
@@ -366,6 +368,9 @@ export class OrganizationPage extends EventEmitter<{
         };
         contents.on("did-start-loading", emit_change);
         contents.on("did-stop-loading", emit_change);
+        contents.on("certificate-error", (_event, _url, _error, certificate) => {
+            this.#certificate_starts_at = certificate.validStart * 1000;
+        });
         contents.on("did-fail-load", (_event, error_code, error, _url, is_main_frame) => {
             if (is_main_frame && error_code !== ERR_ABORTED) {
                 this.#fail(failure_from_error(error));
@@ -411,7 +416,11 @@ export class OrganizationPage extends EventEmitter<{
         if (URL.parse(failed_url)?.origin === new URL(this.url).origin) {
             this.#return_url = failed_url;
         }
-        this.#set_connection(failure);
+        this.#set_connection(
+            failure.status === "untrusted_certificate"
+                ? {...failure, is_not_yet_valid: Date.now() < this.#certificate_starts_at}
+                : failure,
+        );
     }
 
     #stop_retrying(): void {

@@ -234,7 +234,7 @@ test("reloads an organization while the shell explains a problem", async ({
     await wait_for_open_page(app);
     server!.status = 503;
     await page.reload();
-    const problem = shell.getByRole("heading", {name: "Could not show First"});
+    const problem = shell.getByRole("heading", {name: "Server error"});
     await expect(problem).toBeVisible();
     // Only "Reload" may end the problem.
     await app.evaluate(() => {

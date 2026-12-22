@@ -1,7 +1,7 @@
 import type {OrganizationSummary} from "../../src/shared/shell_ipc.ts";
 
 import {FakeZulipServer} from "./lib/fake_zulip_server.ts";
-import {answer_questions, expect, test, wait_for_page} from "./lib/fixtures.ts";
+import {answer_questions, expect, show_state, test, wait_for_page} from "./lib/fixtures.ts";
 
 test.use({organization_names: ["Broken", "Working"]});
 
@@ -12,14 +12,13 @@ test("reconnects to an organization without touching the others", async ({app, s
     await working_page.evaluate(() => {
         document.title = "Not loaded again";
     });
-    const problem = shell.getByRole("heading", {name: "Could not show Broken"});
+    const problem = shell.getByRole("heading", {name: "Server error"});
 
     const broken_at = Date.now();
     broken_server!.status = 503;
     await broken_page.goto(`${broken_server!.url}/#narrow/is/dm`);
     await broken_page.reload();
     await expect(problem).toBeVisible();
-    await expect(shell.getByText("503")).toBeVisible();
     await expect
         .poll(async () => {
             const state = await shell.evaluate(async () => desktop_app.get_state());
@@ -43,11 +42,70 @@ test("lets the user try again after the server was down", async ({app, shell, se
     await page.evaluate(() => {
         location.reload();
     });
-    await expect(shell.getByText("ERR_CONNECTION_REFUSED")).toBeVisible();
+    await expect(shell.getByRole("heading", {name: "Can't connect"})).toBeVisible();
 
     await server!.start(port);
-    await shell.getByRole("button", {name: "Try again"}).click();
-    await expect(shell.getByRole("button", {name: "Try again"})).toBeHidden();
+    await shell.getByRole("button", {name: "Try now"}).click();
+    await expect(shell.getByRole("button", {name: "Try now"})).toBeHidden();
+});
+
+test("explains what is wrong, and when the app tries again", async ({app, shell, servers}) => {
+    await Promise.all(servers.map(async ({url}) => wait_for_page(app, url)));
+    const {organizations} = await shell.evaluate(async () => desktop_app.get_state());
+    const connection = {
+        status: "untrusted_certificate",
+        error: "net::ERR_CERT_COMMON_NAME_INVALID",
+    } as const;
+    async function show_next_try(seconds: number): Promise<void> {
+        const next_try_at = Date.now() + seconds * 1000;
+        await show_state(app, shell, {
+            organizations: organizations.map((organization) => ({
+                ...organization,
+                connection,
+                next_try_at,
+            })),
+        });
+    }
+    const page = shell.getByRole("main");
+    await show_next_try(180);
+    await expect(page.locator("header bdi")).toHaveText("Broken");
+    await expect(page.getByRole("heading")).toHaveText("Can't connect securely");
+    await expect(page).toContainText("The certificate is for another address.");
+    await expect(page).toContainText("Trying again in 3 minutes.");
+    await show_next_try(60);
+    await expect(page).toContainText(/Trying again in \d+ seconds\./);
+
+    // The certificate does not matter without a network.
+    await shell.context().setOffline(true);
+    await expect(page.getByRole("heading")).toHaveText("You're offline");
+    await expect(page).toContainText(/\u{2068}Broken\u{2069} will load when you're back online\./u);
+    await shell.context().setOffline(false);
+});
+
+test("tells an expired certificate from one that starts later", async ({app, shell, servers}) => {
+    const [{url} = {url: ""}] = servers;
+    await wait_for_page(app, url);
+    // Chromium only checks the dates if it trusts the certificate, and nobody
+    // sells one with wrong dates.
+    async function refuse_certificate(valid_from: number): Promise<void> {
+        await app.evaluate(
+            ({webContents}, {page_url, validStart}) => {
+                const contents = webContents
+                    .getAllWebContents()
+                    .find((candidate) => candidate.getURL().startsWith(page_url))!;
+                const error = "ERR_CERT_DATE_INVALID";
+                contents.emit("certificate-error", {}, page_url, error, {validStart});
+                contents.emit("did-fail-load", {}, -201, error, page_url, true);
+            },
+            {page_url: url, validStart: valid_from / 1000},
+        );
+    }
+    const page = shell.getByRole("main");
+    const day = 24 * 60 * 60 * 1000;
+    await refuse_certificate(Date.now() - day);
+    await expect(page).toContainText("The certificate has expired.");
+    await refuse_certificate(Date.now() + day);
+    await expect(page).toContainText("The certificate isn't valid yet.");
 });
 
 test("loads a missing icon once the server is back", async ({app, shell}) => {
@@ -84,7 +142,7 @@ test("loads a missing icon once the server is back", async ({app, shell}) => {
 test("ignores a late answer after the page works again", async ({app, shell, servers}) => {
     const [server] = servers;
     const page = await wait_for_page(app, server!.url);
-    const retry_button = shell.getByRole("button", {name: "Try again"});
+    const retry_button = shell.getByRole("button", {name: "Try now"});
     server!.status = 503;
     await page.reload();
     await expect(retry_button).toBeVisible();
@@ -95,7 +153,10 @@ test("ignores a late answer after the page works again", async ({app, shell, ser
     await retry_button.click();
     server!.settings_gate = Promise.resolve();
     server!.status = 200;
-    await retry_button.click();
+    await expect(retry_button).toBeDisabled();
+    await expect(retry_button).toBeFocused();
+    // For example, because the computer is online again.
+    await shell.evaluate(async () => desktop_app.retry_failed_connections());
     await expect(retry_button).toBeHidden();
     await expect(page.getByText("Zulip web app")).toBeAttached();
     await page.evaluate(() => {
@@ -116,7 +177,7 @@ test("ignores a late answer after the page works again", async ({app, shell, ser
 test("ignores a check that the page has overtaken", async ({app, shell, servers}) => {
     const [server] = servers;
     const page = await wait_for_page(app, server!.url);
-    const retry_button = shell.getByRole("button", {name: "Try again"});
+    const retry_button = shell.getByRole("button", {name: "Try now"});
     server!.status = 503;
     await page.reload();
     await expect(retry_button).toBeVisible();
@@ -135,15 +196,15 @@ test("leaves an address that keeps failing", async ({app, shell, servers}) => {
     const page = await wait_for_page(app, server!.url);
     server!.broken_paths.add("/broken");
     await page.goto(`${server!.url}/broken`);
-    await expect(shell.getByRole("button", {name: "Try again"})).toBeVisible();
+    await expect(shell.getByRole("button", {name: "Try now"})).toBeVisible();
     await page.waitForURL(`${server!.url}/`);
-    await expect(shell.getByRole("button", {name: "Try again"})).toBeHidden();
+    await expect(shell.getByRole("button", {name: "Try now"})).toBeHidden();
 });
 
 test("leaves an address that keeps crashing", async ({app, shell, servers}) => {
     const {url} = servers[0]!;
     const page = await wait_for_page(app, url);
-    const problem = shell.getByText("The page stopped working.");
+    const problem = shell.getByRole("heading", {name: "Stopped working"});
     async function crash(): Promise<void> {
         await app.evaluate(({webContents}, organization_url) => {
             webContents
@@ -170,7 +231,7 @@ test("leaves an address that keeps crashing", async ({app, shell, servers}) => {
     expect(await current_url()).toBe(`${url}/conversation`);
 
     await crash();
-    await shell.getByRole("button", {name: "Try again"}).click();
+    await shell.getByRole("button", {name: "Try now"}).click();
     await expect(problem).toBeHidden();
     await expect.poll(current_url).toBe(`${url}/`);
 });
@@ -208,7 +269,7 @@ test("waits longer each time a page crashes", async ({app, shell, servers}) => {
     await expect
         .poll(async () => (await waits.jsonValue()).slice(0, 5))
         .toEqual([5000, 5000, 10_000, 15_000, 25_000]);
-    await expect(shell.getByText("The page stopped working.")).toBeVisible();
+    await expect(shell.getByRole("heading", {name: "Stopped working"})).toBeVisible();
 });
 
 test("waits for a page that does not respond", async ({app, shell, servers}) => {
@@ -226,9 +287,9 @@ test("waits for a page that does not respond", async ({app, shell, servers}) => 
         );
     }
     await emit("unresponsive");
-    await expect(shell.getByText("The page is not responding.")).toBeVisible();
+    await expect(shell.getByRole("heading", {name: "Not responding"})).toBeVisible();
     await emit("responsive");
-    await expect(shell.getByText("The page is not responding.")).toBeHidden();
+    await expect(shell.getByRole("heading", {name: "Not responding"})).toBeHidden();
 });
 
 test("recovers without taking the focus", async ({app, shell, servers}) => {
@@ -243,7 +304,7 @@ test("recovers without taking the focus", async ({app, shell, servers}) => {
         };
         return record;
     }, server!.url);
-    const retry_button = shell.getByRole("button", {name: "Try again"});
+    const retry_button = shell.getByRole("button", {name: "Try now"});
     server!.status = 503;
     await page.reload();
     await expect(retry_button).toBeVisible();
@@ -289,7 +350,7 @@ test("forgets a page that crashes while it closes", async ({app, shell, servers}
 test("reconnects at once when the computer is online again", async ({app, shell, servers}) => {
     const [server] = servers;
     const page = await wait_for_page(app, server!.url);
-    const problem = shell.getByRole("heading", {name: "Could not show Broken"});
+    const problem = shell.getByRole("heading", {name: "Server error"});
     // The app must not try again because enough time has passed.
     await app.evaluate(() => {
         Object.defineProperty(globalThis, "setTimeout", {value: () => undefined});

@@ -11,7 +11,7 @@ export type ServerFailure =
     // Nothing answered, for example because there is no network.
     | {status: "unreachable"; error: string}
     // Someone may be reading the connection, so there is no way to continue.
-    | {status: "untrusted_certificate"; error: string}
+    | {status: "untrusted_certificate"; error: string; is_not_yet_valid?: boolean}
     | {status: "server_error"; http_status: number};
 
 // Takes a message from Chromium, such as "ERR_CERT_DATE_INVALID".

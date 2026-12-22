@@ -69,9 +69,7 @@ test.describe("with a server that does not answer", () => {
         const {host, port} = new URL(server.url);
         const button = shell.getByRole("button", {name: new RegExp(`^.${host}., can't connect$`)});
         await button.click();
-        await expect(
-            shell.getByRole("heading", {name: new RegExp(`Could not show .?${host}`)}),
-        ).toBeVisible();
+        await expect(shell.getByRole("heading", {name: "Can't connect"})).toBeVisible();
 
         await server.start(Number(port));
         await expect(shell.getByRole("button", {name: "Managed", exact: true})).toBeVisible();
@@ -96,7 +94,7 @@ test.describe("with a file that cannot be read", () => {
     test.use({is_file_damaged: true});
 
     test("does not connect, and says why", async ({app, shell, servers}) => {
-        await expect(shell.getByRole("heading", {name: "Could not show Own"})).toBeVisible();
+        await expect(shell.getByRole("heading", {name: "Can't connect"})).toBeVisible();
         expect(servers[0]!.user_agents.size).toBe(0);
         const {locked_settings} = await shell.evaluate(async () => desktop_app.get_state());
         expect(locked_settings).toEqual(expect.arrayContaining(["proxy_mode", "auto_update"]));

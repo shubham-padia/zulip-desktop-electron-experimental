@@ -149,5 +149,5 @@ test("connects to nothing if the system cannot use the proxy", async ({app, serv
         };
     });
     await shell.evaluate(async () => desktop_app.update_settings({proxy_mode: "system"}));
-    await expect(shell.getByRole("heading", {name: /^Could not show/})).toBeVisible();
+    await expect(shell.getByRole("heading", {name: "Can't connect"})).toBeVisible();
 });

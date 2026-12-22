@@ -14,6 +14,7 @@ import {
 
 import type {Organization} from "../../../src/main/organization_store.ts";
 import type {Settings} from "../../../src/shared/settings.ts";
+import type {ShellState} from "../../../src/shared/shell_ipc.ts";
 
 import {start_once_if_broken} from "./failed_start.ts";
 import {FakeZulipServer} from "./fake_zulip_server.ts";
@@ -256,6 +257,29 @@ export async function record_system_notifications(app: ElectronApplication): Pro
             });
         },
     };
+}
+
+// Shows the shell a state that is hard to cause in a test, also when the rest of
+// the state changes.
+export async function show_state(
+    app: ElectronApplication,
+    shell: Page,
+    changes: Partial<ShellState>,
+): Promise<void> {
+    const state = await shell.evaluate(async () => desktop_app.get_state());
+    await app.evaluate(
+        ({BrowserWindow}, {current_state, kept_changes}) => {
+            const contents = BrowserWindow.getAllWindows()[0]!.webContents;
+            // Ends an earlier call.
+            Reflect.deleteProperty(contents, "send");
+            const send = contents.send.bind(contents);
+            contents.send = (channel, message) => {
+                send(channel, channel === "shell-state" ? {...message, ...kept_changes} : message);
+            };
+            contents.send("shell-state", current_state);
+        },
+        {current_state: state, kept_changes: changes},
+    );
 }
 
 // Answers each question of the app with the button of this name, instead of
