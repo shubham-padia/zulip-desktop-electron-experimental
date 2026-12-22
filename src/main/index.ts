@@ -221,6 +221,7 @@ function connect_shell({
                     name,
                     url,
                     connection: page?.connection ?? {status: "loading"},
+                    next_try_at: page?.next_try_at ?? null,
                     unread_count: page?.unread_count ?? 0,
                     can_go_back: page?.can_go_back ?? false,
                 };

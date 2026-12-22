@@ -13,6 +13,8 @@ export type OrganizationSummary = {
     name: string;
     url: string;
     connection: Connection;
+    // When the app will try to connect again, in milliseconds like Date.now().
+    next_try_at: number | null;
     unread_count: number;
     can_go_back: boolean;
 };

@@ -50,6 +50,9 @@ export class OrganizationPage extends EventEmitter<{
     was_used = false;
     connection: Connection = {status: "loading"};
     unread_count = 0;
+    // In milliseconds, like Date.now().  Null while no try is planned, or while
+    // the app is trying.
+    next_try_at: number | null = null;
     readonly #settings: SettingsStore;
     readonly #idle_monitor: IdleMonitor;
     readonly #is_in_use: () => boolean;
@@ -276,9 +279,11 @@ export class OrganizationPage extends EventEmitter<{
     #fail(failure: PageFailure): void {
         this.#stop_retrying();
         this.#failed_attempts += 1;
+        const delay = retry_delay(this.#failed_attempts);
+        this.next_try_at = Date.now() + delay;
         this.#retry_timer = setTimeout(() => {
             void this.#retry();
-        }, retry_delay(this.#failed_attempts));
+        }, delay);
         // Go back to the conversation that the user was reading.
         const failed_url = this.view.webContents.getURL();
         if (URL.parse(failed_url)?.origin === new URL(this.url).origin) {
@@ -290,6 +295,7 @@ export class OrganizationPage extends EventEmitter<{
     #stop_retrying(): void {
         clearTimeout(this.#retry_timer);
         clearTimeout(this.#stable_timer);
+        this.next_try_at = null;
         this.#check_abort_controller.abort();
     }
 
@@ -299,6 +305,7 @@ export class OrganizationPage extends EventEmitter<{
         this.#stop_retrying();
         this.#check_abort_controller = new AbortController();
         const {signal} = this.#check_abort_controller;
+        this.emit("change");
         const {session: page_session} = this.view.webContents;
         const result = await fetch_server_settings(
             async (url, options) => page_session.fetch(url, options),

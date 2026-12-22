@@ -11,11 +11,18 @@ test("reconnects to an organization without touching the others", async ({app, s
     });
     const problem = shell.getByRole("heading", {name: "Could not show Broken"});
 
+    const broken_at = Date.now();
     broken_server!.status = 503;
     await broken_page.goto(`${broken_server!.url}/#narrow/is/dm`);
     await broken_page.reload();
     await expect(problem).toBeVisible();
     await expect(shell.getByText("503")).toBeVisible();
+    await expect
+        .poll(async () => {
+            const state = await shell.evaluate(async () => desktop_app.get_state());
+            return state.organizations[0]!.next_try_at;
+        })
+        .toBeGreaterThanOrEqual(broken_at + 5000);
 
     broken_server!.status = 200;
     // The app tries again by itself.
