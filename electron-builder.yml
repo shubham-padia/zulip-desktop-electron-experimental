@@ -90,11 +90,17 @@ linux:
       arch: [x64]
 deb:
   packageCategory: net
+  afterInstall: packaging/deb-after-install.sh
   fpm:
     # The app does not start without these libraries, but electron-builder does
     # not name them.  The first has a new name since Debian 13 and Ubuntu 24.04.
     - --depends=libasound2t64 | libasound2
     - --depends=libgbm1
+    - --before-install=packaging/deb-before-install.sh
+    # Zulip's package repository, which later updates come from.
+    - packaging/deb-apt.sources=/etc/apt/sources.list.d/zulip-desktop.sources
+    - packaging/deb-apt.asc=/usr/share/keyrings/zulip-desktop.asc
+    - packaging/deb-release-upgrades.cfg=/etc/update-manager/release-upgrades.d/zulip-desktop.cfg
 toolsets:
   # The older AppImage format needs FUSE 2, which distributions have dropped.
   appimage: 1.0.3
