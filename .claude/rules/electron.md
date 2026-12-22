@@ -26,7 +26,8 @@ For this app that means:
 - Parse a URL with `new URL()` and compare `origin`. Never match a URL
   with a string prefix or regular expression.
 - Pass only `https:`, `http:` and `mailto:` URLs to
-  `shell.openExternal`. Any other scheme can run a program.
+  `shell.openExternal`. Any other scheme can run a program, so
+  `open_in_browser` sends it through a local page in the browser.
 - Never log an address, a link, a message or a password. People attach
   the log to public bug reports. An error can quote its input too.
 - Turn off unused fuses, such as `runAsNode` and `nodeCliInspect`.

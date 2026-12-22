@@ -116,6 +116,25 @@ export async function record_window_shown(
     return async () => record.evaluate(({is_shown}) => is_shown);
 }
 
+// Collects the links that the app opens in the browser, instead of opening
+// them.  Pretends that the user is in the window, because the app ignores links
+// otherwise.
+export async function record_opened_links(
+    app: ElectronApplication,
+): Promise<() => Promise<string[]>> {
+    // Waits until there is a window.
+    await app.firstWindow();
+    const links = await app.evaluateHandle(({BrowserWindow, shell}) => {
+        BrowserWindow.getAllWindows()[0]!.isFocused = () => true;
+        const opened_links: string[] = [];
+        shell.openExternal = async (url) => {
+            opened_links.push(url);
+        };
+        return opened_links;
+    });
+    return async () => links.jsonValue();
+}
+
 // Returns the page of the shell or of an organization.
 export async function wait_for_page(app: ElectronApplication, origin: string): Promise<Page> {
     let page: Page | undefined;

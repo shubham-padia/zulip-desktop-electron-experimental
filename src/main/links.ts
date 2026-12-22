@@ -1,0 +1,26 @@
+type LinkAction = "open_here" | "open_in_browser";
+
+// Decides what to do when a page itself navigates somewhere else, for example
+// because the user clicked a link.
+//
+// Redirects from a server are not decided here.  Some servers sit behind a
+// login page on another site, and send the user there with a redirect.  On
+// that site, let the user move around until it sends them back.
+export function action_for_navigation({
+    organization_url,
+    current_url,
+    target_url,
+}: {
+    organization_url: string;
+    current_url: string;
+    target_url: string;
+}): LinkAction {
+    const {origin} = new URL(organization_url);
+    const is_leaving = URL.parse(current_url)?.origin === origin;
+    const target = URL.parse(target_url);
+    if (target?.origin === origin) {
+        return "open_here";
+    }
+    const is_web_page = target?.protocol === "https:" || target?.protocol === "http:";
+    return is_leaving || !is_web_page ? "open_in_browser" : "open_here";
+}

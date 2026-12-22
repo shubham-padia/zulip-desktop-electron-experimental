@@ -43,7 +43,11 @@ export class OrganizationPages {
         for (const organization of organizations) {
             const {organization_id} = organization;
             if (!this.#pages.has(organization_id)) {
-                this.#pages.set(organization_id, new OrganizationPage(organization));
+                const page: OrganizationPage = new OrganizationPage({
+                    organization,
+                    is_in_use: () => this.#window.isFocused() && this.#is_shown(page),
+                });
+                this.#pages.set(organization_id, page);
             }
         }
         for (const [organization_id, page] of this.#pages) {

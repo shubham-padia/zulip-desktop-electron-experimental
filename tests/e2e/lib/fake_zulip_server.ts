@@ -6,6 +6,7 @@ import type {AddressInfo} from "node:net";
 export class FakeZulipServer {
     realm_name: string;
     page_html = "<h1>Zulip web app</h1>";
+    readonly redirects = new Map<string, string>();
     readonly #server = http.createServer((request, response) => {
         this.#respond(request, response);
     });
@@ -40,7 +41,10 @@ export class FakeZulipServer {
     }
 
     #respond(request: http.IncomingMessage, response: http.ServerResponse): void {
-        if (request.url === "/api/v1/server_settings") {
+        const redirect = this.redirects.get(request.url ?? "");
+        if (redirect !== undefined) {
+            response.writeHead(302, {Location: redirect}).end();
+        } else if (request.url === "/api/v1/server_settings") {
             response.setHeader("Content-Type", "application/json");
             response.end(
                 JSON.stringify({
