@@ -6,12 +6,15 @@ import {set_permission_policy} from "./permissions.ts";
 import {SHELL_ORIGIN} from "./shell_protocol.ts";
 
 const SHELL_URL = `${SHELL_ORIGIN}/index.html`;
+const LINUX_ICON_PATH = path.join(import.meta.dirname, "../../resources/icon-linux.png");
 
 export function create_shell_window(): BrowserWindow {
     set_permission_policy(session.defaultSession, () => false);
 
     const window = new BrowserWindow({
         title: "Zulip",
+        // Windows and macOS take the icon from the app itself.
+        ...(process.platform === "linux" && {icon: LINUX_ICON_PATH}),
         width: 1100,
         height: 720,
         minWidth: 500,
