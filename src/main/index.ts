@@ -25,6 +25,7 @@ import {OrganizationPages} from "./organization_pages.ts";
 import {OrganizationStore} from "./organization_store.ts";
 import {ProxySwitch} from "./proxy.ts";
 import {delete_removed_data} from "./removed_data.ts";
+import {reset_app} from "./reset_app.ts";
 import {save_logs} from "./save_logs.ts";
 import {secure_fetch} from "./secure_fetch.ts";
 import type {Fetch} from "./server_settings.ts";
@@ -38,7 +39,9 @@ import {show_tray_icon} from "./tray.ts";
 import {UnreadTotal} from "./unread_total.ts";
 import {type Updater, make_update_request_handlers} from "./updater.ts";
 import {start_updates} from "./updates.ts";
+import {reset_user_data_if_requested} from "./user_data_reset.ts";
 import {remember_window_state} from "./window_state.ts";
+import {HIDDEN_SWITCH, starts_with_window} from "./window_switches.ts";
 import {handle_closing, show_window} from "./window_visibility.ts";
 import {
     import_organizations,
@@ -51,8 +54,6 @@ import {
 // electron-builder.yml.
 const WINDOWS_APP_ID = "org.zulip.zulip-electron";
 
-// Starts the app without showing its window.
-const HIDDEN_SWITCH = "hidden";
 const MANAGED_CONFIGURATION_SWITCH = "managed-configuration";
 
 // zulip-desktop keeps its files in a folder named "config", which must stay as
@@ -63,6 +64,26 @@ function state_directory(): string {
 
 function logs_directory(): string {
     return path.join(state_directory(), "logs");
+}
+
+// The user may be giving the computer to someone else.
+function report_incomplete_reset(errors: unknown[]): void {
+    if (errors.length === 0) {
+        return;
+    }
+    console.error("Could not delete everything during a reset.", errors);
+    if (!app.commandLine.hasSwitch(HIDDEN_SWITCH)) {
+        dialog.showErrorBox(
+            $t({defaultMessage: "Zulip could not delete everything"}),
+            $t(
+                {
+                    defaultMessage:
+                        "Some logins may still be on this computer. To remove them, quit Zulip and delete this folder: {folder}",
+                },
+                {folder: app.getPath("userData")},
+            ),
+        );
+    }
 }
 
 // The answer decides which address the app adds.
@@ -218,7 +239,7 @@ async function run_app(): Promise<void> {
         app_language,
         save_logs: save_app_logs,
     });
-    if (!app.commandLine.hasSwitch(HIDDEN_SWITCH) && !settings.current.start_hidden) {
+    if (starts_with_window((name) => app.commandLine.hasSwitch(name), settings.current)) {
         window.once("ready-to-show", () => {
             window.show();
         });
@@ -467,6 +488,11 @@ function connect_shell({
         save_logs() {
             save_app_logs();
         },
+        reset_app() {
+            changes.save(() => {
+                reset_app(settings, updater);
+            });
+        },
         set_unread_image(image) {
             unread_total.set_image(image);
         },
@@ -491,15 +517,20 @@ async function main(): Promise<void> {
         return;
     }
 
-    write_log_file(logs_directory());
-    console.log(
-        `Starting Zulip ${app.getVersion()} on ${process.platform} ${process.getSystemVersion()}.`,
-    );
     try {
+        // This comes first, because the log file is in the same folder.
+        const reset_errors = reset_user_data_if_requested(app.getPath("userData"));
+        write_log_file(logs_directory());
+        console.log(
+            `Starting Zulip ${app.getVersion()} on ${process.platform} ${process.getSystemVersion()}.`,
+        );
         await run_app();
+        report_incomplete_reset(reset_errors);
     } catch (error) {
         console.error(error);
         if (!app.commandLine.hasSwitch(HIDDEN_SWITCH)) {
+            // Before that, Linux has no dialogs.
+            await app.whenReady();
             dialog.showErrorBox($t({defaultMessage: "Zulip could not start"}), String(error));
         }
         app.exit(1);

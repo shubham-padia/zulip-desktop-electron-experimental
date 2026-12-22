@@ -18,7 +18,7 @@ import type {Settings} from "../../../src/shared/settings.ts";
 import {start_once_if_broken} from "./failed_start.ts";
 import {FakeZulipServer} from "./fake_zulip_server.ts";
 
-const REPOSITORY_ROOT = path.join(import.meta.dirname, "../../..");
+export const REPOSITORY_ROOT = path.join(import.meta.dirname, "../../..");
 
 type Fixtures = {
     // The settings that the app starts with.  Override with test.use().

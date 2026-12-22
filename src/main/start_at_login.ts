@@ -28,6 +28,12 @@ export function start_at_login(settings: SettingsStore): void {
     });
 }
 
+export async function do_not_start_at_login(): Promise<void> {
+    if (app.isPackaged) {
+        await set_start_at_login(false);
+    }
+}
+
 // Call this while an update gives the file of the AppImage a new name.  If it
 // happens as the app quits, nothing starts the app afterwards, so the next login
 // needs the new name.

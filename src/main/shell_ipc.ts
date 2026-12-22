@@ -50,6 +50,7 @@ export function handle_shell_requests(shell: WebContents, handlers: ShellRequest
     handle("choose_download_directory", handlers.choose_download_directory);
     handle("choose_custom_css", handlers.choose_custom_css);
     handle("save_logs", handlers.save_logs);
+    handle("reset_app", handlers.reset_app);
     handle("set_unread_image", handlers.set_unread_image);
     handle("check_for_updates", handlers.check_for_updates);
     handle("download_update", handlers.download_update);

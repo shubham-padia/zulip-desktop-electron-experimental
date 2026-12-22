@@ -112,6 +112,8 @@ export type ShellRequests = {
     choose_custom_css: {params: undefined; result: undefined};
     // Saves a file with the logs in the download folder, and shows it there.
     save_logs: {params: undefined; result: undefined};
+    // Deletes every login and setting, and restarts the app.  Ask the user first.
+    reset_app: {params: undefined; result: undefined};
     set_unread_image: {params: UnreadImage; result: undefined};
     check_for_updates: {params: undefined; result: undefined};
     // For a version that is available, or whose download failed.
@@ -141,6 +143,7 @@ export const shell_request_schemas: {
     choose_download_directory: z.undefined(),
     choose_custom_css: z.undefined(),
     save_logs: z.undefined(),
+    reset_app: z.undefined(),
     set_unread_image: unread_image_schema,
     check_for_updates: z.undefined(),
     download_update: z.undefined(),
