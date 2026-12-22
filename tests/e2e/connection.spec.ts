@@ -1,35 +1,172 @@
 import {expect, test, wait_for_page} from "./lib/fixtures.ts";
 
-test.use({organization_names: ["Example"]});
+test.use({organization_names: ["Broken", "Working"]});
 
-test("explains why a page does not load", async ({app, shell, servers}) => {
-    const [server] = servers;
-    const page = await wait_for_page(app, server!.url);
-    server!.status = 503;
-    await page.reload();
-    await expect(shell.getByRole("heading", {name: "Could not show Example"})).toBeVisible();
+test("reconnects to an organization without touching the others", async ({app, shell, servers}) => {
+    const [broken_server, working_server] = servers;
+    const broken_page = await wait_for_page(app, broken_server!.url);
+    const working_page = await wait_for_page(app, working_server!.url);
+    await working_page.evaluate(() => {
+        document.title = "Not loaded again";
+    });
+    const problem = shell.getByRole("heading", {name: "Could not show Broken"});
+
+    broken_server!.status = 503;
+    await broken_page.goto(`${broken_server!.url}/#narrow/is/dm`);
+    await broken_page.reload();
+    await expect(problem).toBeVisible();
     await expect(shell.getByText("503")).toBeVisible();
 
-    server!.status = 200;
-    await page.reload();
-    await expect(shell.getByRole("heading", {name: "Could not show Example"})).toBeHidden();
+    broken_server!.status = 200;
+    // The app tries again by itself.
+    await expect(problem).toBeHidden();
+    await expect(broken_page.getByText("Zulip web app")).toBeAttached();
+    expect(broken_page.url()).toBe(`${broken_server!.url}/#narrow/is/dm`);
+    expect(await working_page.title()).toBe("Not loaded again");
+});
 
+test("lets the user try again after the server was down", async ({app, shell, servers}) => {
+    const [server] = servers;
+    const page = await wait_for_page(app, server!.url);
+    const port = Number(new URL(server!.url).port);
     await server!.stop();
     await page.evaluate(() => {
         location.reload();
     });
     await expect(shell.getByText("ERR_CONNECTION_REFUSED")).toBeVisible();
+
+    await server!.start(port);
+    await shell.getByRole("button", {name: "Try again"}).click();
+    await expect(shell.getByRole("button", {name: "Try again"})).toBeHidden();
 });
 
-test("explains that a page crashed", async ({app, shell, servers}) => {
+test("ignores a late answer after the page works again", async ({app, shell, servers}) => {
+    const [server] = servers;
+    const page = await wait_for_page(app, server!.url);
+    const retry_button = shell.getByRole("button", {name: "Try again"});
+    server!.status = 503;
+    await page.reload();
+    await expect(retry_button).toBeVisible();
+
+    // The first check hangs, as after waking from sleep.
+    const late_answer = Promise.withResolvers<undefined>();
+    server!.settings_gate = late_answer.promise;
+    await retry_button.click();
+    server!.settings_gate = Promise.resolve();
+    server!.status = 200;
+    await retry_button.click();
+    await expect(retry_button).toBeHidden();
+    await expect(page.getByText("Zulip web app")).toBeAttached();
+    await page.evaluate(() => {
+        document.title = "Not loaded again";
+    });
+
+    server!.status = 503;
+    late_answer.resolve(undefined);
+    // The answer to a newer request shows that the late one has arrived.
+    await app.evaluate(async ({session}, url) => {
+        const page_session = session.fromPartition("persist:id-of-Broken");
+        await page_session.fetch(`${url}/api/v1/server_settings`, {cache: "no-store"});
+    }, server!.url);
+    await expect(retry_button).toBeHidden();
+    expect(await page.title()).toBe("Not loaded again");
+});
+
+test("ignores a check that the page has overtaken", async ({app, shell, servers}) => {
+    const [server] = servers;
+    const page = await wait_for_page(app, server!.url);
+    const retry_button = shell.getByRole("button", {name: "Try again"});
+    server!.status = 503;
+    await page.reload();
+    await expect(retry_button).toBeVisible();
+
+    server!.settings_gate = new Promise(() => undefined);
+    await retry_button.click();
+    server!.status = 200;
+    await page.reload();
+    await expect(retry_button).toBeHidden();
+    const {organizations} = await shell.evaluate(async () => desktop_app.get_state());
+    expect(organizations[0]!.connection).toEqual({status: "ready"});
+});
+
+test("leaves an address that keeps failing", async ({app, shell, servers}) => {
+    const [server] = servers;
+    const page = await wait_for_page(app, server!.url);
+    server!.broken_paths.add("/broken");
+    await page.goto(`${server!.url}/broken`);
+    await expect(shell.getByRole("button", {name: "Try again"})).toBeVisible();
+    await page.waitForURL(`${server!.url}/`);
+    await expect(shell.getByRole("button", {name: "Try again"})).toBeHidden();
+});
+
+test("leaves an address that keeps crashing", async ({app, shell, servers}) => {
+    const {url} = servers[0]!;
+    const page = await wait_for_page(app, url);
+    const problem = shell.getByText("The page stopped working.");
+    async function crash(): Promise<void> {
+        await app.evaluate(({webContents}, organization_url) => {
+            webContents
+                .getAllWebContents()
+                .find((contents) => contents.getURL().startsWith(organization_url))!
+                .forcefullyCrashRenderer();
+        }, url);
+        await expect(problem).toBeVisible();
+    }
+    const current_url = async (): Promise<string> =>
+        app.evaluate(
+            ({webContents}, organization_url) =>
+                webContents
+                    .getAllWebContents()
+                    .find((contents) => contents.getURL().startsWith(organization_url))!
+                    .getURL(),
+            url,
+        );
+
+    await page.goto(`${url}/conversation`);
+    await crash();
+    // The app loads the page again by itself.
+    await expect(problem).toBeHidden();
+    expect(await current_url()).toBe(`${url}/conversation`);
+
+    await crash();
+    await shell.getByRole("button", {name: "Try again"}).click();
+    await expect(problem).toBeHidden();
+    await expect.poll(current_url).toBe(`${url}/`);
+});
+
+test("waits longer each time a page crashes", async ({app, shell, servers}) => {
     const {url} = servers[0]!;
     await wait_for_page(app, url);
-    await app.evaluate(({webContents}, organization_url) => {
-        webContents
+    // Remembers how long the app wants to wait, and does not wait.
+    const waits = await app.evaluateHandle(({webContents}, organization_url) => {
+        const contents = webContents
             .getAllWebContents()
-            .find((contents) => contents.getURL().startsWith(organization_url))!
-            .forcefullyCrashRenderer();
+            .find((candidate) => candidate.getURL().startsWith(organization_url))!;
+        const record: number[] = [];
+        const original_set_timeout = setTimeout;
+        contents.on("did-finish-load", () => {
+            contents.forcefullyCrashRenderer();
+        });
+        Object.defineProperty(globalThis, "setTimeout", {
+            value(callback: () => void, delay: number) {
+                // Longer than any wait for a new try after so few crashes.
+                if (delay >= 30_000) {
+                    return undefined;
+                }
+                // Other parts of the app wait too, but not for so long.
+                if (delay < 5000) {
+                    return original_set_timeout(callback, delay);
+                }
+                record.push(delay);
+                return original_set_timeout(callback, 0);
+            },
+        });
+        contents.forcefullyCrashRenderer();
+        return record;
     }, url);
+    await expect
+        .poll(async () => (await waits.jsonValue()).slice(0, 5))
+        .toEqual([5000, 5000, 10_000, 15_000, 25_000]);
     await expect(shell.getByText("The page stopped working.")).toBeVisible();
 });
 
@@ -51,4 +188,25 @@ test("waits for a page that does not respond", async ({app, shell, servers}) => 
     await expect(shell.getByText("The page is not responding.")).toBeVisible();
     await emit("responsive");
     await expect(shell.getByText("The page is not responding.")).toBeHidden();
+});
+
+test("recovers without taking the focus", async ({app, shell, servers}) => {
+    const [server] = servers;
+    const page = await wait_for_page(app, server!.url);
+    const focus_calls = await app.evaluateHandle(({webContents}, url) => {
+        const record = {count: 0};
+        webContents
+            .getAllWebContents()
+            .find((contents) => contents.getURL().startsWith(url))!.focus = () => {
+            record.count += 1;
+        };
+        return record;
+    }, server!.url);
+    const retry_button = shell.getByRole("button", {name: "Try again"});
+    server!.status = 503;
+    await page.reload();
+    await expect(retry_button).toBeVisible();
+    server!.status = 200;
+    await expect(retry_button).toBeHidden();
+    expect((await focus_calls.jsonValue()).count).toBe(0);
 });

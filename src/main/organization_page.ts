@@ -2,17 +2,23 @@ import {EventEmitter} from "node:events";
 
 import {WebContentsView, session} from "electron/main";
 
-import type {Connection} from "../shared/connection.ts";
+import type {Connection, PageFailure} from "../shared/connection.ts";
+import {is_failure} from "../shared/connection.ts";
 
 import {open_in_browser} from "./external_browser.ts";
 import {LinkLimiter} from "./link_limiter.ts";
 import {action_for_navigation} from "./links.ts";
 import type {Organization} from "./organization_store.ts";
 import {organization_page_may_use, set_permission_policy} from "./permissions.ts";
+import {retry_delay} from "./retry_delay.ts";
+import {fetch_server_settings} from "./server_settings.ts";
 
 // Chromium reports this when something else replaces a navigation, such as a
 // download.
 const ERR_ABORTED = -3;
+
+// A page that has run for this long works.
+const STABLE_AFTER_MILLISECONDS = 60_000;
 
 // The web app of one organization.  It keeps running while another
 // organization is on screen, so that its notifications and unread count work.
@@ -23,6 +29,15 @@ export class OrganizationPage extends EventEmitter<{change: []}> {
     readonly #url: string;
     readonly #is_in_use: () => boolean;
     readonly #link_limiter = new LinkLimiter();
+    #failed_attempts = 0;
+    #retry_timer: NodeJS.Timeout | undefined;
+    // Aborted when it is too late for the answer of a server check to matter.
+    #check_abort_controller = new AbortController();
+    // Where to go when the connection works again.
+    #return_url: string | undefined;
+    // The address of the last crash, until a page has worked for some time.
+    #crashed_url: string | undefined;
+    #stable_timer: NodeJS.Timeout | undefined;
 
     constructor({
         organization,
@@ -47,7 +62,26 @@ export class OrganizationPage extends EventEmitter<{change: []}> {
         void this.#load(this.#url);
     }
 
+    // For a user who does not want to wait any longer.
+    retry_now(): void {
+        if (this.connection.status === "unresponsive") {
+            // Nothing else stops such a page.  It loads again after the crash.
+            this.view.webContents.forcefullyCrashRenderer();
+        } else {
+            this.retry_failed_connection();
+        }
+    }
+
+    retry_failed_connection(): void {
+        // An unresponsive page may still recover, with the user's work.
+        if (is_failure(this.connection) && this.connection.status !== "unresponsive") {
+            this.#failed_attempts = 0;
+            void this.#retry();
+        }
+    }
+
     close(): void {
+        this.#stop_retrying();
         this.removeAllListeners();
         this.view.webContents.close();
     }
@@ -63,21 +97,38 @@ export class OrganizationPage extends EventEmitter<{change: []}> {
     #watch_connection(): void {
         const contents = this.view.webContents;
         contents.on("did-navigate", (_event, _url, http_status) => {
+            const previous_return_url = this.#return_url;
             if (http_status >= 500) {
-                this.#set_connection({status: "server_error", http_status});
+                this.#fail({status: "server_error", http_status});
+                if (contents.getURL() === previous_return_url) {
+                    // Only this page may be broken, so do not insist on it.
+                    this.#return_url = undefined;
+                }
             } else {
+                this.#return_url = undefined;
+                this.#stop_retrying();
+                this.#stable_timer = setTimeout(() => {
+                    this.#failed_attempts = 0;
+                    this.#crashed_url = undefined;
+                }, STABLE_AFTER_MILLISECONDS);
                 this.#set_connection({status: "ready"});
             }
         });
         contents.on("did-fail-load", (_event, error_code, error, _url, is_main_frame) => {
             if (is_main_frame && error_code !== ERR_ABORTED) {
-                this.#set_connection({status: "unreachable", error});
+                this.#fail({status: "unreachable", error});
             }
         });
         contents.on("render-process-gone", (_event, {reason}) => {
             if (reason !== "clean-exit") {
                 console.error(`The page of an organization stopped working (${reason}).`);
-                this.#set_connection({status: "crashed"});
+                const url = contents.getURL();
+                this.#fail({status: "crashed"});
+                if (url === this.#crashed_url) {
+                    // Something on this page may cause the crash.
+                    this.#return_url = undefined;
+                }
+                this.#crashed_url = url;
             }
         });
         contents.on("unresponsive", () => {
@@ -88,6 +139,49 @@ export class OrganizationPage extends EventEmitter<{change: []}> {
                 this.#set_connection({status: "ready"});
             }
         });
+    }
+
+    #fail(failure: PageFailure): void {
+        this.#stop_retrying();
+        this.#failed_attempts += 1;
+        this.#retry_timer = setTimeout(() => {
+            void this.#retry();
+        }, retry_delay(this.#failed_attempts));
+        // Go back to the conversation that the user was reading.
+        const failed_url = this.view.webContents.getURL();
+        if (URL.parse(failed_url)?.origin === new URL(this.#url).origin) {
+            this.#return_url = failed_url;
+        }
+        this.#set_connection(failure);
+    }
+
+    #stop_retrying(): void {
+        clearTimeout(this.#retry_timer);
+        clearTimeout(this.#stable_timer);
+        this.#check_abort_controller.abort();
+    }
+
+    // Asks the server first, because loading the page again would hide the
+    // explanation of what is wrong.
+    async #retry(): Promise<void> {
+        this.#stop_retrying();
+        this.#check_abort_controller = new AbortController();
+        const {signal} = this.#check_abort_controller;
+        const {session: page_session} = this.view.webContents;
+        const result = await fetch_server_settings(
+            async (url, options) => page_session.fetch(url, options),
+            this.#url,
+            signal,
+        );
+        if (signal.aborted) {
+            return;
+        }
+        if (result.status === "server_error" || result.status === "unreachable") {
+            this.#fail(result);
+            return;
+        }
+        this.#set_connection({status: "loading"});
+        await this.#load(this.#return_url ?? this.#url);
     }
 
     #set_connection(connection: Connection): void {

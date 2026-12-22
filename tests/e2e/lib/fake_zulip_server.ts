@@ -6,11 +6,15 @@ import type {AddressInfo} from "node:net";
 export class FakeZulipServer {
     realm_name: string;
     status = 200;
+    // Paths that fail while the rest of the server works.
+    readonly broken_paths = new Set<string>();
+    // Requests for the server settings wait for this.
+    settings_gate: Promise<void> = Promise.resolve();
     page_html = "<h1>Zulip web app</h1>";
     readonly redirects = new Map<string, string>();
     #url = "";
     readonly #server = http.createServer((request, response) => {
-        this.#respond(request, response);
+        void this.#respond(request, response);
     });
 
     constructor(realm_name: string) {
@@ -50,8 +54,11 @@ export class FakeZulipServer {
         return `http://localhost:${port}`;
     }
 
-    #respond(request: http.IncomingMessage, response: http.ServerResponse): void {
-        response.statusCode = this.status;
+    async #respond(request: http.IncomingMessage, response: http.ServerResponse): Promise<void> {
+        if (request.url === "/api/v1/server_settings") {
+            await this.settings_gate;
+        }
+        response.statusCode = this.broken_paths.has(request.url ?? "") ? 500 : this.status;
         const redirect = this.redirects.get(request.url ?? "");
         if (redirect !== undefined) {
             response.writeHead(302, {Location: redirect}).end();

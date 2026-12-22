@@ -42,6 +42,12 @@ export class OrganizationPages extends EventEmitter<{change: []}> {
         return this.#pages.get(organization_id);
     }
 
+    retry_failed_connections(): void {
+        for (const page of this.#pages.values()) {
+            page.retry_failed_connection();
+        }
+    }
+
     // Null hides every organization, because the shell needs the whole window.
     set_content_bounds(content_bounds: Rectangle | null): void {
         this.#content_bounds = content_bounds;

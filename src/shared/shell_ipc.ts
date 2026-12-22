@@ -47,6 +47,7 @@ export type ShellRequests = {
         params: {address: string};
         result: AddOrganizationResult;
     };
+    retry_connection: {params: {organization_id: string}; result: undefined};
     set_active_organization: {params: {organization_id: string}; result: undefined};
     // Says where to show the active organization, or null to hide it.
     set_content_bounds: {
@@ -63,6 +64,7 @@ export const shell_request_schemas: {
 } = {
     get_state: z.undefined(),
     add_organization: z.object({address: z.string()}),
+    retry_connection: z.object({organization_id: z.string()}),
     set_active_organization: z.object({organization_id: z.string()}),
     set_content_bounds: z.nullable(content_bounds_schema),
     update_settings: settings_changes_schema,

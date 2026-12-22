@@ -107,6 +107,7 @@ export function parse_organization_address(address: string): string | undefined 
 export async function fetch_server_settings(
     fetch: Fetch,
     server_url: string,
+    abort_signal?: AbortSignal,
 ): Promise<ServerSettingsResult> {
     let response;
     let body: unknown;
@@ -115,7 +116,10 @@ export async function fetch_server_settings(
             // Chromium holds back a request while its cache waits for an
             // earlier one to the same address, which may be stuck.
             cache: "no-store",
-            signal: AbortSignal.timeout(TIMEOUT_MILLISECONDS),
+            signal: AbortSignal.any([
+                AbortSignal.timeout(TIMEOUT_MILLISECONDS),
+                ...(abort_signal ? [abort_signal] : []),
+            ]),
         });
         if (response.status >= 500) {
             return {status: "server_error", http_status: response.status};

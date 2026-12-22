@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import {type BrowserWindow, type WebContents, app, dialog} from "electron/main";
+import {type BrowserWindow, type WebContents, app, dialog, powerMonitor} from "electron/main";
 
 import {$t} from "../shared/i18n.ts";
 import type {ShellState} from "../shared/shell_ipc.ts";
@@ -62,6 +62,9 @@ async function run_app(): Promise<void> {
             : []),
     ]);
     const pages = new OrganizationPages(window, organizations);
+    powerMonitor.on("resume", () => {
+        pages.retry_failed_connections();
+    });
     connect_shell({shell: window.webContents, settings, organizations, pages});
     if (!app.commandLine.hasSwitch(HIDDEN_SWITCH) && !settings.current.start_hidden) {
         window.once("ready-to-show", () => {
@@ -186,6 +189,9 @@ function connect_shell({
     handle_shell_requests(shell, {
         get_state,
         add_organization: async (params) => add_organization(organizations, params),
+        retry_connection({organization_id}) {
+            pages.get(organization_id)?.retry_now();
+        },
         set_active_organization({organization_id}) {
             organizations.set_active(organization_id);
         },
