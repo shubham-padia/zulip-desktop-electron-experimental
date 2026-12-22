@@ -1,4 +1,5 @@
 import {EventEmitter} from "node:events";
+import {setTimeout} from "node:timers/promises";
 
 import type {BrowserWindow, Rectangle} from "electron/main";
 
@@ -6,6 +7,9 @@ import {is_failure} from "../shared/connection.ts";
 
 import {OrganizationPage} from "./organization_page.ts";
 import type {OrganizationStore} from "./organization_store.ts";
+
+// Saving a draft takes a few milliseconds, but a page can hang.
+const UNLOAD_LIMIT_MILLISECONDS = 1000;
 
 // Keeps one page for each organization in the store, and shows the page of the
 // active one in the area that the shell leaves free.
@@ -15,6 +19,8 @@ export class OrganizationPages extends EventEmitter<{change: []}> {
     readonly #organizations: OrganizationStore;
     readonly #pages = new Map<string, OrganizationPage>();
     #content_bounds: Rectangle | null = null;
+    // Set once the pages may go away, because the app is about to quit.
+    #closing: Promise<void> | undefined;
 
     constructor(window: BrowserWindow, organizations: OrganizationStore) {
         super();
@@ -48,13 +54,42 @@ export class OrganizationPages extends EventEmitter<{change: []}> {
         }
     }
 
+    // Call this before the app quits.  The web app saves a draft only once in a
+    // while and when its page goes away, and Electron does not tell the pages.
+    async close_all(): Promise<void> {
+        this.#closing ??= this.#close_all();
+        await this.#closing;
+    }
+
+    // For when the app does not quit after all.
+    open_all(): void {
+        this.#closing = undefined;
+        this.#update();
+        this.emit("change");
+    }
+
     // Null hides every organization, because the shell needs the whole window.
     set_content_bounds(content_bounds: Rectangle | null): void {
         this.#content_bounds = content_bounds;
         this.#update();
     }
 
+    async #close_all(): Promise<void> {
+        const pages = this.#pages.values().toArray();
+        this.#pages.clear();
+        await Promise.race([
+            Promise.all(pages.map(async (page) => page.unload_and_close())),
+            setTimeout(UNLOAD_LIMIT_MILLISECONDS),
+        ]);
+        for (const {view} of pages) {
+            this.#window.contentView.removeChildView(view);
+        }
+    }
+
     #update(): void {
+        if (this.#closing !== undefined) {
+            return;
+        }
         const {organizations, active_organization} = this.#organizations;
         for (const organization of organizations) {
             const {organization_id} = organization;

@@ -1,6 +1,8 @@
+import {execFile} from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import {promisify} from "node:util";
 
 import {
     type ElectronApplication,
@@ -70,28 +72,57 @@ export const test = base.extend<Fixtures>({
             }),
         );
         await use(directory);
-        await fs.rm(directory, {recursive: true, force: true});
+        await delete_directory(directory);
     },
     async app({user_data_directory, is_hidden_switch_used}, use) {
         const switches = test_switches(user_data_directory).filter(
             (item) => is_hidden_switch_used || item !== "--hidden",
         );
-        const app = await start_once_if_broken(async () =>
-            _electron.launch({args: [...switches, REPOSITORY_ROOT]}),
-        );
+        const app = await start_app(switches);
         // Playwright forgets the process once it has ended.
         const process = app.process();
         await use(app);
-        // Quitting normally can take a minute on a busy computer, because
-        // Chromium waits for threads with a low priority.
-        const closed = app.waitForEvent("close");
-        process.kill("SIGKILL");
-        await closed;
+        // The test may have quit it.
+        if (process.exitCode === null) {
+            await stop_app(app);
+        }
     },
     async shell({app}, use) {
         await use(await wait_for_page(app, "app://shell"));
     },
 });
+
+export async function start_app(switches: string[]): Promise<ElectronApplication> {
+    return start_once_if_broken(async () =>
+        _electron.launch({args: [...switches, REPOSITORY_ROOT]}),
+    );
+}
+
+// Quitting normally can take a minute on a busy computer, because Chromium waits
+// for threads with a low priority.  Until this returns, the app can still write
+// to its data directory.
+export async function stop_app(app: ElectronApplication): Promise<void> {
+    const closed = app.waitForEvent("close");
+    const child = app.process();
+    if (process.platform === "win32") {
+        // Playwright starts the app from a shell there, so this process is only
+        // the parent of the app.
+        try {
+            await promisify(execFile)("taskkill", ["/pid", String(child.pid), "/T", "/F"]);
+        } catch {
+            // One of the processes can end by itself in the meantime.  If the app
+            // goes on, the next line notices.
+        }
+    } else {
+        child.kill("SIGKILL");
+    }
+    await closed;
+}
+
+// Windows can keep a file locked for a moment after its program ended.
+export async function delete_directory(directory: string): Promise<void> {
+    await fs.rm(directory, {recursive: true, force: true, maxRetries: 5});
+}
 
 export function test_switches(user_data_directory: string): string[] {
     return [

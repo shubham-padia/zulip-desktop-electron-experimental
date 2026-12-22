@@ -1,4 +1,4 @@
-import {EventEmitter} from "node:events";
+import {EventEmitter, once} from "node:events";
 
 import {WebContentsView, session} from "electron/main";
 
@@ -83,9 +83,26 @@ export class OrganizationPage extends EventEmitter<{change: []}> {
     }
 
     close(): void {
+        this.#stop();
+        this.view.webContents.close();
+    }
+
+    // Lets the web app save what the user is typing before it goes away.
+    async unload_and_close(): Promise<void> {
+        this.#stop();
+        const contents = this.view.webContents;
+        contents.on("will-prevent-unload", (event) => {
+            // Without this, a page could stop the app from quitting.
+            event.preventDefault();
+        });
+        const destroyed = once(contents, "destroyed");
+        contents.close({waitForBeforeUnload: true});
+        await destroyed;
+    }
+
+    #stop(): void {
         this.#stop_retrying();
         this.removeAllListeners();
-        this.view.webContents.close();
     }
 
     async #load(url: string): Promise<void> {

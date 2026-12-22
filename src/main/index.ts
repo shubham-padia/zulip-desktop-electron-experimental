@@ -23,7 +23,7 @@ import {SettingsStore} from "./settings_store.ts";
 import {handle_shell_requests, send_shell_state} from "./shell_ipc.ts";
 import {register_shell_scheme, serve_shell} from "./shell_protocol.ts";
 import {create_shell_window} from "./shell_window.ts";
-import {hide_on_close, show_window} from "./window_visibility.ts";
+import {handle_closing, show_window} from "./window_visibility.ts";
 
 // Starts the app without showing its window.
 const HIDDEN_SWITCH = "hidden";
@@ -43,7 +43,6 @@ async function run_app(): Promise<void> {
     const settings = new SettingsStore(settings_file, managed_configuration.settings);
 
     const window = create_shell_window();
-    hide_on_close(window, settings);
     const organizations_file = new JsonFile(path.join(state_directory, "organizations.json"));
     const organizations = new OrganizationStore(organizations_file);
     const settings_damage = settings_file.damage;
@@ -71,6 +70,7 @@ async function run_app(): Promise<void> {
             : []),
     ]);
     const pages = new OrganizationPages(window, organizations);
+    handle_closing(window, pages, settings);
     delete_removed_data({
         organizations,
         get_session: (partition) => session.fromPartition(partition),
