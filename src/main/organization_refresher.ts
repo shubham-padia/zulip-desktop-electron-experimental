@@ -2,6 +2,7 @@ import {isDeepStrictEqual} from "node:util";
 
 import {had_same_address} from "./organization_addresses.ts";
 import type {OrganizationStore} from "./organization_store.ts";
+import {RateLimiter} from "./rate_limiter.ts";
 import {type Fetch, fetch_server_settings} from "./server_settings.ts";
 
 // A page can ask for this as often as it likes, but must not keep the disk or
@@ -14,8 +15,7 @@ export class OrganizationRefresher {
     readonly #organizations: OrganizationStore;
     readonly #fetch: Fetch;
     readonly #may_move: () => boolean;
-    #timer: NodeJS.Timeout | undefined;
-    #is_refresh_needed = false;
+    readonly #limiter = new RateLimiter(TIME_BETWEEN_REFRESHES_MILLISECONDS);
     // Two addresses can name each other, so follow only one move until the next
     // start.
     #has_moved = false;
@@ -42,18 +42,9 @@ export class OrganizationRefresher {
 
     // Asks the server now, or a little later if the app has just done so.
     refresh(): void {
-        if (this.#timer !== undefined) {
-            this.#is_refresh_needed = true;
-            return;
-        }
-        this.#is_refresh_needed = false;
-        this.#timer = setTimeout(() => {
-            this.#timer = undefined;
-            if (this.#is_refresh_needed) {
-                this.refresh();
-            }
-        }, TIME_BETWEEN_REFRESHES_MILLISECONDS);
-        void this.#ask_server();
+        this.#limiter.run(() => {
+            void this.#ask_server();
+        });
     }
 
     async #ask_server(): Promise<void> {
