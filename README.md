@@ -22,6 +22,8 @@ It keeps its data apart from an installed copy of Zulip.
 
 ## Documentation
 
+- [Managed installations](docs/managed-installations.md): choose organizations
+  and settings for everybody who uses a computer.
 - [Packaging and releases](docs/releasing.md)
 
 ## License
