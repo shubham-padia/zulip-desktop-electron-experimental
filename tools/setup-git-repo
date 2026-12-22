@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+
+# Install this repository's Git hooks.
+
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+hooks="$(git rev-parse --git-path hooks)"
+mkdir -p "$hooks"
+ln -snf "$PWD/tools/commit-msg" "$hooks/commit-msg"
