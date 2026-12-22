@@ -95,24 +95,34 @@ export class FakeZulipServer {
             const file_name = this.file_names.get(request.url ?? "") ?? "../report.txt";
             response.setHeader("Content-Disposition", `attachment; filename="${file_name}"`);
             await this.#send_file(response, this.files.get(request.url ?? "")!);
-        } else if (request.url === "/api/v1/server_settings") {
-            response.setHeader("Content-Type", "application/json");
-            response.end(
-                JSON.stringify({
-                    realm_url: this.new_url ?? this.url,
-                    realm_uri: this.new_url ?? this.url,
-                    realm_name: this.realm_name,
-                    realm_icon: "/icon.png",
-                    zulip_version: this.zulip_version,
-                    zulip_feature_level: this.feature_level,
-                }),
-            );
-        } else if (request.url === "/icon.png") {
-            response.setHeader("Content-Type", "image/png");
-            response.end(ICON);
         } else {
-            response.setHeader("Content-Type", "text/html");
-            response.end(`<!doctype html><title>${this.realm_name}</title>${this.page_html}`);
+            this.#answer(request, response);
+        }
+    }
+
+    #answer({url}: http.IncomingMessage, response: http.ServerResponse): void {
+        switch (url) {
+            case "/api/v1/server_settings":
+                response.setHeader("Content-Type", "application/json");
+                response.end(
+                    JSON.stringify({
+                        realm_url: this.new_url ?? this.url,
+                        realm_uri: this.new_url ?? this.url,
+                        realm_name: this.realm_name,
+                        realm_icon: "/icon.png",
+                        zulip_version: this.zulip_version,
+                        zulip_feature_level: this.feature_level,
+                    }),
+                );
+                break;
+            case "/icon.png":
+                response.setHeader("Content-Type", "image/png");
+                response.end(ICON);
+                break;
+            case undefined:
+            default:
+                response.setHeader("Content-Type", "text/html");
+                response.end(`<!doctype html><title>${this.realm_name}</title>${this.page_html}`);
         }
     }
 
