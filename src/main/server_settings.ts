@@ -59,7 +59,7 @@ const ONLY_INVISIBLE_CHARACTERS = /^[\s\p{Default_Ignorable_Code_Point}\u{2800}]
 
 // Makes a text from a server safe to show on one line.  Returns undefined if
 // there is nothing to see in it.
-function clean_text(text: string): string | undefined {
+export function clean_text(text: string): string | undefined {
     const short_text = text
         .replaceAll(CHARACTERS_THAT_CHANGE_OTHER_TEXT, "")
         .trim()

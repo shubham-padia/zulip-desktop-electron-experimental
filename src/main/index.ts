@@ -31,6 +31,7 @@ import {icon_address, register_shell_scheme, serve_shell} from "./shell_protocol
 import {create_shell_window} from "./shell_window.ts";
 import {remember_window_state} from "./window_state.ts";
 import {handle_closing, show_window} from "./window_visibility.ts";
+import {import_organizations, record_import_report} from "./zulip_desktop_import.ts";
 
 // Starts the app without showing its window.
 const HIDDEN_SWITCH = "hidden";
@@ -56,6 +57,7 @@ async function run_app(): Promise<void> {
     );
     // zulip-desktop keeps its files in a folder named "config", which must stay
     // as it is for people who go back to it.
+    const zulip_desktop_directory = path.join(app.getPath("userData"), "config");
     const state_directory = path.join(app.getPath("userData"), "state");
     const settings_file = new JsonFile(path.join(state_directory, "settings.json"));
     const settings = new SettingsStore(settings_file, managed_configuration.settings);
@@ -67,6 +69,12 @@ async function run_app(): Promise<void> {
         (point) => screen.getDisplayNearestPoint(point).workArea,
     );
     const organizations_file = new JsonFile(path.join(state_directory, "organizations.json"));
+    const import_file = new JsonFile(path.join(state_directory, "import.json"));
+    const is_something_missing = import_organizations({
+        zulip_desktop_directory,
+        organizations_file,
+        import_file,
+    });
     const organizations = new OrganizationStore(organizations_file);
     const settings_damage = settings_file.damage;
     show_start_problems(window, [
@@ -88,6 +96,14 @@ async function run_app(): Promise<void> {
                           organizations.forget_unreadable();
                       });
                       return lost_list_problem(state_directory);
+                  },
+              ]
+            : []),
+        ...(is_something_missing
+            ? [
+                  () => {
+                      record_import_report(import_file);
+                      return import_problem(zulip_desktop_directory);
                   },
               ]
             : []),
@@ -218,6 +234,19 @@ function lost_list_problem(directory: string): StartProblem {
                     "The list of your organizations is damaged. You may have to add your previous organizations again. The damaged list is still in {directory}.",
             },
             {directory},
+        ),
+    };
+}
+
+function import_problem(zulip_desktop_directory: string): StartProblem {
+    return {
+        message: $t({defaultMessage: "Some of your organizations are missing"}),
+        detail: $t(
+            {
+                defaultMessage:
+                    "Zulip could not import everything from its previous version. You can add the missing organizations again. The old list is still in {directory}.",
+            },
+            {directory: zulip_desktop_directory},
         ),
     };
 }

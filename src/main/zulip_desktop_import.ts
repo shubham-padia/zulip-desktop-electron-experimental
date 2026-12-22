@@ -1,0 +1,178 @@
+import {randomUUID} from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+
+import * as z from "zod/mini";
+
+import {type JsonFile, describe_read_error, is_file_missing} from "./json_file.ts";
+import type {Organization} from "./organization_store.ts";
+import {clean_text} from "./server_settings.ts";
+
+// zulip-desktop keeps the logins of all organizations in this session.
+const SESSION_PARTITION = "persist:webviewsession";
+
+// zulip-desktop writes an empty object until the user adds an organization.
+const organization_list_schema = z.object({domains: z._default(z.array(z.unknown()), [])});
+
+// The list of this app.
+const saved_list_schema = z.looseObject({
+    organizations: z._default(z.array(z.unknown()), []),
+    active_organization_id: z.optional(z.nullable(z.string())),
+});
+
+const import_problem_schema = z.object({
+    is_list_damaged: z.boolean(),
+    is_reported: z.boolean(),
+});
+
+type ImportProblem = z.infer<typeof import_problem_schema>;
+
+const organization_schema = z.pipe(
+    z.object({
+        url: z.url({protocol: /^https?$/}),
+        // Files from old versions lack some of these.
+        alias: z.catch(z.string(), ""),
+        zulipVersion: z.catch(z.string(), "unknown"),
+        zulipFeatureLevel: z.catch(z.number(), 0),
+    }),
+    z.transform((stored): Organization => {
+        const {origin, host} = new URL(stored.url);
+        return {
+            organization_id: randomUUID(),
+            url: origin,
+            session_partition: SESSION_PARTITION,
+            name: clean_text(stored.alias) ?? host,
+            // zulip-desktop only has the path of a copy.
+            icon_url: null,
+            server_version: clean_text(stored.zulipVersion) ?? "unknown",
+            feature_level: stored.zulipFeatureLevel,
+        };
+    }),
+);
+
+const settings_schema = z.catch(z.record(z.string(), z.unknown()), {});
+
+// Copies the user's organizations when this app replaces zulip-desktop.  It
+// happens once, and never changes the old files, so that people can go back.
+// Returns whether to tell the user that some organizations are missing.
+export function import_organizations({
+    zulip_desktop_directory,
+    organizations_file,
+    import_file,
+}: {
+    zulip_desktop_directory: string;
+    organizations_file: JsonFile;
+    // Remembers a problem, because the window may not open at this start.
+    import_file: JsonFile;
+}): boolean {
+    const list_path = path.join(zulip_desktop_directory, "domain.json");
+    const problem = read_import_problem(import_file);
+    const is_done = fs.existsSync(organizations_file.file_path) && !problem?.is_list_damaged;
+    if (is_done || !fs.existsSync(list_path)) {
+        return problem?.is_reported === false;
+    }
+
+    const list = organization_list_schema.safeParse(read_json(list_path));
+    if (!list.success) {
+        // Tell the user once, but try again at each start.
+        const is_reported = problem?.is_reported ?? false;
+        write_import_problem(import_file, {is_list_damaged: true, is_reported});
+        return !is_reported;
+    }
+    const imported = list.data.domains.map((stored) => import_organization(stored));
+    // This is a position in the list.
+    const {lastActiveTab: active_index} = read_settings(zulip_desktop_directory);
+    const active_url = typeof active_index === "number" ? imported[active_index]?.url : undefined;
+    try {
+        // The user or the administrator may have added some since the last try.
+        const saved = saved_list_schema.parse(organizations_file.read() ?? {});
+        const saved_urls = new Set(
+            saved.organizations.map((organization) => read_url(organization)),
+        );
+        const organizations = without_duplicates(
+            imported.filter((organization) => organization !== undefined),
+        ).filter(({url}) => !saved_urls.has(url));
+        organizations_file.write({
+            ...saved,
+            organizations: [...saved.organizations, ...organizations],
+            active_organization_id:
+                saved.active_organization_id ??
+                organizations.find(({url}) => url === active_url)?.organization_id ??
+                null,
+        });
+    } catch (error) {
+        // The next start tries again.
+        console.error("Could not save the imported organizations.", error);
+        return true;
+    }
+    const is_something_missing = imported.includes(undefined);
+    if (is_something_missing || problem !== undefined) {
+        write_import_problem(import_file, {
+            is_list_damaged: false,
+            is_reported: !is_something_missing,
+        });
+    }
+    return is_something_missing;
+}
+
+export function record_import_report(import_file: JsonFile): void {
+    const problem = read_import_problem(import_file);
+    if (problem !== undefined) {
+        write_import_problem(import_file, {...problem, is_reported: true});
+    }
+}
+
+function read_import_problem(import_file: JsonFile): ImportProblem | undefined {
+    try {
+        return import_problem_schema.safeParse(import_file.read()).data;
+    } catch (error) {
+        console.error("Could not read whether the import had a problem.", error);
+        return undefined;
+    }
+}
+
+function write_import_problem(import_file: JsonFile, problem: ImportProblem): void {
+    try {
+        import_file.write(problem);
+    } catch (error) {
+        console.error("Could not save that the import had a problem.", error);
+    }
+}
+
+function read_url(organization: unknown): string | undefined {
+    return z.object({url: z.string()}).safeParse(organization).data?.url;
+}
+
+function read_settings(zulip_desktop_directory: string): Record<string, unknown> {
+    return settings_schema.parse(read_json(path.join(zulip_desktop_directory, "settings.json")));
+}
+
+function import_organization(stored: unknown): Organization | undefined {
+    const result = organization_schema.safeParse(stored);
+    if (!result.success) {
+        console.error("Not importing an organization that cannot be read.", result.error);
+    }
+    return result.data;
+}
+
+// zulip-desktop could list an organization twice, if its address was typed in
+// different ways.  Both entries have the same login.
+function without_duplicates(organizations: Organization[]): Organization[] {
+    return organizations.filter(
+        ({url}, index) => organizations.findIndex((other) => other.url === url) === index,
+    );
+}
+
+function read_json(file_path: string): unknown {
+    try {
+        return JSON.parse(fs.readFileSync(file_path, "utf8"));
+    } catch (error) {
+        if (!is_file_missing(error)) {
+            console.error(
+                `Not importing ${file_path}, because it cannot be read.`,
+                describe_read_error(error),
+            );
+        }
+        return undefined;
+    }
+}
