@@ -1,7 +1,7 @@
 // Where the user is in the settings.  It stays the same until the app quits.
 
 import {redraw} from "../redraw.ts";
-import {show_view} from "../view.ts";
+import {current_view, show_view} from "../view.ts";
 
 export type SectionId = "general" | "notifications" | "organizations" | "files" | "network";
 
@@ -34,8 +34,14 @@ export function search_settings(new_query: string): void {
     redraw();
 }
 
-// Settings open where the user left them.
-export function open_settings(): void {
+// Settings open where the user left them, unless there is a reason for another
+// section.  If they are already open, this must not discard what the user has
+// typed.
+export function open_settings(new_section_id = section_id): void {
+    if (current_view() === "settings" && new_section_id === section_id) {
+        return;
+    }
+    section_id = new_section_id;
     query = "";
     visit += 1;
     show_view("settings");

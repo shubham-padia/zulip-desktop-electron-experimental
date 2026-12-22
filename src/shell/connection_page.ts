@@ -10,6 +10,7 @@ import type {OrganizationSummary} from "../shared/shell_ipc.ts";
 import {icon} from "./icons.ts";
 import {display_url, organization_icon} from "./organization.ts";
 import {run} from "./requests.ts";
+import {open_settings} from "./settings/state.ts";
 
 type Explanation = {
     title: string;
@@ -44,10 +45,13 @@ export function connection_problem_page(
 ): TemplateResult {
     const {organization_id, name, url, next_try_at} = organization;
     const {title, text, reason} = explain(organization, failure);
+    const is_offline = is_about_connection(failure) && !navigator.onLine;
     // The app never gives up such a page by itself, because the user could
     // lose what they were writing.
     const is_unresponsive = failure.status === "unresponsive";
     const is_trying = next_try_at === null && !is_unresponsive;
+    // Otherwise, a server has answered.
+    const can_be_the_network = failure.status === "unreachable" || is_offline;
     return html`<main class="page">
         <header class="page-header">
             ${organization_icon(organization)}<b><bdi>${name}</bdi></b
@@ -69,16 +73,31 @@ export function connection_problem_page(
                         }
                     }}
                 >
-                    ${is_unresponsive ? $t({defaultMessage: "Reload"}) : $t({defaultMessage: "Try now"})}
-                </button>
+                    ${is_unresponsive ? $t({defaultMessage: "Reload"}) : $t({defaultMessage: "Try now"})}</button
+                >${can_be_the_network ? network_settings_button() : nothing}
             </div>
         </div>
     </main>`;
 }
 
+function network_settings_button(): TemplateResult {
+    return html`<button
+        type="button"
+        class="button"
+        @click=${() => {
+            open_settings("network");
+        }}
+    >
+        ${$t({defaultMessage: "Network settings"})}
+    </button>`;
+}
+
+function is_about_connection({status}: PageFailure): boolean {
+    return status !== "crashed" && status !== "unresponsive";
+}
+
 function explain({name, url}: OrganizationSummary, failure: PageFailure): Explanation {
-    const is_about_connection = failure.status !== "crashed" && failure.status !== "unresponsive";
-    if (is_about_connection && !navigator.onLine) {
+    if (is_about_connection(failure) && !navigator.onLine) {
         return {
             title: $t({defaultMessage: "You're offline"}),
             text: $t(

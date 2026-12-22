@@ -265,6 +265,23 @@ test("a late answer does not bring back a form that the user has left", async ({
     }
 });
 
+test("keeps a form when the user asks for the settings that are open", async ({app, shell}) => {
+    const settings_button = shell.getByRole("button", {name: "Settings", exact: true});
+    await settings_button.click();
+    await shell.getByRole("button", {name: "Network"}).click();
+    await shell.getByRole("combobox", {name: "Proxy", exact: true}).selectOption("Set up manually");
+    const rules = shell.getByLabel("Proxy rules");
+    await rules.fill("proxy.example.com");
+    await settings_button.click();
+    await expect(rules).toHaveValue("proxy.example.com");
+    // This is what the menu does.
+    await app.evaluate(({BrowserWindow}) => {
+        BrowserWindow.getAllWindows()[0]!.webContents.send("shell-command", "open_settings");
+    });
+    await shell.evaluate(async () => desktop_app.get_state());
+    await expect(rules).toHaveValue("proxy.example.com");
+});
+
 test("WebRTC does not go around the proxy", async ({app, servers, shell}) => {
     const [server] = servers;
     await wait_for_page(app, server!.url);

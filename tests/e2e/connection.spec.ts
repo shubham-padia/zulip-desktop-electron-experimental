@@ -85,6 +85,7 @@ test("explains what is wrong, and when the app tries again", async ({app, shell,
     // The certificate does not matter without a network.
     await shell.context().setOffline(true);
     await expect(page.getByRole("heading")).toHaveText("You're offline");
+    await expect(page.getByRole("button", {name: "Network settings"})).toBeVisible();
     await expect(page).toContainText(/\u{2068}Broken\u{2069} will load when you're back online\./u);
     await shell.context().setOffline(false);
 });
@@ -161,6 +162,17 @@ test("loads a missing icon once the server is back", async ({app, shell}) => {
     });
     await expect.poll(async () => (await new_organization())?.icon_url).not.toBeNull();
     await server.stop();
+});
+
+test("helps with a proxy when a server does not answer", async ({app, shell, servers}) => {
+    const [server] = servers;
+    const page = await wait_for_page(app, server!.url);
+    await server!.stop();
+    await page.evaluate(() => {
+        location.reload();
+    });
+    await shell.getByRole("button", {name: "Network settings"}).click();
+    await expect(shell.getByRole("combobox", {name: "Proxy", exact: true})).toBeVisible();
 });
 
 test("ignores a late answer after the page works again", async ({app, shell, servers}) => {

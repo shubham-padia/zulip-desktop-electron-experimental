@@ -189,7 +189,6 @@ function follow_page(page: Page): void {
     if (page === "add_organization" || page === "welcome") {
         focus_address();
     } else if (page === "organization") {
-        // A look at the settings keeps what the user typed.
         reset_add_organization_page();
     }
 }

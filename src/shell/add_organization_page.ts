@@ -17,6 +17,7 @@ import {display_url, organization_icon} from "./organization.ts";
 import {redraw} from "./redraw.ts";
 import {run} from "./requests.ts";
 import {describe_save_failure} from "./save_failure.ts";
+import {open_settings} from "./settings/state.ts";
 import {show_view} from "./view.ts";
 
 const ZULIP_CLOUD_URL = "https://zulipchat.com";
@@ -220,17 +221,29 @@ function already_added_message(
 
 function links(): TemplateResult {
     return html`<p class="links soft">
-        ${$t_with_tags(
-            {
-                defaultMessage:
-                    "<accounts_link>Find your accounts by email</accounts_link> or <new_organization_link>create an organization</new_organization_link>",
-            },
-            {
-                accounts_link: (text) => external_link(accounts_url(), text),
-                new_organization_link: (text) => external_link(NEW_ORGANIZATION_URL, text),
-            },
-        )}
-    </p>`;
+            ${$t_with_tags(
+                {
+                    defaultMessage:
+                        "<accounts_link>Find your accounts by email</accounts_link> or <new_organization_link>create an organization</new_organization_link>",
+                },
+                {
+                    accounts_link: (text) => external_link(accounts_url(), text),
+                    new_organization_link: (text) => external_link(NEW_ORGANIZATION_URL, text),
+                },
+            )}
+        </p>
+        <p class="links soft">
+            ${$t({defaultMessage: "Behind a proxy?"})}
+            <button
+                type="button"
+                class="link"
+                @click=${() => {
+                    open_settings("network");
+                }}
+            >
+                ${$t({defaultMessage: "Network settings"})}
+            </button>
+        </p>`;
 }
 
 // Each server only knows its own accounts.

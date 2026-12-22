@@ -137,6 +137,13 @@ test("keeps the address during a look at the settings", async ({shell}) => {
     await add_button.click();
     await expect(address_input).toHaveValue("half an addr");
 
+    // Closing the settings leads back to the form.
+    await shell.getByRole("button", {name: "Network settings"}).click();
+    await expect(address_input).toBeHidden();
+    await shell.keyboard.press("Escape");
+    await expect(address_input).toHaveValue("half an addr");
+    await expect(address_input).toBeFocused();
+
     await address_input.press("Escape");
     await add_button.click();
     await expect(address_input).toHaveValue("");

@@ -6,7 +6,7 @@ import {live} from "lit-html/directives/live.js";
 import {$t, isolate} from "../../shared/i18n.ts";
 import type {OrganizationSummary, ShellState} from "../../shared/shell_ipc.ts";
 import {run} from "../requests.ts";
-import {show_view} from "../view.ts";
+import {show_view, view_behind_settings} from "../view.ts";
 
 import {files_section} from "./files.ts";
 import {general_section} from "./general.ts";
@@ -47,7 +47,7 @@ export function settings_page(state: ShellState): TemplateResult {
 }
 
 function close_settings(): void {
-    show_view("organization");
+    show_view(view_behind_settings());
 }
 
 // The first Escape ends a search.
