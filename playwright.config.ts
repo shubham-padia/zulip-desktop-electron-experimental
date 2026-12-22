@@ -1,13 +1,16 @@
 import {defineConfig} from "@playwright/test";
 
+// GitHub's computers sometimes stand still for half a minute.
+const is_github = process.env["CI"] !== undefined;
+
 export default defineConfig({
     testDir: "tests/e2e",
     globalSetup: "./tests/e2e/lib/global_setup.ts",
     testMatch: "**/*.spec.ts",
     // Each worker runs a whole copy of the app.
     workers: 2,
-    timeout: 60_000,
-    expect: {timeout: 15_000},
-    forbidOnly: process.env["CI"] !== undefined,
+    timeout: is_github ? 150_000 : 60_000,
+    expect: {timeout: is_github ? 45_000 : 15_000},
+    forbidOnly: is_github,
     reporter: "list",
 });
