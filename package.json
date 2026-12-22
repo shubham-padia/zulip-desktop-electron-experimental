@@ -6,17 +6,25 @@
   "license": "Apache-2.0",
   "author": "Kandra Labs, Inc. <support@zulip.com>",
   "type": "module",
+  "main": "./out/main/index.js",
   "packageManager": "pnpm@10.28.2",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
-    "lint": "tsc && eslint . && prettier --check --log-level=warn .",
-    "lint-fix": "eslint --fix . && prettier --write --log-level=warn ."
+    "build": "electron-vite build",
+    "lint": "tsc && tsc -p src/main && tsc -p src/shell && tsc -p tests/e2e && eslint . && prettier --check --log-level=warn .",
+    "lint-fix": "eslint --fix . && prettier --write --log-level=warn .",
+    "start": "node --run build && electron .",
+    "test": "node --test \"tests/unit/**/*.test.ts\"",
+    "test-e2e": "node --run build && playwright test"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^24.19.5",
+    "electron": "^45.8.2",
+    "electron-vite": "^6.0.0",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-import-resolver-typescript": "^4.4.6",
@@ -25,6 +33,7 @@
     "globals": "^17.15.0",
     "prettier": "^3.10.3",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.76.0"
+    "typescript-eslint": "^8.76.0",
+    "vite": "^8.4.4"
   }
 }

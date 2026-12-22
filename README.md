@@ -7,6 +7,19 @@ tray icon, and one place to switch between organizations.
 
 The app is under development and is not ready for daily use.
 
+## Run the app from source
+
+You need [Node.js](https://nodejs.org/) 24 or later and
+[pnpm](https://pnpm.io/installation). The check of commit messages also needs
+[uv](https://docs.astral.sh/uv/).
+
+```bash
+pnpm install
+node --run start
+```
+
+It keeps its data apart from an installed copy of Zulip.
+
 ## License
 
 Zulip is distributed under the [Apache 2.0 license](LICENSE).

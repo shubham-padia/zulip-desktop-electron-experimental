@@ -1,0 +1,9 @@
+{
+    // No Node.js or Electron types, because the shell cannot use them.
+    "extends": "../../tsconfig.base.json",
+    "compilerOptions": {
+        "lib": ["ESNext", "DOM", "DOM.Iterable"],
+        "types": ["vite/client"],
+    },
+    "include": ["./**/*.ts", "../shared/**/*.ts"],
+}

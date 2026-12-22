@@ -6,5 +6,5 @@
         "allowJs": true,
         "types": ["node"],
     },
-    "include": ["*.js", "*.ts", "tests/**/*.ts", "tools/**/*.ts"],
+    "include": ["*.js", "*.ts", "tests/unit/**/*.ts", "tools/**/*.ts"],
 }
