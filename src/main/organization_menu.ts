@@ -55,3 +55,17 @@ export async function confirm_disconnect(
     });
     return answer === 0;
 }
+
+export async function explain_managed_organization(
+    window: BrowserWindow,
+    {name}: Organization,
+): Promise<void> {
+    await dialog.showMessageBox(window, {
+        type: "info",
+        message: $t({defaultMessage: "{name} can't be disconnected."}, {name: isolate(name)}),
+        detail: $t({
+            defaultMessage: "Your administrator added it. Contact them to have it removed.",
+        }),
+        buttons: [$t({defaultMessage: "OK"})],
+    });
+}

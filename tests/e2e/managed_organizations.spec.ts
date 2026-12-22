@@ -46,7 +46,7 @@ test("adds the organization that an administrator chose, and keeps it", async ({
     await expect(shell.getByRole("button", {name: "Managed"})).toBeVisible();
     await wait_for_page(app, servers[1]!.url);
 
-    await answer_questions(app, "Disconnect");
+    const questions = await answer_questions(app, "Disconnect");
     const state = await shell.evaluate(async () => {
         const {organizations} = await desktop_app.get_state();
         for (const {organization_id} of organizations) {
@@ -54,11 +54,23 @@ test("adds the organization that an administrator chose, and keeps it", async ({
         }
         return desktop_app.get_state();
     });
+    expect(await questions()).toEqual([
+        expect.stringMatching(/^Disconnect .Own.\?$/),
+        expect.stringMatching(/^.Managed. can't be disconnected\.$/),
+    ]);
     expect(state.organizations).toEqual([
         expect.objectContaining({name: "Managed", is_managed: true}),
     ]);
     expect(state.settings.quit_on_close).toBe(true);
     expect(state.locked_settings).toEqual(["quit_on_close"]);
+
+    await shell.getByRole("button", {name: "Settings", exact: true}).click();
+    await shell
+        .getByRole("navigation", {name: "App settings"})
+        .getByRole("button", {name: "Organizations"})
+        .click();
+    await expect(shell.getByText("Added by your administrator")).toBeVisible();
+    await expect(shell.getByRole("button", {name: "Disconnect Managed"})).toBeHidden();
 });
 
 test.describe("with a server that does not answer", () => {

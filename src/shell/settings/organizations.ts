@@ -93,24 +93,37 @@ function organization_list(organizations: readonly OrganizationSummary[]): Templ
 }
 
 function organization_item(organization: OrganizationSummary, index: number): TemplateResult {
-    const {organization_id, name, url} = organization;
+    const {name, url, is_managed} = organization;
     return html`<li>
         ${organization_icon(organization)}
         <div class="who">
             <b><bdi>${name}</bdi></b
             ><small>${display_url(url)}</small>${problem_line(organization)}
         </div>
-        <button
-            type="button"
-            class="button"
-            aria-label=${$t({defaultMessage: "Disconnect {name}"}, {name: isolate(name)})}
-            @click=${() => {
-                run(disconnect(organization_id, index));
-            }}
-        >
-            ${$t({defaultMessage: "Disconnect"})}
-        </button>
+        ${
+            is_managed
+                ? html`<span class="lock"
+                      >${settings_icon("lock")}${$t({defaultMessage: "Added by your administrator"})}</span
+                  >`
+                : disconnect_button(organization, index)
+        }
     </li>`;
+}
+
+function disconnect_button(
+    {organization_id, name}: OrganizationSummary,
+    index: number,
+): TemplateResult {
+    return html`<button
+        type="button"
+        class="button"
+        aria-label=${$t({defaultMessage: "Disconnect {name}"}, {name: isolate(name)})}
+        @click=${() => {
+            run(disconnect(organization_id, index));
+        }}
+    >
+        ${$t({defaultMessage: "Disconnect"})}
+    </button>`;
 }
 
 function problem_line(organization: OrganizationSummary): TemplateResult | typeof nothing {

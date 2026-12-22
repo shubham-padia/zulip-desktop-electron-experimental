@@ -21,7 +21,11 @@ import {ManagedOrganizations} from "./managed_organizations.ts";
 import {show_application_menu} from "./menu.ts";
 import {wait_for_focus} from "./message_dialog.ts";
 import {OrganizationIcons} from "./organization_icons.ts";
-import {confirm_disconnect, show_organization_menu} from "./organization_menu.ts";
+import {
+    confirm_disconnect,
+    explain_managed_organization,
+    show_organization_menu,
+} from "./organization_menu.ts";
 import {OrganizationPages} from "./organization_pages.ts";
 import {OrganizationStore} from "./organization_store.ts";
 import {ProxySwitch} from "./proxy.ts";
@@ -444,10 +448,12 @@ function connect_shell({
 
     async function disconnect_organization(organization_id: string): Promise<void> {
         const organization = organizations.get(organization_id);
-        if (organization === undefined || managed_organizations.is_managed(organization)) {
+        if (organization === undefined) {
             return;
         }
-        if (await confirm_disconnect(window, organization)) {
+        if (managed_organizations.is_managed(organization)) {
+            await explain_managed_organization(window, organization);
+        } else if (await confirm_disconnect(window, organization)) {
             changes.save(() => {
                 organizations.remove(organization_id);
             });
