@@ -5,6 +5,7 @@ import {app} from "electron/main";
 import * as z from "zod/mini";
 
 import {set_language} from "../shared/i18n.ts";
+import {name_of_language} from "../shared/language_name.ts";
 import type {Language, Translation} from "../shared/shell_ipc.ts";
 
 import {closest_language} from "./closest_language.ts";
@@ -50,14 +51,6 @@ export class AppLanguage {
         set_language(translation.locale, translation.messages);
         return translation;
     }
-}
-
-// People look for the name of a language in that language.
-function name_of_language(locale: string): string {
-    const name = new Intl.DisplayNames([locale], {type: "language"}).of(locale) ?? locale;
-    // Many languages write their name in lowercase in a sentence, but this goes
-    // into a list.
-    return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
 }
 
 function read_messages(locale: string): Record<string, string> {

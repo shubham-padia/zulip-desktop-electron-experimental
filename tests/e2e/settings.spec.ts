@@ -124,10 +124,13 @@ test("disconnects an organization", async ({app, shell}) => {
 });
 
 test("nobody can change what the administrator has set", async ({app, shell}) => {
+    const {settings} = await shell.evaluate(async () => desktop_app.get_state());
     await shell.getByRole("button", {name: "Settings", exact: true}).click();
     await show_state(app, shell, {
         locked_settings: setting_name_schema.options,
+        settings: {...settings, language: "de-AT"},
     });
+    await expect(shell.getByRole("combobox", {name: "Language", exact: true})).toHaveValue("de-AT");
 
     const buttons_without_setting = {
         General: [],

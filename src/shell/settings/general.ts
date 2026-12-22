@@ -2,12 +2,22 @@ import {type TemplateResult, html, nothing} from "lit-html";
 import {live} from "lit-html/directives/live.js";
 
 import {$t} from "../../shared/i18n.ts";
+import {name_of_language} from "../../shared/language_name.ts";
 import type {Theme} from "../../shared/settings.ts";
 import type {ShellState} from "../../shared/shell_ipc.ts";
 import {change_settings} from "../requests.ts";
 
+import {Answer} from "./answer.ts";
 import {type SettingsIconName, settings_icon} from "./icons.ts";
-import {type Row, type Section, checkbox_row, locked_line} from "./rows.ts";
+import {
+    type Row,
+    type Section,
+    checkbox_row,
+    description_ids,
+    locked_line,
+    picker,
+    setting_row,
+} from "./rows.ts";
 
 export function general_section(state: ShellState): Section {
     return {
@@ -15,7 +25,10 @@ export function general_section(state: ShellState): Section {
         name: $t({defaultMessage: "General"}),
         icon_name: "settings",
         groups: [
-            {title: $t({defaultMessage: "Appearance"}), rows: [theme_row(state)]},
+            {
+                title: $t({defaultMessage: "Appearance"}),
+                rows: [language_row(state), theme_row(state)],
+            },
             {
                 title: $t({defaultMessage: "Startup"}),
                 rows: [
@@ -43,6 +56,41 @@ export function general_section(state: ShellState): Section {
             },
         ],
     };
+}
+
+const languages = new Answer(async () => desktop_app.get_languages());
+
+function language_row({settings, locked_settings}: ShellState): Row {
+    const id = "setting-language";
+    const is_locked = locked_settings.includes("language");
+    const locale = settings.language ?? "";
+    const options = (languages.get("") ?? []).map((language) => ({
+        value: language.locale,
+        name: language.name,
+    }));
+    // An administrator may have chosen a variant, such as "de-AT".
+    if (locale !== "" && options.every(({value}) => value !== locale)) {
+        options.push({value: locale, name: name_of_language(locale)});
+    }
+    return setting_row({
+        id,
+        label: $t({defaultMessage: "Language"}),
+        is_field: true,
+        is_locked,
+        control: picker({
+            id,
+            options: [
+                {value: "", name: $t({defaultMessage: "System default"})},
+                ...options.toSorted((a, b) => a.name.localeCompare(b.name)),
+            ],
+            value: locale,
+            is_disabled: is_locked,
+            described_by: description_ids(id, {is_locked}),
+            on_choose(new_locale) {
+                change_settings({language: new_locale === "" ? null : new_locale});
+            },
+        }),
+    });
 }
 
 function theme_row({settings, locked_settings}: ShellState): Row {
