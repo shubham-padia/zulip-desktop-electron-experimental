@@ -166,6 +166,16 @@ test("a page that cannot load has no notification settings", async ({app, shell,
     await expect.poll(menus.items).toContainEqual({label: "Notification settings", enabled: false});
 });
 
+test("shows the shortcut of each organization", async ({shell}) => {
+    const modifier = process.platform === "darwin" ? "⌘" : "Ctrl+";
+    await expect(shell.locator(".org-shortcut")).toHaveText([`${modifier}1`, `${modifier}2`]);
+    // The label hides that text from screen readers.
+    await expect(shell.getByRole("button", {name: "Second"})).toHaveAttribute(
+        "aria-keyshortcuts",
+        process.platform === "darwin" ? "Meta+2" : "Control+2",
+    );
+});
+
 test("marks an organization where the user is logged out", async ({app, shell, servers}) => {
     const page = await wait_for_page(app, servers[0]!.url);
     await page.goto(`${servers[0]!.url}/login/`);

@@ -11,10 +11,12 @@ import type {OrganizationSummary, ShellState} from "../shared/shell_ipc.ts";
 import {type ConnectionMark, connection_mark} from "./connection_mark.ts";
 import {type IconName, icon} from "./icons.ts";
 import {organization_icon} from "./organization.ts";
+import {platform} from "./platform.ts";
 import {change_settings, run} from "./requests.ts";
 import {open_settings} from "./settings/state.ts";
 import {current_view, show_view} from "./view.ts";
 
+const NUMBERED_SHORTCUTS = 9;
 const SCROLL_STEP = 3;
 
 const element = document.createElement("nav");
@@ -90,7 +92,11 @@ function rail_template(state: ShellState): TemplateResult {
             ${repeat(
                 organizations,
                 ({organization_id}) => organization_id,
-                (organization) => organization_button(organization, organization === active),
+                (organization, index) =>
+                    organization_button(organization, {
+                        is_current: organization === active,
+                        shortcut_digit: index < NUMBERED_SHORTCUTS ? index + 1 : undefined,
+                    }),
             )}
         </div>
         ${more_button()}
@@ -157,7 +163,14 @@ function tools(
 
 function organization_button(
     organization: OrganizationSummary,
-    is_current: boolean,
+    {
+        is_current,
+        shortcut_digit,
+    }: {
+        is_current: boolean;
+        // Only the first organizations have a shortcut.
+        shortcut_digit: number | undefined;
+    },
 ): TemplateResult {
     const {organization_id, name, unread_count, connection} = organization;
     return html`<button
@@ -166,6 +179,7 @@ function organization_button(
         title=${name}
         aria-label=${organization_label(organization)}
         aria-current=${ifDefined(is_current ? "page" : undefined)}
+        aria-keyshortcuts=${ifDefined(shortcut_digit && spoken_shortcut(shortcut_digit))}
         @click=${() => {
             run(desktop_app.set_active_organization({organization_id}));
         }}
@@ -176,8 +190,22 @@ function organization_button(
         }}
     >
         <span class="org-cell">${organization_icon(organization)}${problem_mark(organization)}</span
-        >${unread_count > 0 ? html`<span class="count">${short_count(unread_count)}</span>` : nothing}
+        >${unread_count > 0 ? html`<span class="count">${short_count(unread_count)}</span>` : nothing}<span
+            class="org-shortcut"
+            >${shortcut_digit === undefined ? "" : shown_shortcut(shortcut_digit)}</span
+        >
     </button>`;
+}
+
+// The menu has the same shortcuts.
+function shown_shortcut(digit: number): string {
+    return platform() === "macos" ? `⌘${digit}` : `Ctrl+${digit}`;
+}
+
+// The label of the button hides the text above from screen readers.  This has
+// the names of the keys that ARIA defines.
+function spoken_shortcut(digit: number): string {
+    return platform() === "macos" ? `Meta+${digit}` : `Control+${digit}`;
 }
 
 function organization_label(organization: OrganizationSummary): string {
