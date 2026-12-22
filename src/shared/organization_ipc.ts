@@ -28,9 +28,15 @@ export function page_message_channel(name: PageMessageName): string {
     return `page-message:${name}`;
 }
 
+export type IdleState = {
+    is_idle: boolean;
+    // In milliseconds, like Date.now().
+    last_active_at: number;
+};
+
 // What the web app can ask about without waiting for an answer.  The main
 // process sends it again whenever it changes.
-export type PageState = {
+export type PageState = IdleState & {
     may_play_notification_sounds: boolean;
 };
 

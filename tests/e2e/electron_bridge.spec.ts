@@ -53,6 +53,41 @@ test("another site in the same view has no bridge", async ({app, servers}) => {
     expect(await page.evaluate(() => "electron_bridge" in window)).toBe(false);
 });
 
+test("tells the web app when nobody is using the computer", async ({app, servers}) => {
+    const page = await wait_for_page(app, servers[0]!.url);
+    const is_idle = async (): Promise<boolean> =>
+        page.evaluate(() => electron_bridge.get_idle_on_system());
+    async function set_idle_seconds(idle_seconds: number, event: string): Promise<void> {
+        await app.evaluate(
+            ({powerMonitor}, options) => {
+                powerMonitor.getSystemIdleTime = () => options.idle_seconds;
+                // The app checks at once when this happens.
+                powerMonitor.emit(options.event);
+            },
+            {idle_seconds, event},
+        );
+    }
+
+    await set_idle_seconds(299, "unlock-screen");
+    // The page may still have the real time, so wait for this one.
+    await expect
+        .poll(async () => {
+            const last_active_at = await page.evaluate(() =>
+                electron_bridge.get_last_active_on_system(),
+            );
+            return Date.now() - last_active_at;
+        })
+        .toBeGreaterThanOrEqual(299_000);
+    expect(await is_idle()).toBe(false);
+
+    await set_idle_seconds(300, "unlock-screen");
+    await expect.poll(is_idle).toBe(true);
+    await set_idle_seconds(0, "unlock-screen");
+    await expect.poll(is_idle).toBe(false);
+    await set_idle_seconds(0, "lock-screen");
+    await expect.poll(is_idle).toBe(true);
+});
+
 test("ignores messages from other sites", async ({app, shell, servers}) => {
     const {url} = servers[0]!;
     await wait_for_page(app, url);

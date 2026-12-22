@@ -9,6 +9,7 @@ import {ORGANIZATION_ORIGIN_SWITCH} from "../shared/organization_ipc.ts";
 import {may_play_notification_sounds} from "../shared/settings.ts";
 
 import {open_in_browser} from "./external_browser.ts";
+import type {IdleMonitor} from "./idle_monitor.ts";
 import {LinkLimiter} from "./link_limiter.ts";
 import {action_for_navigation} from "./links.ts";
 import {handle_page_messages, send_page_state} from "./organization_ipc.ts";
@@ -44,6 +45,7 @@ export class OrganizationPage extends EventEmitter<{
     connection: Connection = {status: "loading"};
     unread_count = 0;
     readonly #settings: SettingsStore;
+    readonly #idle_monitor: IdleMonitor;
     readonly #is_in_use: () => boolean;
     readonly #link_limiter = new LinkLimiter();
     #failed_attempts = 0;
@@ -59,11 +61,13 @@ export class OrganizationPage extends EventEmitter<{
     constructor({
         organization,
         settings,
+        idle_monitor,
         is_in_use,
         is_known_origin,
     }: {
         organization: Organization;
         settings: SettingsStore;
+        idle_monitor: IdleMonitor;
         // Whether the user could be clicking in the page right now.
         is_in_use: () => boolean;
         // A session has a single permission policy.  Organizations can share
@@ -73,6 +77,7 @@ export class OrganizationPage extends EventEmitter<{
         super();
         this.url = organization.url;
         this.#settings = settings;
+        this.#idle_monitor = idle_monitor;
         this.#is_in_use = is_in_use;
         const {origin} = new URL(organization.url);
         const organization_session = session.fromPartition(organization.session_partition);
@@ -110,6 +115,7 @@ export class OrganizationPage extends EventEmitter<{
 
     send_state(): void {
         send_page_state(this.view.webContents, {
+            ...this.#idle_monitor.state,
             may_play_notification_sounds: may_play_notification_sounds(this.#settings.current),
         });
     }

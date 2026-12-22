@@ -30,6 +30,8 @@ const electron_bridge: ElectronBridge = {
         // The app has no events for the web app yet.
     },
     new_notification,
+    get_idle_on_system: () => page_state.is_idle,
+    get_last_active_on_system: () => page_state.last_active_at,
 };
 
 // An organization's view can show another site while the user logs in.  That

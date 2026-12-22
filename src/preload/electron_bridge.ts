@@ -9,6 +9,8 @@ export type ElectronBridge = {
         options: NotificationOptions,
         dispatch: (type: string, event_init: EventInit) => boolean,
     ) => NotificationData;
+    get_idle_on_system: () => boolean;
+    get_last_active_on_system: () => number;
 };
 
 type NotificationData = Pick<

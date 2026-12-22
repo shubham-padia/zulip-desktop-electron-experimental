@@ -5,6 +5,7 @@ import {type BrowserWindow, type Rectangle, net} from "electron/main";
 
 import {is_failure} from "../shared/connection.ts";
 
+import {IdleMonitor} from "./idle_monitor.ts";
 import {OrganizationPage} from "./organization_page.ts";
 import {OrganizationRefresher} from "./organization_refresher.ts";
 import type {OrganizationStore} from "./organization_store.ts";
@@ -22,6 +23,7 @@ export class OrganizationPages extends EventEmitter<{change: []; notification_cl
     readonly #window: BrowserWindow;
     readonly #organizations: OrganizationStore;
     readonly #settings: SettingsStore;
+    readonly #idle_monitor = new IdleMonitor();
     readonly #pages = new Map<string, OrganizationPage>();
     // These stay when a server moves and gets a new page.
     readonly #refreshers = new Map<string, OrganizationRefresher>();
@@ -45,11 +47,13 @@ export class OrganizationPages extends EventEmitter<{change: []; notification_cl
                 page.view.webContents.focus();
             }
         });
-        settings.on("change", () => {
+        const send_state = (): void => {
             for (const page of this.#pages.values()) {
                 page.send_state();
             }
-        });
+        };
+        settings.on("change", send_state);
+        this.#idle_monitor.on("change", send_state);
     }
 
     get active_page(): OrganizationPage | undefined {
@@ -114,6 +118,7 @@ export class OrganizationPages extends EventEmitter<{change: []; notification_cl
                 const page: OrganizationPage = new OrganizationPage({
                     organization,
                     settings: this.#settings,
+                    idle_monitor: this.#idle_monitor,
                     is_in_use: () => this.#window.isFocused() && this.#is_shown(page),
                     is_known_origin: (origin) =>
                         this.#is_origin_in_session(origin, organization.session_partition),
