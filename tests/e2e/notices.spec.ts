@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import {FakeZulipServer} from "./lib/fake_zulip_server.ts";
-import {expect, test, wait_for_page} from "./lib/fixtures.ts";
+import {expect, show_state, test, wait_for_page} from "./lib/fixtures.ts";
 
 test.use({organization_names: ["Example"]});
 
@@ -58,4 +58,33 @@ test("warns about an old server", async ({app, shell, servers}) => {
     await expect(notice).toContainText("outdated Zulip Server version 3.4");
     await notice.getByRole("button", {name: "Close"}).click();
     await expect(notice).toBeHidden();
+});
+
+test("says how to leave the full screen, also in the settings", async ({app, shell, servers}) => {
+    const [server] = servers;
+    server!.zulip_version = "3.4";
+    server!.feature_level = 30;
+    const page = await wait_for_page(app, server!.url);
+    await page.reload();
+    const notice = shell.getByRole("status");
+    await expect(notice).toContainText("outdated");
+    // A real full screen would cover the screen of whoever runs the tests.
+    const set_full_screen = async (is_full_screen: boolean): Promise<void> =>
+        show_state(app, shell, {is_full_screen});
+    await show_state(app, shell, {is_full_screen: true, save_failure: {reason: "failed"}});
+    await expect(shell.getByRole("alert")).toBeVisible();
+    await expect(notice).toBeHidden();
+    await set_full_screen(true);
+    await expect(notice).toContainText("to exit full screen.");
+    // It goes away by itself.
+    await expect(notice).toContainText("outdated");
+
+    await shell.getByRole("button", {name: "Settings", exact: true}).click();
+    await expect(notice).toBeHidden();
+    await set_full_screen(false);
+    await set_full_screen(true);
+    await notice.getByRole("button", {name: "Close"}).click();
+    await expect(notice).toBeHidden();
+    // The keyboard goes on from the page.
+    await expect(shell.getByRole("main")).toBeFocused();
 });

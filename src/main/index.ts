@@ -430,6 +430,7 @@ function connect_shell({
             locale: app_language.translation.locale,
             settings: settings.current,
             locked_settings: settings.locked_names,
+            is_full_screen: window.isFullScreen(),
             save_failure: changes.failure,
             app_version: app.getVersion(),
             update: updater?.status ?? {status: "unavailable"},
@@ -572,6 +573,8 @@ function connect_shell({
     settings.on("change", send_state);
     changes.on("change", send_state);
     updater?.on("change", send_state);
+    window.on("enter-full-screen", send_state);
+    window.on("leave-full-screen", send_state);
 }
 
 async function main(): Promise<void> {

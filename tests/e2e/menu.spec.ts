@@ -3,6 +3,8 @@ import path from "node:path";
 
 import type {ElectronApplication, Page} from "@playwright/test";
 
+import type {Settings} from "../../src/shared/settings.ts";
+
 import {
     expect,
     record_opened_links,
@@ -239,6 +241,37 @@ test("hides the menu bar if the user wants that", async ({app, shell}) => {
     await expect.poll(is_hidden).toBe(true);
     await shell.evaluate(async () => desktop_app.update_settings({auto_hide_menu_bar: false}));
     await expect.poll(is_hidden).toBe(false);
+});
+
+test("hides the menu bar in full screen", async ({app, shell}) => {
+    test.skip(process.platform === "darwin", "macOS has no menu bar in the window");
+    const is_visible = async (): Promise<boolean> =>
+        app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0]!.isMenuBarVisible());
+    const set_full_screen = async (is_full_screen: boolean): Promise<void> => {
+        await app.evaluate(({BrowserWindow}, new_value) => {
+            BrowserWindow.getAllWindows()[0]!.setFullScreen(new_value);
+        }, is_full_screen);
+        await expect
+            .poll(async () => shell.evaluate(async () => desktop_app.get_state()))
+            .toMatchObject({is_full_screen});
+    };
+    const change_settings = async (changes: Partial<Settings>): Promise<void> =>
+        shell.evaluate(async (new_values) => desktop_app.update_settings(new_values), changes);
+    await expect.poll(is_visible).toBe(true);
+
+    await set_full_screen(true);
+    await expect.poll(is_visible).toBe(false);
+    await change_settings({do_not_disturb: true});
+    expect(await is_visible()).toBe(false);
+    await set_full_screen(false);
+    await expect.poll(is_visible).toBe(true);
+
+    await change_settings({auto_hide_menu_bar: true});
+    await set_full_screen(true);
+    await change_settings({auto_hide_menu_bar: false});
+    expect(await is_visible()).toBe(false);
+    await set_full_screen(false);
+    await expect.poll(is_visible).toBe(true);
 });
 
 test("zooms with Ctrl and the mouse wheel", async ({app, servers}) => {

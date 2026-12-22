@@ -78,6 +78,7 @@ export type ShellState = {
     settings: Settings;
     // The settings that the user cannot change.
     locked_settings: readonly SettingName[];
+    is_full_screen: boolean;
     save_failure: SaveFailure | null;
     app_version: string;
     update: UpdateStatus;

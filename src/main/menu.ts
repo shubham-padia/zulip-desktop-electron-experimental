@@ -57,9 +57,10 @@ export function show_application_menu(context: MenuContext): void {
     }
 
     function update_menu_bar(): void {
+        const {auto_hide_menu_bar: is_hidden} = settings.current;
         // Alt shows a hidden menu bar.
-        window.setAutoHideMenuBar(settings.current.auto_hide_menu_bar);
-        window.setMenuBarVisibility(!settings.current.auto_hide_menu_bar);
+        window.setAutoHideMenuBar(is_hidden);
+        window.setMenuBarVisibility(!is_hidden && !window.isFullScreen());
     }
 
     update();
@@ -74,6 +75,15 @@ export function show_application_menu(context: MenuContext): void {
     settings.on("change", () => {
         update();
         update_menu_bar();
+    });
+    window.on("leave-full-screen", () => {
+        // After this event, Electron makes the menu bar what it was before, but
+        // the setting may have changed since then.
+        setImmediate(() => {
+            if (!window.isDestroyed()) {
+                update_menu_bar();
+            }
+        });
     });
 }
 
