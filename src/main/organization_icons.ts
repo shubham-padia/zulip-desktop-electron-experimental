@@ -2,6 +2,7 @@ import {createHash} from "node:crypto";
 import {EventEmitter} from "node:events";
 import fs from "node:fs";
 import path from "node:path";
+import {setTimeout} from "node:timers/promises";
 
 import type {OrganizationStore} from "./organization_store.ts";
 import {read_response} from "./read_response.ts";
@@ -18,6 +19,7 @@ const EXTENSIONS = new Map([
 
 const MAXIMUM_BYTES = 5 * 1024 * 1024;
 const TIMEOUT_MILLISECONDS = 30_000;
+const PREVIEW_TIMEOUT_MILLISECONDS = 500;
 const TIME_BETWEEN_TRIES_MILLISECONDS = 5 * 60 * 1000;
 
 // Keeps a copy of each organization's icon, so that the list looks the same
@@ -55,6 +57,18 @@ export class OrganizationIcons extends EventEmitter<{change: []}> {
     // Returns null while there is no copy of the icon.
     file_name(icon_url: string | null): string | null {
         return this.#file_names.get(icon_url ?? "") ?? null;
+    }
+
+    // For an organization that is not in the store yet.  Does not wait long,
+    // because the icon is only decoration.
+    async fetch_file_name(icon_url: string | null): Promise<string | null> {
+        if (icon_url !== null && !this.#file_names.has(icon_url)) {
+            await Promise.race([
+                this.#fetch_icon(icon_url),
+                setTimeout(PREVIEW_TIMEOUT_MILLISECONDS),
+            ]);
+        }
+        return this.file_name(icon_url);
     }
 
     // For when a server that did not answer is back.

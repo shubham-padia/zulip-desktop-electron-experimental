@@ -37,6 +37,7 @@ export function handle_shell_requests(shell: WebContents, handlers: ShellRequest
     handle("get_state", handlers.get_state);
     handle("get_translation", handlers.get_translation);
     handle("get_languages", handlers.get_languages);
+    handle("find_organization", handlers.find_organization);
     handle("add_organization", handlers.add_organization);
     handle("retry_failed_connections", handlers.retry_failed_connections);
     handle("retry_connection", handlers.retry_connection);

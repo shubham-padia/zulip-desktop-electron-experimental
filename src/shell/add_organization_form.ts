@@ -1,5 +1,7 @@
 import {$t} from "../shared/i18n.ts";
-import type {AddOrganizationResult} from "../shared/shell_ipc.ts";
+import type {FindOrganizationResult} from "../shared/shell_ipc.ts";
+
+import {describe_save_failure} from "./save_failure.ts";
 
 export function make_add_organization_form({on_added}: {on_added: () => void}): HTMLFormElement {
     const form = document.createElement("form");
@@ -20,14 +22,18 @@ export function make_add_organization_form({on_added}: {on_added: () => void}): 
         submit_button.disabled = true;
         message.textContent = "";
         try {
-            const result = await desktop_app.add_organization({address: address_input.value});
-            if (result.status === "added") {
-                on_added();
+            const result = await desktop_app.find_organization({address: address_input.value});
+            if (result.status !== "found") {
+                message.textContent = describe_problem(result);
                 return;
             }
-            message.textContent = describe_problem(result);
+            const failure = await desktop_app.add_organization({url: result.url});
+            if (failure === null) {
+                on_added();
+            } else {
+                message.textContent = describe_save_failure(failure);
+            }
         } catch (error) {
-            // For example, the disk is full.
             message.textContent = $t(
                 {defaultMessage: "Could not add the organization: {error}"},
                 {error: String(error)},
@@ -44,7 +50,7 @@ export function make_add_organization_form({on_added}: {on_added: () => void}): 
     return form;
 }
 
-function describe_problem(result: Exclude<AddOrganizationResult, {status: "added"}>): string {
+function describe_problem(result: Exclude<FindOrganizationResult, {status: "found"}>): string {
     switch (result.status) {
         case "already_added":
             return $t({defaultMessage: "You have already added this organization."});

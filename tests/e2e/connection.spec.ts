@@ -58,7 +58,10 @@ test("loads a missing icon once the server is back", async ({app, shell}) => {
         const {organizations} = await shell.evaluate(async () => desktop_app.get_state());
         return organizations.find(({name}) => name === "New");
     };
-    await shell.evaluate(async (url) => desktop_app.add_organization({address: url}), server.url);
+    await shell.evaluate(async (url) => {
+        await desktop_app.find_organization({address: url});
+        await desktop_app.add_organization({url});
+    }, server.url);
     const page = await wait_for_page(app, server.url);
     await expect.poll(async () => (await new_organization())?.connection.status).toBe("ready");
     expect((await new_organization())!.icon_url).toBeNull();

@@ -5,7 +5,7 @@ import {type BrowserWindow, app, dialog, net, powerMonitor, screen, session} fro
 import {$t} from "../shared/i18n.ts";
 import type {ShellState} from "../shared/shell_ipc.ts";
 
-import {add_organization} from "./add_organization.ts";
+import {OrganizationFinder} from "./add_organization.ts";
 import {show_unread_badge} from "./badge.ts";
 import {ChangeSaver} from "./change_saver.ts";
 import {choose_custom_css, choose_download_directory} from "./choose_path.ts";
@@ -395,6 +395,7 @@ function connect_shell({
     updater: Updater | undefined;
 }): void {
     const shell = window.webContents;
+    const finder = new OrganizationFinder(organizations, icons, fetch_from_server);
 
     function get_state(): ShellState {
         return {
@@ -448,8 +449,15 @@ function connect_shell({
         get_state,
         get_translation: () => app_language.translation,
         get_languages: () => app_language.languages,
-        add_organization: async (params) =>
-            add_organization(organizations, fetch_from_server, params),
+        find_organization: async (params) => finder.find(params),
+        add_organization(params) {
+            const failure = finder.add(params);
+            if (failure === null) {
+                // Saving works again, so an older problem is over.
+                changes.dismiss();
+            }
+            return failure;
+        },
         retry_failed_connections() {
             pages.retry_failed_connections();
             updater?.retry_failed_check();

@@ -42,7 +42,7 @@ export class ChangeSaver extends EventEmitter<{change: []}> {
     }
 }
 
-function describe_failure(error: unknown): SaveFailure {
+export function describe_failure(error: unknown): SaveFailure {
     if (
         error instanceof Error &&
         "code" in error &&

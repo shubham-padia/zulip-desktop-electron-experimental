@@ -39,13 +39,14 @@ export type Translation = {
     messages: Record<string, string>;
 };
 
-export type AddOrganizationResult =
-    | {status: "added"}
-    // The app shows that organization instead.
-    | {status: "already_added"}
+export type FoundOrganization = {url: string; name: string; icon_url: string | null};
+
+export type FindOrganizationResult =
+    | ({status: "found"} & FoundOrganization)
+    | {status: "already_added"; organization_id: string}
     | {status: "invalid_address"}
-    | {status: "not_zulip"}
-    | ServerFailure;
+    // The URL is what the app made of the address.
+    | (({status: "not_zulip"} | ServerFailure) & {url: string});
 
 const content_bounds_schema = z.object({
     x: z.number(),
@@ -88,10 +89,10 @@ export type ShellRequests = {
     get_translation: {params: undefined; result: Translation};
     // The languages that the user can choose from.
     get_languages: {params: undefined; result: readonly Language[]};
-    add_organization: {
-        params: {address: string};
-        result: AddOrganizationResult;
-    };
+    find_organization: {params: {address: string}; result: FindOrganizationResult};
+    // Takes the URL of an organization that find_organization has found.
+    // Returns why the organization could not be saved, or null.
+    add_organization: {params: {url: string}; result: SaveFailure | null};
     // For when the computer is online again.
     retry_failed_connections: {params: undefined; result: undefined};
     retry_connection: {params: {organization_id: string}; result: undefined};
@@ -140,7 +141,8 @@ export const shell_request_schemas: {
     get_state: z.undefined(),
     get_translation: z.undefined(),
     get_languages: z.undefined(),
-    add_organization: z.object({address: z.string()}),
+    find_organization: z.object({address: z.string()}),
+    add_organization: z.object({url: z.string()}),
     retry_failed_connections: z.undefined(),
     retry_connection: z.object({organization_id: z.string()}),
     set_active_organization: z.object({organization_id: z.string()}),

@@ -83,7 +83,7 @@ test.describe("with a proxy", () => {
         expect(fake_proxy.requested_urls).toContain(`${server!.url}/`);
 
         await shell.evaluate(
-            async (address) => desktop_app.add_organization({address}),
+            async (address) => desktop_app.find_organization({address}),
             server!.url,
         );
         expect(fake_proxy.requested_urls).toContain(`${server!.url}/api/v1/server_settings`);
