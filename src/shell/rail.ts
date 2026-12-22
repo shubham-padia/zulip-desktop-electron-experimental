@@ -4,9 +4,11 @@ import {type TemplateResult, html, nothing, render} from "lit-html";
 import {ifDefined} from "lit-html/directives/if-defined.js";
 import {repeat} from "lit-html/directives/repeat.js";
 
-import {$t} from "../shared/i18n.ts";
+import {is_failure} from "../shared/connection.ts";
+import {$t, isolate} from "../shared/i18n.ts";
 import type {OrganizationSummary, ShellState} from "../shared/shell_ipc.ts";
 
+import {type ConnectionMark, connection_mark} from "./connection_mark.ts";
 import {type IconName, icon} from "./icons.ts";
 import {organization_icon} from "./organization.ts";
 import {run} from "./requests.ts";
@@ -30,6 +32,7 @@ export function initialize_rail(): HTMLElement {
 export function render_rail(state: ShellState): void {
     last_state = state;
     element.ariaLabel = $t({defaultMessage: "Organizations"});
+    element.classList.toggle("is-offline", !navigator.onLine);
     render(rail_template(state), element);
     // The arrow makes the list shorter, so it has to be there before scrolling.
     update_below();
@@ -96,10 +99,10 @@ function organization_button(
     organization: OrganizationSummary,
     is_current: boolean,
 ): TemplateResult {
-    const {organization_id, name, unread_count} = organization;
+    const {organization_id, name, unread_count, connection} = organization;
     return html`<button
         type="button"
-        class="org"
+        class="org ${is_failure(connection) ? "has-problem" : ""}"
         title=${name}
         aria-label=${organization_label(organization)}
         aria-current=${ifDefined(is_current ? "page" : undefined)}
@@ -107,16 +110,43 @@ function organization_button(
             run(desktop_app.set_active_organization({organization_id}));
         }}
     >
-        <span class="org-cell">${organization_icon(organization)}</span
+        <span class="org-cell">${organization_icon(organization)}${problem_mark(organization)}</span
         >${unread_count > 0 ? html`<span class="count">${short_count(unread_count)}</span>` : nothing}
     </button>`;
 }
 
 function organization_label(organization: OrganizationSummary): string {
-    const {name, unread_count} = organization;
+    const {unread_count} = organization;
+    const name = isolate(organization.name);
+    const mark = rail_mark(organization);
+    if (mark !== undefined) {
+        const problem = mark.description;
+        return unread_count > 0
+            ? $t(
+                  {defaultMessage: "{name}, {problem}, {unread_count, number} unread"},
+                  {name, problem, unread_count},
+              )
+            : $t({defaultMessage: "{name}, {problem}"}, {name, problem});
+    }
     return unread_count > 0
         ? $t({defaultMessage: "{name}, {unread_count, number} unread"}, {name, unread_count})
-        : name;
+        : organization.name;
+}
+
+// Without a network, every organization would have the same mark.
+function rail_mark(organization: OrganizationSummary): ConnectionMark | undefined {
+    return navigator.onLine ? connection_mark(organization) : undefined;
+}
+
+function problem_mark(organization: OrganizationSummary): TemplateResult | typeof nothing {
+    const mark = rail_mark(organization);
+    if (mark === undefined) {
+        return nothing;
+    }
+    const is_logged_out = mark.kind === "logged_out";
+    return html`<span class="org-problem ${is_logged_out ? "is-logged-out" : ""}"
+        >${icon(is_logged_out ? "log-in" : "exclamation-circle")}</span
+    >`;
 }
 
 function short_count(count: number): string {

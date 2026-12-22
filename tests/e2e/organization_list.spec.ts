@@ -62,6 +62,18 @@ test("opens another organization without showing the old one", async ({shell}) =
     expect(await titles.jsonValue()).not.toContain("Zulip - First");
 });
 
+test("marks an organization where the user is logged out", async ({app, shell, servers}) => {
+    const page = await wait_for_page(app, servers[0]!.url);
+    await page.goto(`${servers[0]!.url}/login/`);
+    await expect(shell.getByRole("button", {name: /^.First., logged out$/})).toBeVisible();
+
+    // Without a network, every organization would have a mark.
+    await shell.context().setOffline(true);
+    await expect(shell.getByRole("button", {name: "First", exact: true})).toBeVisible();
+    await shell.context().setOffline(false);
+    await expect(shell.getByRole("button", {name: /^.First., logged out$/})).toBeVisible();
+});
+
 test.describe("with more organizations than fit", () => {
     const names = Array.from({length: 14}, (_, index) => `Organization ${index + 1}`);
     test.use({organization_names: names});

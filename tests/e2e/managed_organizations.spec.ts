@@ -60,7 +60,7 @@ test.describe("with a server that does not answer", () => {
     test("shows the organization, and what is wrong", async ({app, shell, servers}) => {
         const server = servers[1]!;
         const {host, port} = new URL(server.url);
-        const button = shell.getByRole("button", {name: host});
+        const button = shell.getByRole("button", {name: new RegExp(`^.${host}., can't connect$`)});
         await button.click();
         await expect(
             shell.getByRole("heading", {name: new RegExp(`Could not show .?${host}`)}),
