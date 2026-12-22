@@ -45,3 +45,13 @@ html {
     flex: 1 1 120px;
     overflow-wrap: anywhere;
 }
+
+/* A link to a web site looks like the buttons beside it. */
+a.link {
+    display: inline-block;
+    text-decoration: none;
+}
+
+a.link:hover {
+    text-decoration: underline;
+}

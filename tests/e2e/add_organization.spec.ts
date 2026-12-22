@@ -1,50 +1,154 @@
+import type {Page} from "@playwright/test";
+
+import {isolate} from "../../src/shared/i18n.ts";
+
 import {FakeZulipServer} from "./lib/fake_zulip_server.ts";
-import {expect, test, wait_for_page} from "./lib/fixtures.ts";
+import {expect, record_opened_links, test, wait_for_page} from "./lib/fixtures.ts";
 
 test.use({organization_names: ["Example"]});
 
-test("shows an organization that was already added", async ({shell, servers}) => {
+async function submit(shell: Page, address: string): Promise<void> {
+    await shell.getByLabel("Organization URL").fill(address);
+    await shell.getByRole("button", {name: "Connect"}).click();
+}
+
+test("opens an organization that was already added", async ({shell, servers}) => {
     await shell.getByRole("button", {name: "Add organization"}).click();
     // The server calls itself by the lower case name.
-    const address = servers[0]!.url.replace("http://localhost", "LOCALHOST");
-    await shell.getByLabel("Organization URL").fill(address);
-    await shell.getByRole("button", {name: "Add", exact: true}).click();
-    await expect(shell.getByRole("alert")).toContainText("already added");
+    await submit(shell, servers[0]!.url.replace("http://localhost", "LOCALHOST"));
+    await expect(shell.getByRole("alert")).toContainText(/already connected to .Example./);
     await expect(shell.getByRole("button", {name: "Example"})).toHaveCount(1);
+    await shell.getByRole("button", {name: "Open it"}).click();
+    await expect(shell.getByLabel("Organization URL")).toBeHidden();
 });
 
-test("explains why an address does not work", async ({shell, servers}) => {
-    const [server] = servers;
+test("explains why an address does not work", async ({shell}) => {
     await shell.getByRole("button", {name: "Add organization"}).click();
-    async function submit(address: string): Promise<void> {
-        await shell.getByLabel("Organization URL").fill(address);
-        await shell.getByRole("button", {name: "Add", exact: true}).click();
-    }
+    const address_input = shell.getByLabel("Organization URL");
     const message = shell.getByRole("alert");
 
-    await submit("not a URL");
-    await expect(message).toContainText("valid URL");
+    await submit(shell, "not a URL");
+    await expect(message).toContainText("Enter an address such as");
+    await expect(address_input).toBeFocused();
+    await expect(address_input).toHaveAttribute("aria-invalid", "true");
 
-    server!.status = 502;
-    await submit(server!.url);
-    await expect(message).toContainText("502");
+    const server = new FakeZulipServer("Broken");
+    await server.start();
+    server.status = 502;
+    await submit(shell, server.url);
+    await expect(message).toContainText(`No Zulip organization found at ${isolate(server.url)}`);
 
-    await server!.stop();
-    await submit(server!.url);
-    await expect(message).toContainText("Could not connect");
+    await address_input.fill("");
+    await expect(message).toBeHidden();
+    await server.stop();
+    await submit(shell, server.url);
+    await expect(message).toContainText(`No Zulip organization found at ${isolate(server.url)}`);
+});
+
+test("shows an organization before the user connects", async ({app, shell}) => {
+    const server = new FakeZulipServer("New organization");
+    await server.start();
+    await shell.getByRole("button", {name: "Add organization"}).click();
+    await shell.getByLabel("Organization URL").fill(server.url);
+    const preview = shell.getByRole("status");
+    await expect(preview.locator("bdi")).toHaveText("New organization");
+    await expect
+        .poll(async () =>
+            preview
+                .getByRole("presentation")
+                .evaluate((image) => (image instanceof HTMLImageElement ? image.naturalWidth : 0)),
+        )
+        .toBe(1);
+
+    // The app does not ask the server again.
+    await server.stop();
+    await shell.getByRole("button", {name: "Connect"}).click();
+    // The name can already say that the app cannot reach the server.
+    await expect(shell.getByRole("button", {name: /^.?New organization/})).toBeVisible();
+    await expect.poll(() => app.windows()).toHaveLength(3);
+});
+
+test("looks for accounts on the server that the user typed", async ({app, shell, servers}) => {
+    const server = new FakeZulipServer("New organization");
+    await server.start();
+    const opened_links = await record_opened_links(app);
+    await shell.getByRole("button", {name: "Add organization"}).click();
+    const accounts_link = shell.getByRole("link", {name: "Find your accounts by email"});
+    await accounts_link.click();
+    await shell.getByLabel("Organization URL").fill(server.url);
+    await expect(shell.getByRole("status")).toContainText("New organization");
+    await accounts_link.click();
+    await shell.getByLabel("Organization URL").fill(`${servers[0]!.url}/other`);
+    await expect(shell.getByRole("status")).toBeHidden();
+    await accounts_link.click();
+    await expect
+        .poll(opened_links)
+        .toEqual([
+            "https://zulipchat.com/accounts/find/",
+            `${server.url}/accounts/find/`,
+            "https://zulipchat.com/accounts/find/",
+        ]);
+    await server.stop();
+});
+
+test("stops connecting when the user cancels", async ({shell}) => {
+    const server = new FakeZulipServer("Slow");
+    await server.start();
+    const answer = Promise.withResolvers<undefined>();
+    server.settings_gate = answer.promise;
+    await shell.getByRole("button", {name: "Add organization"}).click();
+    await submit(shell, server.url);
+    await expect(shell.getByRole("button", {name: "Connecting…"})).toBeDisabled();
+    await shell.getByRole("button", {name: "Cancel"}).click();
+    await expect(shell.getByLabel("Organization URL")).toBeHidden();
+
+    answer.resolve(undefined);
+    // The answer to a newer request shows that the first one has arrived.
+    await shell.evaluate(async (address) => desktop_app.find_organization({address}), server.url);
+    await expect(shell.getByRole("button", {name: "Slow"})).toBeHidden();
+    await server.stop();
+});
+
+test("stops connecting when the user opens another organization", async ({shell}) => {
+    const server = new FakeZulipServer("Slow");
+    await server.start();
+    const answer = Promise.withResolvers<undefined>();
+    server.settings_gate = answer.promise;
+    await shell.getByRole("button", {name: "Add organization"}).click();
+    await submit(shell, server.url);
+    await shell.getByRole("button", {name: "Example"}).click();
+    await expect(shell.getByLabel("Organization URL")).toBeHidden();
+
+    answer.resolve(undefined);
+    // The answer to a newer request shows that the first one has arrived.
+    await shell.evaluate(async (address) => desktop_app.find_organization({address}), server.url);
+    await expect(shell.getByRole("button", {name: "Slow"})).toBeHidden();
+    await server.stop();
+});
+
+test("leaves with the Escape key", async ({shell}) => {
+    await shell.getByRole("button", {name: "Add organization"}).click();
+    // This Escape only ends the composition of an input method.
+    await shell
+        .getByLabel("Organization URL")
+        .dispatchEvent("keydown", {key: "Escape", isComposing: true});
+    await expect(shell.getByLabel("Organization URL")).toBeVisible();
+    await shell.getByLabel("Organization URL").press("Escape");
+    await expect(shell.getByLabel("Organization URL")).toBeHidden();
 });
 
 test.describe("without organizations", () => {
     test.use({organization_names: []});
 
     test("adds the first organization", async ({app, shell}) => {
+        await expect(shell.getByRole("heading", {name: "Welcome to Zulip"})).toBeVisible();
         const address_input = shell.getByLabel("Organization URL");
         await expect(address_input).toBeFocused();
 
         const server = new FakeZulipServer("New organization");
         await server.start();
         await address_input.fill(server.url);
-        await shell.getByRole("button", {name: "Add", exact: true}).click();
+        await address_input.press("Enter");
         await expect(shell.getByRole("button", {name: "New organization"})).toHaveAttribute(
             "aria-current",
             "page",
@@ -64,5 +168,11 @@ test.describe("without organizations", () => {
         await expect(async () => {
             expect(await load_icon()).toBe(1);
         }).toPass();
+    });
+
+    test("helps people without an organization in the browser", async ({app, shell}) => {
+        const opened_links = await record_opened_links(app);
+        await shell.getByRole("link", {name: "create an organization"}).click();
+        await expect.poll(opened_links).toEqual(["https://zulip.com/new/"]);
     });
 });

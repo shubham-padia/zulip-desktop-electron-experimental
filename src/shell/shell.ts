@@ -5,7 +5,12 @@ import {is_failure} from "../shared/connection.ts";
 import {$t, set_language} from "../shared/i18n.ts";
 import type {OrganizationSummary, ShellState} from "../shared/shell_ipc.ts";
 
-import {make_add_organization_form} from "./add_organization_form.ts";
+import {
+    add_organization_page,
+    close_add_organization_page,
+    focus_address,
+    reset_add_organization_page,
+} from "./add_organization_page.ts";
 import {make_connection_problem} from "./connection_problem.ts";
 import {notice} from "./notice.ts";
 import {retry_failed_icons} from "./organization.ts";
@@ -23,7 +28,6 @@ document.body.replaceChildren(initialize_rail(), pane);
 
 let saved_state = await desktop_app.get_state();
 let shown_locale: string | undefined;
-let add_organization_form: HTMLFormElement | undefined;
 let shown_page: Page | undefined;
 
 // The main process puts the organization's page on top of this element.
@@ -35,8 +39,6 @@ async function load_translation(): Promise<void> {
     set_language(locale, messages);
     document.documentElement.lang = locale;
     shown_locale = locale;
-    // Everything in it is in the previous language.
-    add_organization_form = undefined;
 }
 
 function send_unread_image(): void {
@@ -56,7 +58,7 @@ function draw(): void {
     const page = current_page(active);
     document.title = window_title(page, active);
     render_rail(state);
-    render(html`${notice(state)}${page_template(page, active)}`, pane);
+    render(html`${notice(state)}${page_template(page, state, active)}`, pane);
     follow_web_area();
     follow_page(page);
     if (had_focus && document.activeElement === document.body) {
@@ -97,12 +99,15 @@ function window_title(page: Page, active: OrganizationSummary | undefined): stri
     return `Zulip - ${titles[page]}`;
 }
 
-function page_template(page: Page, active: OrganizationSummary | undefined): unknown {
+function page_template(
+    page: Page,
+    state: ShellState,
+    active: OrganizationSummary | undefined,
+): unknown {
     switch (page) {
         case "add_organization":
         case "welcome":
-            add_organization_form ??= make_add_organization_form({on_added: close_form});
-            return html`<main class="page"><div class="card">${add_organization_form}</div></main>`;
+            return add_organization_page(state.organizations);
         case "organization":
             return organization_page(active!);
     }
@@ -145,11 +150,6 @@ function report_content_bounds(): void {
     }
 }
 
-function close_form(): void {
-    add_organization_form = undefined;
-    show_view("organization");
-}
-
 function follow_page(page: Page): void {
     if (page === shown_page) {
         return;
@@ -157,10 +157,21 @@ function follow_page(page: Page): void {
     shown_page = page;
     run(desktop_app.set_organization_shown(page === "organization"));
     if (page === "add_organization" || page === "welcome") {
-        pane.querySelector("input")?.focus();
+        focus_address();
+    } else if (page === "organization") {
+        reset_add_organization_page();
     }
 }
 
+document.addEventListener("keydown", (event) => {
+    // While an input method is active, this key belongs to it.
+    if (event.key !== "Escape" || event.isComposing) {
+        return;
+    }
+    if (shown_page === "add_organization") {
+        close_add_organization_page();
+    }
+});
 window.addEventListener("online", () => {
     run(desktop_app.retry_failed_connections());
     retry_failed_icons();
@@ -186,7 +197,7 @@ desktop_app.on_command((command) => {
             void download_sound.play();
             break;
         case "show_organization":
-            close_form();
+            show_view("organization");
             break;
     }
 });

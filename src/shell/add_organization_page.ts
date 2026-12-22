@@ -1,0 +1,321 @@
+// The page to add an organization.  It is also the first page of a new user.
+
+import {type TemplateResult, html, nothing} from "lit-html";
+import {ifDefined} from "lit-html/directives/if-defined.js";
+import {live} from "lit-html/directives/live.js";
+
+import {$t, $t_with_tags, isolate} from "../shared/i18n.ts";
+import type {SaveFailure} from "../shared/save_failure.ts";
+import type {
+    FindOrganizationResult,
+    FoundOrganization,
+    OrganizationSummary,
+} from "../shared/shell_ipc.ts";
+
+import {icon} from "./icons.ts";
+import {display_url, organization_icon} from "./organization.ts";
+import {redraw} from "./redraw.ts";
+import {run} from "./requests.ts";
+import {describe_save_failure} from "./save_failure.ts";
+import {show_view} from "./view.ts";
+
+const ZULIP_CLOUD_URL = "https://zulipchat.com";
+const NEW_ORGANIZATION_URL = "https://zulip.com/new/";
+// How long the user has to stop typing before the app asks the server.
+const LOOKUP_DELAY_MS = 500;
+
+type Problem =
+    | Exclude<FindOrganizationResult, {status: "found"}>
+    | {status: "not_saved"; failure: SaveFailure}
+    | {status: "unknown"};
+
+type Status =
+    | {type: "typing"}
+    | {type: "found"; found: FoundOrganization}
+    | {type: "connecting"; found: FoundOrganization | undefined}
+    | {type: "failed"; problem: Problem};
+
+let address = "";
+let status: Status = {type: "typing"};
+let lookup_timer: ReturnType<typeof setTimeout> | undefined;
+// An answer counts only if nothing happened since the question.
+let last_question = 0;
+
+export function reset_add_organization_page(): void {
+    address = "";
+    set_status({type: "typing"});
+}
+
+export function focus_address(): void {
+    document.querySelector<HTMLElement>("#organization-url")?.focus();
+}
+
+export function close_add_organization_page(): void {
+    // This also stops an attempt to connect.
+    reset_add_organization_page();
+    show_view("organization");
+}
+
+function set_status(new_status: Status): number {
+    clearTimeout(lookup_timer);
+    status = new_status;
+    last_question += 1;
+    return last_question;
+}
+
+export function add_organization_page(
+    organizations: readonly OrganizationSummary[],
+): TemplateResult {
+    const is_first = organizations.length === 0;
+    const is_connecting = status.type === "connecting";
+    return html`<main class="page">
+        ${is_first ? nothing : page_header()}
+        <div class="card">
+            <h1>
+                ${is_first ? $t({defaultMessage: "Welcome to Zulip"}) : $t({defaultMessage: "Connect to an organization"})}
+            </h1>
+            ${
+                is_first
+                    ? html`<p class="soft">
+                          ${$t({defaultMessage: "Connect to your organization to get started."})}
+                      </p>`
+                    : nothing
+            }
+            <form novalidate @submit=${submit}>
+                <label for="organization-url">${$t({defaultMessage: "Organization URL"})}</label
+                ><input
+                    class="field"
+                    id="organization-url"
+                    placeholder="your-org.zulipchat.com"
+                    autocomplete="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    .value=${live(address)}
+                    aria-invalid=${ifDefined(status.type === "failed" ? "true" : undefined)}
+                    aria-describedby="organization-url-description"
+                    ?disabled=${is_connecting}
+                    @input=${on_input}
+                />
+                <div id="organization-url-description">${description(organizations)}</div>
+                <div class="buttons">
+                    <button class="button is-primary" ?disabled=${is_connecting}>
+                        ${is_connecting ? $t({defaultMessage: "Connecting…"}) : $t({defaultMessage: "Connect"})}</button
+                    >${is_first && !is_connecting ? nothing : cancel_button(is_first)}
+                </div>
+            </form>
+            ${links()}
+        </div>
+    </main>`;
+}
+
+function page_header(): TemplateResult {
+    return html`<header class="page-header">
+        <button
+            type="button"
+            class="header-back"
+            title=${$t({defaultMessage: "Back (Esc)"})}
+            aria-label=${$t({defaultMessage: "Back to your organization"})}
+            @click=${close_add_organization_page}
+        >
+            ${icon("arrow-left")}</button
+        ><b>${$t({defaultMessage: "Add organization"})}</b>
+    </header>`;
+}
+
+function cancel_button(is_first: boolean): TemplateResult {
+    return html`<button
+        type="button"
+        class="button"
+        @click=${() => {
+            if (is_first) {
+                stop_connecting({type: "typing"});
+            } else {
+                close_add_organization_page();
+            }
+        }}
+    >
+        ${$t({defaultMessage: "Cancel"})}
+    </button>`;
+}
+
+function description(organizations: readonly OrganizationSummary[]): TemplateResult {
+    if (status.type === "failed") {
+        return html`<p class="field-error" role="alert">
+            ${icon("exclamation-circle")}<span>${explain(status.problem, organizations)}</span>
+        </p>`;
+    }
+    if (status.type !== "typing" && status.found !== undefined) {
+        const {found} = status;
+        return html`<div class="found-org" role="status">
+            ${organization_icon(found)}<span
+                ><b><bdi>${found.name}</bdi></b
+                ><span class="soft">${display_url(found.url)}</span></span
+            >
+        </div>`;
+    }
+    return html`<p class="hint soft">
+        ${$t({
+            defaultMessage: "A Zulip Cloud organization needs only its name, such as fernwood.",
+        })}
+    </p>`;
+}
+
+function explain(
+    problem: Problem,
+    organizations: readonly OrganizationSummary[],
+): TemplateResult | string {
+    switch (problem.status) {
+        case "already_added":
+            return already_added_message(
+                organizations.find(
+                    ({organization_id}) => organization_id === problem.organization_id,
+                ),
+            );
+        case "invalid_address":
+            return $t({defaultMessage: "Enter an address such as your-org.zulipchat.com."});
+        case "not_zulip":
+        case "server_error":
+        case "unreachable":
+            return $t(
+                {
+                    defaultMessage:
+                        "No Zulip organization found at {address}. Check the address and try again.",
+                },
+                {address: isolate(display_url(problem.url))},
+            );
+        case "untrusted_certificate":
+            return $t(
+                {
+                    defaultMessage:
+                        "The certificate for {address} isn't valid, so Zulip didn't connect.",
+                },
+                {address: isolate(display_url(problem.url))},
+            );
+        case "not_saved":
+            return describe_save_failure(problem.failure);
+        case "unknown":
+            return $t({defaultMessage: "Something went wrong. Try again."});
+    }
+}
+
+function already_added_message(
+    organization: OrganizationSummary | undefined,
+): TemplateResult | string {
+    // The user can have disconnected it in the meantime, with the menu.
+    if (organization === undefined) {
+        return $t({defaultMessage: "Something went wrong. Try again."});
+    }
+    const {organization_id, name} = organization;
+    return html`${$t({defaultMessage: "You're already connected to {name}."}, {name: isolate(name)})}
+        <button
+            type="button"
+            class="link"
+            @click=${() => {
+                run(desktop_app.set_active_organization({organization_id}));
+            }}
+        >
+            ${$t({defaultMessage: "Open it"})}
+        </button>`;
+}
+
+function links(): TemplateResult {
+    return html`<p class="links soft">
+        ${$t_with_tags(
+            {
+                defaultMessage:
+                    "<accounts_link>Find your accounts by email</accounts_link> or <new_organization_link>create an organization</new_organization_link>",
+            },
+            {
+                accounts_link: (text) => external_link(accounts_url(), text),
+                new_organization_link: (text) => external_link(NEW_ORGANIZATION_URL, text),
+            },
+        )}
+    </p>`;
+}
+
+// Each server only knows its own accounts.
+function accounts_url(): string {
+    const found = "found" in status ? status.found : undefined;
+    return new URL("/accounts/find/", found?.url ?? ZULIP_CLOUD_URL).href;
+}
+
+function external_link(url: string, text: string): TemplateResult {
+    return html`<a class="link" href=${url} target="_blank" rel="noreferrer">${text}</a>`;
+}
+
+function on_input({currentTarget: input}: Event): void {
+    if (!(input instanceof HTMLInputElement)) {
+        return;
+    }
+    address = input.value;
+    set_status({type: "typing"});
+    if (address.trim() !== "") {
+        lookup_timer = setTimeout(() => {
+            void show_preview();
+        }, LOOKUP_DELAY_MS);
+    }
+    redraw();
+}
+
+async function show_preview(): Promise<void> {
+    const question = set_status({type: "typing"});
+    try {
+        const result = await desktop_app.find_organization({address});
+        // The user could still be typing, so this is no time for an error.
+        if (question === last_question && result.status === "found") {
+            set_status({type: "found", found: result});
+            redraw();
+        }
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+async function submit(event: Event): Promise<void> {
+    event.preventDefault();
+    if (status.type === "connecting") {
+        return;
+    }
+    const found = status.type === "found" ? status.found : undefined;
+    const question = set_status({type: "connecting", found});
+    redraw();
+    const problem = await connect(found, () => question === last_question);
+    if (problem !== undefined && question === last_question) {
+        stop_connecting({type: "failed", problem});
+    }
+}
+
+async function connect(
+    found: FoundOrganization | undefined,
+    is_wanted: () => boolean,
+): Promise<Problem | undefined> {
+    try {
+        let url = found?.url;
+        if (url === undefined) {
+            const result = await desktop_app.find_organization({address});
+            if (result.status !== "found") {
+                return result;
+            }
+            ({url} = result);
+        }
+        // The user can stop until here.
+        if (!is_wanted()) {
+            return undefined;
+        }
+        const failure = await desktop_app.add_organization({url});
+        if (failure !== null) {
+            return {status: "not_saved", failure};
+        }
+    } catch (error) {
+        console.error(error);
+        return {status: "unknown"};
+    }
+    close_add_organization_page();
+    return undefined;
+}
+
+function stop_connecting(new_status: Status): void {
+    set_status(new_status);
+    redraw();
+    focus_address();
+}

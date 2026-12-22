@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
-import type {ElectronApplication} from "@playwright/test";
+import type {ElectronApplication, Page} from "@playwright/test";
 
 import {
     answer_questions,
@@ -63,8 +63,8 @@ test("disconnecting an organization deletes its data", async ({app, shell, serve
     await expect.poll(count_cookies).toBe(0);
 });
 
-test("opens another organization without showing the old one", async ({shell}) => {
-    await shell.getByRole("button", {name: "Add organization"}).click();
+// Collects the titles of the window from now on.
+async function record_titles(shell: Page): Promise<() => Promise<string[]>> {
     const titles = await shell.evaluateHandle(() => {
         const new_titles: string[] = [];
         new MutationObserver(() => {
@@ -72,10 +72,28 @@ test("opens another organization without showing the old one", async ({shell}) =
         }).observe(document.querySelector("title")!, {childList: true});
         return new_titles;
     });
+    return async () => titles.jsonValue();
+}
+
+test("opens another organization without showing the old one", async ({shell, servers}) => {
+    const add_button = shell.getByRole("button", {name: "Add organization"});
     const second_button = shell.getByRole("button", {name: "Second"});
+    await add_button.click();
+    const titles_from_list = await record_titles(shell);
     await second_button.click();
     await expect(second_button).toHaveAttribute("aria-current", "page");
-    expect(await titles.jsonValue()).not.toContain("Zulip - First");
+    expect(await titles_from_list()).not.toContain("Zulip - First");
+
+    await add_button.click();
+    await shell.getByLabel("Organization URL").fill(servers[0]!.url);
+    await shell.getByRole("button", {name: "Connect"}).click();
+    const titles_from_form = await record_titles(shell);
+    await shell.getByRole("button", {name: "Open it"}).click();
+    await expect(shell.getByRole("button", {name: "First"})).toHaveAttribute(
+        "aria-current",
+        "page",
+    );
+    expect(await titles_from_form()).not.toContain("Zulip - Second");
 });
 
 type MenuItem = {label: string; enabled: boolean};
