@@ -12,6 +12,7 @@ export const settings_schema = z.object({
     download_directory: z.nullable(z.string()),
     ask_where_to_save_downloads: z.boolean(),
     show_badge: z.boolean(),
+    show_tray_icon: z.boolean(),
 });
 
 export const settings_changes_schema = z.partial(settings_schema);
@@ -35,6 +36,7 @@ export const default_settings: Settings = {
     download_directory: null,
     ask_where_to_save_downloads: false,
     show_badge: true,
+    show_tray_icon: true,
 };
 
 // Do Not Disturb does not change the other settings, so there is nothing to

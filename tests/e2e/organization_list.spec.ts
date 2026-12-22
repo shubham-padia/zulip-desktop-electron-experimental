@@ -95,7 +95,7 @@ test.describe("with damaged settings", () => {
         ]);
         expect(await fs.readdir(state_directory)).toContain("settings.json.damaged");
         const content = await fs.readFile(path.join(state_directory, "settings.json"), "utf8");
-        expect(JSON.parse(content)).toMatchObject({quit_on_close: false});
+        expect(JSON.parse(content)).toMatchObject({show_tray_icon: true});
     });
 
     test.describe("and a backup", () => {
@@ -109,6 +109,9 @@ test.describe("with damaged settings", () => {
                     detail: expect.stringContaining(state_directory),
                 }),
             ]);
+            const content = await fs.readFile(path.join(state_directory, "settings.json"), "utf8");
+            // The tests turn this off.
+            expect(JSON.parse(content)).toMatchObject({show_tray_icon: false});
         });
     });
 });

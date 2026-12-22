@@ -46,6 +46,7 @@ const NEW_NAMES: ReadonlyMap<string, keyof Settings> = new Map([
     ["startMinimized", "start_hidden"],
     ["autoUpdate", "auto_update"],
     ["betaUpdate", "beta_updates"],
+    ["trayIcon", "show_tray_icon"],
 ]);
 
 export function convert_legacy_settings(

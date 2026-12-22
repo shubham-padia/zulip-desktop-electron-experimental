@@ -69,7 +69,8 @@ export const test = base.extend<Fixtures>({
         await fs.mkdir(path.join(directory, "state"));
         await fs.writeFile(
             path.join(directory, "state", "settings.json"),
-            JSON.stringify(saved_settings),
+            // An icon would flash in the menu bar for each test.
+            JSON.stringify({show_tray_icon: false, ...saved_settings}),
         );
         await fs.writeFile(
             path.join(directory, "state", "organizations.json"),
