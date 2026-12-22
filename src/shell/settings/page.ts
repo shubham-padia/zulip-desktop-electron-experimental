@@ -8,6 +8,7 @@ import type {OrganizationSummary, ShellState} from "../../shared/shell_ipc.ts";
 import {run} from "../requests.ts";
 import {show_view, view_behind_settings} from "../view.ts";
 
+import {advanced_section} from "./advanced.ts";
 import {files_section} from "./files.ts";
 import {general_section} from "./general.ts";
 import {settings_icon} from "./icons.ts";
@@ -28,6 +29,7 @@ export function settings_page(state: ShellState): TemplateResult {
         network_section(state),
         shortcuts_section(),
         updates_section(state),
+        advanced_section(state),
     ];
     const query = current_query().trim();
     const is_searching = query !== "";

@@ -9,6 +9,7 @@ import {setTimeout} from "node:timers/promises";
 import {handle_missing_css} from "../../src/main/custom_css.ts";
 import {JsonFile} from "../../src/main/json_file.ts";
 import {SettingsStore} from "../../src/main/settings_store.ts";
+import {isolate} from "../../src/shared/i18n.ts";
 
 class FakePages extends EventEmitter<{custom_css_missing: []}> {
     update_count = 0;
@@ -59,7 +60,7 @@ test("shows one dialog when several pages miss the file at the same time", async
     // Enough time for the other checks to finish.
     await setTimeout(50);
     assert.equal(settings.current.custom_css_path, null);
-    assert.deepEqual(dialogs, [`Zulip stopped using ${css_path}.`]);
+    assert.deepEqual(dialogs, [`Zulip stopped using ${isolate(css_path)}.`]);
 });
 
 test("keeps a file that the user chooses during the check", async (t) => {

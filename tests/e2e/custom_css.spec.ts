@@ -3,6 +3,8 @@ import path from "node:path";
 
 import type {ElectronApplication, Page} from "@playwright/test";
 
+import {isolate} from "../../src/shared/i18n.ts";
+
 import type {FakeZulipServer} from "./lib/fake_zulip_server.ts";
 import {
     answer_file_dialogs,
@@ -22,11 +24,13 @@ test("the user can change how organizations look", async ({
 }) => {
     const page = await wait_for_page(app, servers[0]!.url);
     const body = page.locator("body");
+    await shell.getByRole("button", {name: "Settings", exact: true}).click();
+    await shell.getByRole("button", {name: "Advanced"}).click();
     const set_css = async (file_name: string, color: string): Promise<void> => {
         const css_path = path.join(user_data_directory, file_name);
         await fs.writeFile(css_path, `body { background-color: ${color} !important; }`);
         await answer_file_dialogs(app, css_path);
-        await shell.evaluate(async () => desktop_app.choose_custom_css());
+        await shell.getByRole("button", {name: /^(Choose file|Change the CSS file)$/}).click();
     };
     await set_css("first.css", "rgb(1, 2, 3)");
     await expect(body).toHaveCSS("background-color", "rgb(1, 2, 3)");
@@ -51,7 +55,13 @@ test("the user can change how organizations look", async ({
     );
     await expect(body).toHaveCSS("background-color", "rgb(1, 2, 3)");
 
-    await shell.evaluate(async () => desktop_app.update_settings({custom_css_path: null}));
+    const problem = shell.getByText("Zulip can't read this file");
+    await expect(problem).toBeHidden();
+    await fs.rm(path.join(user_data_directory, "first.css"));
+    await shell.getByRole("button", {name: "Advanced"}).click();
+    await expect(problem).toBeVisible();
+
+    await shell.getByRole("button", {name: "Remove the CSS file"}).click();
     await expect(body).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
 });
 
@@ -158,7 +168,7 @@ test.describe("when the CSS file is gone", () => {
         await pretend_window_gets_focus(app);
         await expect
             .poll(dialogs)
-            .toEqual(["Custom CSS file not found.", `Zulip stopped using ${css_path}.`]);
+            .toEqual(["Custom CSS file not found.", `Zulip stopped using ${isolate(css_path)}.`]);
         expect(await current_css_path(shell)).toBeNull();
     });
 
