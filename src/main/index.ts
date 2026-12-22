@@ -19,6 +19,7 @@ import {show_unread_badge} from "./badge.ts";
 import {ChangeSaver} from "./change_saver.ts";
 import {show_context_menus} from "./context_menu.ts";
 import {handle_downloads} from "./downloads.ts";
+import {flash_taskbar} from "./flash_taskbar.ts";
 import {JsonFile} from "./json_file.ts";
 import {managed_configuration_path, read_managed_configuration} from "./managed_configuration.ts";
 import {ManagedOrganizations} from "./managed_organizations.ts";
@@ -165,6 +166,7 @@ async function run_app(): Promise<void> {
     });
     const unread_total = new UnreadTotal(pages);
     show_unread_badge(window, unread_total, settings);
+    flash_taskbar(window, pages, settings);
     show_tray_icon(window, unread_total, settings);
     const changes = new ChangeSaver();
     show_application_menu({window, organizations, pages, settings, changes});

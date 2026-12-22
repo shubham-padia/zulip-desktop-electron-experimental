@@ -13,6 +13,8 @@ export const settings_schema = z.object({
     download_directory: z.nullable(z.string()),
     ask_where_to_save_downloads: z.boolean(),
     show_badge: z.boolean(),
+    // Only does something on Windows.
+    flash_taskbar: z.boolean(),
     show_tray_icon: z.boolean(),
     // Does nothing on macOS, where the menu is not in the window.
     auto_hide_menu_bar: z.boolean(),
@@ -51,6 +53,7 @@ export const default_settings: Settings = {
     download_directory: null,
     ask_where_to_save_downloads: false,
     show_badge: true,
+    flash_taskbar: true,
     show_tray_icon: true,
     auto_hide_menu_bar: false,
     check_spelling: true,

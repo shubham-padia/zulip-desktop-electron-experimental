@@ -41,7 +41,8 @@ const STABLE_AFTER_MILLISECONDS = 60_000;
 
 // The web app of one organization.  It keeps running while another
 // organization is on screen, so that its notifications and unread count work.
-// Emits "change" when one of its public fields changes.
+// Emits "change" when one of its public fields changes, and "new_messages" when
+// the unread count grows.
 export class OrganizationPage extends EventEmitter<{
     change: [];
     // The server may have a new name, icon, version or address for the
@@ -50,6 +51,7 @@ export class OrganizationPage extends EventEmitter<{
     // The page loads again after a failure.
     recovered: [];
     notification_clicked: [];
+    new_messages: [];
 }> {
     // A server that moves gets a new page.
     readonly url: string;
@@ -62,6 +64,12 @@ export class OrganizationPage extends EventEmitter<{
     // In milliseconds, like Date.now().  Null while no try is planned, or while
     // the app is trying.
     next_try_at: number | null = null;
+    // The web app sends a count while it loads, which is not news.  It sends
+    // none if there are no unread messages.
+    #has_loaded = false;
+    // The last count of the web app, also after it has reloaded itself.  Then it
+    // may only send its first count when it has loaded.
+    #known_unread_count = 0;
     readonly #settings: SettingsStore;
     readonly #idle_monitor: IdleMonitor;
     readonly #is_in_use: () => boolean;
@@ -128,7 +136,13 @@ export class OrganizationPage extends EventEmitter<{
         this.#handle_links(organization.url);
         handle_page_messages(this.view.webContents, origin, {
             unread_count: (unread_count) => {
+                const has_new_messages =
+                    this.#has_loaded && unread_count > this.#known_unread_count;
+                this.#known_unread_count = unread_count;
                 this.#set_unread_count(unread_count);
+                if (has_new_messages) {
+                    this.emit("new_messages");
+                }
             },
             organization_changed: () => {
                 this.emit("outdated");
@@ -282,11 +296,18 @@ export class OrganizationPage extends EventEmitter<{
             this.#waiting_login_link = undefined;
             // The new page may be a login page, which has no unread messages.
             this.#set_unread_count(0);
-            this.was_used = false;
             this.is_logged_out = is_login_page({
                 organization_url: this.url,
                 page_url: contents.getURL(),
             });
+            this.#has_loaded = false;
+            this.was_used = false;
+            // The web app adds this when it reloads itself.  Any other page sends
+            // its first count while it loads, or none if everything was read.
+            const search_parameters = URL.parse(contents.getURL())?.searchParams;
+            if (search_parameters?.get("state_data") !== "deferred") {
+                this.#known_unread_count = 0;
+            }
             if (http_status >= 500) {
                 this.#fail({status: "server_error", http_status});
                 if (contents.getURL() === previous_return_url) {
@@ -308,6 +329,9 @@ export class OrganizationPage extends EventEmitter<{
                 // Also on another site, which can be the new address of the server.
                 this.emit("outdated");
             }
+        });
+        contents.on("did-finish-load", () => {
+            this.#has_loaded = true;
         });
         contents.on("did-navigate-in-page", (_event, _url, is_main_frame) => {
             if (!is_main_frame) {

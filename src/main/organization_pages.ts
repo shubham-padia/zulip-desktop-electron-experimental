@@ -22,10 +22,12 @@ const UNLOAD_LIMIT_MILLISECONDS = 1000;
 // Keeps one page for each organization in the store, and shows the page of the
 // active one in the area that the shell leaves free.
 // Emits "change" when something changes in one of the pages, and
-// "notification_clicked" after making the page that sent it active.
+// "notification_clicked" after making the page that sent it active.  Passes on
+// "new_messages" from every page.
 export class OrganizationPages extends EventEmitter<{
     change: [];
     notification_clicked: [];
+    new_messages: [];
     // The page of this organization loads again after a failure.
     recovered: [Organization];
 }> {
@@ -206,6 +208,9 @@ export class OrganizationPages extends EventEmitter<{
                 );
                 page.on("outdated", () => {
                     refresher.refresh();
+                });
+                page.on("new_messages", () => {
+                    this.emit("new_messages");
                 });
                 page.on("recovered", () => {
                     const recovered_organization = this.#organizations.get(organization_id);

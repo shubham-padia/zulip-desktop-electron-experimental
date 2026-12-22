@@ -44,6 +44,7 @@ const NEW_NAMES: ReadonlyMap<string, keyof Settings> = new Map([
     ["dnd", "do_not_disturb"],
     ["downloadsPath", "download_directory"],
     ["enableSpellchecker", "check_spelling"],
+    ["flashTaskbarOnMessage", "flash_taskbar"],
     ["promptDownload", "ask_where_to_save_downloads"],
     ["proxyBypass", "proxy_bypass_rules"],
     ["proxyPAC", "proxy_pac_url"],
