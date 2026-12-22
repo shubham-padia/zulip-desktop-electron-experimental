@@ -215,7 +215,7 @@ test("nobody can change what the administrator has set", async ({app, shell}) =>
         Files: [],
         Network: [],
         Updates: ["Check for updates"],
-        Advanced: [],
+        Advanced: ["Save logs"],
     };
     const page = shell.getByRole("main");
     for (const [name, buttons] of Object.entries(buttons_without_setting)) {

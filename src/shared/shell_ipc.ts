@@ -155,8 +155,11 @@ export type ShellRequests = {
     // These open a dialog, and change the setting if the user chooses something.
     choose_download_directory: {params: undefined; result: undefined};
     choose_custom_css: {params: undefined; result: undefined};
-    // Saves a file with the logs in the download folder, and shows it there.
-    save_logs: {params: undefined; result: undefined};
+    // Saves a file with the logs in the download folder.  Returns whether that
+    // worked.
+    save_logs: {params: undefined; result: boolean};
+    // Shows the last saved file in its folder.
+    show_saved_logs: {params: undefined; result: undefined};
     restart_app: {params: undefined; result: undefined};
     // Deletes every login and setting, and restarts the app.  Ask the user first.
     reset_app: {params: undefined; result: undefined};
@@ -203,6 +206,7 @@ export const shell_request_schemas: {
     choose_download_directory: z.undefined(),
     choose_custom_css: z.undefined(),
     save_logs: z.undefined(),
+    show_saved_logs: z.undefined(),
     restart_app: z.undefined(),
     reset_app: z.undefined(),
     set_unread_image: unread_image_schema,

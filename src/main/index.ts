@@ -1,5 +1,6 @@
 import path from "node:path";
 
+import {shell as file_manager} from "electron/common";
 import {type BrowserWindow, app, dialog, net, powerMonitor, screen, session} from "electron/main";
 
 import {$t} from "../shared/i18n.ts";
@@ -33,7 +34,7 @@ import {OrganizationStore} from "./organization_store.ts";
 import {ProxySwitch, find_unusable_field} from "./proxy.ts";
 import {delete_removed_data} from "./removed_data.ts";
 import {reset_app, restart_this_app} from "./reset_app.ts";
-import {save_logs} from "./save_logs.ts";
+import {save_and_show_logs, save_logs} from "./save_logs.ts";
 import {secure_fetch} from "./secure_fetch.ts";
 import {type Fetch, UNKNOWN_VERSION} from "./server_settings.ts";
 import {SettingsStore} from "./settings_store.ts";
@@ -208,9 +209,6 @@ async function run_app(): Promise<void> {
     flash_taskbar(window, pages, settings);
     show_tray_icon(window, unread_total, settings);
     const changes = new ChangeSaver();
-    const save_app_logs = (): void => {
-        save_logs(logs_directory(), settings);
-    };
     const updates = start_updates({window, pages, settings, state_directory: state_directory()});
     show_application_menu({
         window,
@@ -218,7 +216,9 @@ async function run_app(): Promise<void> {
         pages,
         settings,
         changes,
-        save_logs: save_app_logs,
+        save_logs() {
+            save_and_show_logs(logs_directory(), settings);
+        },
         update_messages: updates?.messages,
     });
     proxy_switch.on("change", () => {
@@ -249,7 +249,6 @@ async function run_app(): Promise<void> {
         changes,
         unread_total,
         app_language,
-        save_logs: save_app_logs,
     });
     if (starts_with_window((name) => app.commandLine.hasSwitch(name), settings.current)) {
         window.once("ready-to-show", () => {
@@ -389,7 +388,6 @@ function connect_shell({
     pages,
     unread_total,
     app_language,
-    save_logs: save_app_logs,
     updater,
     is_managed_configuration_damaged,
 }: {
@@ -402,12 +400,12 @@ function connect_shell({
     pages: OrganizationPages;
     unread_total: UnreadTotal;
     app_language: AppLanguage;
-    save_logs: () => void;
     updater: Updater | undefined;
     is_managed_configuration_damaged: boolean;
 }): void {
     const shell = window.webContents;
     const finder = new OrganizationFinder(organizations, icons, fetch_from_server);
+    let saved_logs_path: string | null = null;
 
     function get_state(): ShellState {
         return {
@@ -584,7 +582,13 @@ function connect_shell({
             }
         },
         save_logs() {
-            save_app_logs();
+            saved_logs_path = save_logs(logs_directory(), settings);
+            return saved_logs_path !== null;
+        },
+        show_saved_logs() {
+            if (saved_logs_path !== null) {
+                file_manager.showItemInFolder(saved_logs_path);
+            }
         },
         async restart_app() {
             await restart_this_app(updater);

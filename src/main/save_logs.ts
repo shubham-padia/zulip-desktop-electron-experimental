@@ -13,9 +13,9 @@ import type {SettingsStore} from "./settings_store.ts";
 import {show_system_notification} from "./system_notifications.ts";
 import {make_zip} from "./zip.ts";
 
-// Saves everything that helps to find a problem in one file, and shows the file
-// in its folder.  The user can look at it before sending it to anyone.
-export function save_logs(logs_directory: string, settings: SettingsStore): void {
+// Saves everything that helps to find a problem in one file, which the user can
+// look at before sending it to anyone.  Returns its path, or null on failure.
+export function save_logs(logs_directory: string, settings: SettingsStore): string | null {
     try {
         const log_names = fs.readdirSync(logs_directory);
         const zip = make_zip([
@@ -36,13 +36,23 @@ export function save_logs(logs_directory: string, settings: SettingsStore): void
             fs.existsSync,
         );
         fs.writeFileSync(file_path, zip, {flag: "wx"});
-        shell.showItemInFolder(file_path);
+        return file_path;
     } catch (error) {
         console.error("Could not save the logs.", error);
+        return null;
+    }
+}
+
+// For the menu, which has no place for the result.
+export function save_and_show_logs(logs_directory: string, settings: SettingsStore): void {
+    const file_path = save_logs(logs_directory, settings);
+    if (file_path === null) {
         show_system_notification({
-            title: $t({defaultMessage: "Could not save the logs."}),
-            body: String(error),
+            title: $t({defaultMessage: "Couldn't save the logs."}),
+            body: $t({defaultMessage: "Check that your disk isn't full."}),
         });
+    } else {
+        shell.showItemInFolder(file_path);
     }
 }
 

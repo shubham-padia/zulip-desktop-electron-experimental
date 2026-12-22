@@ -34,6 +34,7 @@ const desktop_app: DesktopApp = {
     set_up_proxy: async (proxy) => request("set_up_proxy", proxy),
     choose_download_directory: async () => request("choose_download_directory", undefined),
     choose_custom_css: async () => request("choose_custom_css", undefined),
+    show_saved_logs: async () => request("show_saved_logs", undefined),
     save_logs: async () => request("save_logs", undefined),
     restart_app: async () => request("restart_app", undefined),
     reset_app: async () => request("reset_app", undefined),

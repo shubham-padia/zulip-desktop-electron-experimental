@@ -61,11 +61,23 @@ test.describe("with a proxy", () => {
             async (directory) => desktop_app.update_settings({download_directory: directory}),
             download_directory,
         );
-        await shell.evaluate(async () => desktop_app.save_logs());
+        await shell.getByRole("button", {name: "Settings", exact: true}).click();
+        await shell.getByRole("button", {name: "Advanced"}).click();
+        await shell.getByRole("button", {name: "Save logs"}).click();
+        await expect(shell.getByRole("status")).toHaveText("Saved to your downloads folder.");
+        // The message does not come back later.
+        await shell.getByRole("button", {name: "General"}).click();
+        await shell.getByRole("button", {name: "Advanced"}).click();
+        await expect(shell.getByRole("status")).toBeEmpty();
+        await fs.rm(download_directory, {recursive: true});
+        await fs.mkdir(download_directory);
+        await shell.getByRole("button", {name: "Save logs"}).click();
+        await expect(shell.getByRole("status")).toHaveText("Saved to your downloads folder.");
         const [file_name] = await fs.readdir(download_directory);
         expect(file_name).toMatch(/^Zulip-logs-\d{4}-\d{2}-\d{2}\.zip$/);
         const zip_path = path.join(download_directory, file_name!);
-        expect(await revealed_files.jsonValue()).toEqual([zip_path]);
+        await shell.getByRole("button", {name: "Show in folder"}).click();
+        await expect.poll(async () => revealed_files.jsonValue()).toEqual([zip_path]);
 
         const output_directory = path.join(user_data_directory, "unpacked");
         await fs.mkdir(output_directory);
@@ -79,5 +91,40 @@ test.describe("with a proxy", () => {
         const settings = await fs.readFile(path.join(output_directory, "settings.json"), "utf8");
         expect(settings).toContain("download_directory");
         expect(settings).not.toContain("secret-host");
+    });
+
+    test("makes the downloads folder of the system when it is missing", async ({
+        app,
+        shell,
+        user_data_directory,
+    }) => {
+        const system_directory = path.join(user_data_directory, "missing/downloads");
+        await app.evaluate(({app, shell}, directory) => {
+            app.setPath("downloads", directory);
+            shell.showItemInFolder = () => undefined;
+        }, system_directory);
+        await shell.getByRole("button", {name: "Settings", exact: true}).click();
+        await shell.getByRole("button", {name: "Advanced"}).click();
+        await shell.getByRole("button", {name: "Save logs"}).click();
+        await expect(shell.getByRole("status")).toHaveText("Saved to your downloads folder.");
+        expect(await fs.readdir(system_directory)).toHaveLength(1);
+    });
+
+    test("says when the logs cannot be saved", async ({shell, user_data_directory}) => {
+        const download_directory = path.join(user_data_directory, "downloads");
+        await fs.mkdir(download_directory);
+        await shell.evaluate(
+            async (directory) => desktop_app.update_settings({download_directory: directory}),
+            download_directory,
+        );
+        // The app cannot read its logs from a file.
+        const logs_directory = path.join(user_data_directory, "state/logs");
+        await fs.rm(logs_directory, {recursive: true});
+        await fs.writeFile(logs_directory, "");
+        await shell.getByRole("button", {name: "Settings", exact: true}).click();
+        await shell.getByRole("button", {name: "Advanced"}).click();
+        await shell.getByRole("button", {name: "Save logs"}).click();
+        await expect(shell.getByRole("status")).toContainText("Couldn't save the logs.");
+        expect(await fs.readdir(download_directory)).toEqual([]);
     });
 });
