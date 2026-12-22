@@ -1,3 +1,6 @@
+// Where people can download the app themselves.
+export const DOWNLOAD_URL = "https://zulip.com/apps/";
+
 // Whether there is a newer version of the app.
 export type UpdateStatus =
     // This copy of the app cannot look for updates, such as a build from source.

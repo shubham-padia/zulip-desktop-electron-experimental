@@ -1,10 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import {app, autoUpdater as squirrel} from "electron/main";
+import {type BrowserWindow, app, dialog, autoUpdater as squirrel} from "electron/main";
 import {autoUpdater} from "electron-updater";
 
+import {open_in_browser} from "./external_browser.ts";
 import {JsonFile} from "./json_file.ts";
+import {make_message_dialog, wait_for_focus} from "./message_dialog.ts";
 import type {OrganizationPages} from "./organization_pages.ts";
 import type {SettingsStore} from "./settings_store.ts";
 import {show_system_notification} from "./system_notifications.ts";
@@ -16,10 +18,12 @@ import {Updater} from "./updater.ts";
 // Returns undefined if this copy of the app does not know where its updates
 // come from, such as a build from source.
 export function start_updates({
+    window,
     pages,
     settings,
     state_directory,
 }: {
+    window: BrowserWindow;
     pages: OrganizationPages;
     settings: SettingsStore;
     state_directory: string;
@@ -44,7 +48,11 @@ export function start_updates({
         updater,
         settings,
         history,
+        app_version: app.getVersion(),
         show_notification: show_system_notification,
+        show_dialog: make_message_dialog(window, dialog),
+        open_link: open_in_browser,
+        wait_for_user: async () => wait_for_focus(window),
     });
     return updater;
 }

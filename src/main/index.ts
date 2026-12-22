@@ -1,4 +1,3 @@
-import {once} from "node:events";
 import path from "node:path";
 
 import {
@@ -20,6 +19,7 @@ import {ChangeSaver} from "./change_saver.ts";
 import {JsonFile} from "./json_file.ts";
 import {managed_configuration_path, read_managed_configuration} from "./managed_configuration.ts";
 import {ManagedOrganizations} from "./managed_organizations.ts";
+import {wait_for_focus} from "./message_dialog.ts";
 import {OrganizationIcons} from "./organization_icons.ts";
 import {OrganizationPages} from "./organization_pages.ts";
 import {OrganizationStore} from "./organization_store.ts";
@@ -148,7 +148,7 @@ async function run_app(): Promise<void> {
         managed_configuration.organization_addresses,
     );
     void managed_organizations.add_missing();
-    const updater = start_updates({pages, settings, state_directory});
+    const updater = start_updates({window, pages, settings, state_directory});
     connect_shell({
         shell: window.webContents,
         settings,
@@ -187,9 +187,7 @@ function find_managed_configuration(): string {
 
 // The user may not be there when a login from an earlier run cannot be deleted.
 async function report_undeleted_data(window: BrowserWindow): Promise<void> {
-    if (!window.isFocused()) {
-        await once(window, "focus");
-    }
+    await wait_for_focus(window);
     await dialog.showMessageBox(window, {
         type: "warning",
         message: $t({defaultMessage: "Zulip could not delete everything"}),
