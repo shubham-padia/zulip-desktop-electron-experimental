@@ -9,6 +9,7 @@ import {new_notification} from "./notifications.ts";
 import {send} from "./page_messages.ts";
 import {page_state} from "./page_state.ts";
 import {on_event} from "./web_app_commands.ts";
+import {hide_website_frame} from "./website_frame.ts";
 
 // Unlike the main process, this file runs next to the web app, so it only
 // translates between electron_bridge and messages.  The main process checks
@@ -41,6 +42,7 @@ const organization_origin = process.argv
     .find((arg) => arg.startsWith(ORGANIZATION_ORIGIN_SWITCH))
     ?.slice(ORGANIZATION_ORIGIN_SWITCH.length);
 if (location.origin === organization_origin) {
+    hide_website_frame();
     contextBridge.exposeInMainWorld("electron_bridge", electron_bridge);
     contextBridge.executeInMainWorld({
         func: silence_notification_sounds,

@@ -168,3 +168,26 @@ test("notices whether the user is logged in", async ({app, shell, servers}) => {
     await page.goto(`${url}/#narrow/is/dm`);
     await expect.poll(is_logged_out).toBe(false);
 });
+
+test("login pages do not show the website's header and footer", async ({app, servers}) => {
+    const [server] = servers;
+    const page = await wait_for_page(app, server!.url);
+    server!.page_html = `
+        <div class="portico-container">
+            <div class="portico-wrap">
+                <div class="header portico-header">Website</div>
+                <div class="app portico-page">Log in</div>
+            </div>
+            <footer id="footer">About</footer>
+            <div class="footer">About, before Zulip 7.0</div>
+        </div>`;
+    await page.goto(`${server!.url}/login/`);
+    await expect(page.getByText("Log in")).toBeVisible();
+    await expect(page.getByText("Website")).toBeHidden();
+    await expect(page.getByText("About", {exact: true})).toBeHidden();
+    await expect(page.getByText("About, before Zulip 7.0")).toBeHidden();
+
+    // Another site, where the user logs in, keeps its header.
+    await page.goto(`${server!.url.replace("localhost", "127.0.0.1")}/login/`);
+    await expect(page.getByText("Website")).toBeVisible();
+});
