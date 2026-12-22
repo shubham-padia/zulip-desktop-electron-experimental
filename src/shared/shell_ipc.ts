@@ -7,9 +7,24 @@ import {
     settings_changes_schema,
 } from "./settings.ts";
 
+export type OrganizationSummary = {
+    organization_id: string;
+    name: string;
+    url: string;
+};
+
+const content_bounds_schema = z.object({
+    x: z.number(),
+    y: z.number(),
+    width: z.number(),
+    height: z.number(),
+});
+
 // Everything that the shell displays.  The main process sends all of it again
 // after each change, so that the shell never has to keep its own copy in step.
 export type ShellState = {
+    organizations: readonly OrganizationSummary[];
+    active_organization_id: string | null;
     settings: Settings;
     // The settings that the user cannot change.
     locked_settings: readonly SettingName[];
@@ -18,6 +33,12 @@ export type ShellState = {
 // What the shell can ask of the main process.
 export type ShellRequests = {
     get_state: {params: undefined; result: ShellState};
+    set_active_organization: {params: {organization_id: string}; result: undefined};
+    // Says where to show the active organization, or null to hide it.
+    set_content_bounds: {
+        params: z.infer<typeof content_bounds_schema> | null;
+        result: undefined;
+    };
     update_settings: {params: SettingsChanges; result: undefined};
 };
 
@@ -27,6 +48,8 @@ export const shell_request_schemas: {
     [Name in ShellRequestName]: z.ZodMiniType<ShellRequests[Name]["params"]>;
 } = {
     get_state: z.undefined(),
+    set_active_organization: z.object({organization_id: z.string()}),
+    set_content_bounds: z.nullable(content_bounds_schema),
     update_settings: settings_changes_schema,
 };
 

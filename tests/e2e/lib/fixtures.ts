@@ -2,11 +2,19 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-import {type ElectronApplication, type Page, _electron, test as base} from "@playwright/test";
+import {
+    type ElectronApplication,
+    type Page,
+    _electron,
+    test as base,
+    expect,
+} from "@playwright/test";
 
+import type {Organization} from "../../../src/main/organization_store.ts";
 import type {Settings} from "../../../src/shared/settings.ts";
 
 import {start_once_if_broken} from "./failed_start.ts";
+import {FakeZulipServer} from "./fake_zulip_server.ts";
 
 const REPOSITORY_ROOT = path.join(import.meta.dirname, "../../..");
 
@@ -15,6 +23,10 @@ type Fixtures = {
     saved_settings: Partial<Settings>;
     // Leave out only if something else keeps the window hidden.
     is_hidden_switch_used: boolean;
+    // One fake server runs for each name, and the app starts with an
+    // organization on each of them.
+    organization_names: string[];
+    servers: FakeZulipServer[];
     user_data_directory: string;
     app: ElectronApplication;
     shell: Page;
@@ -25,12 +37,23 @@ type Fixtures = {
 export const test = base.extend<Fixtures>({
     saved_settings: [{}, {option: true}],
     is_hidden_switch_used: [true, {option: true}],
-    async user_data_directory({saved_settings}, use) {
+    organization_names: [[], {option: true}],
+    async servers({organization_names}, use) {
+        const servers = organization_names.map((name) => new FakeZulipServer(name));
+        await Promise.all(servers.map(async (server) => server.start()));
+        await use(servers);
+        await Promise.all(servers.map(async (server) => server.stop()));
+    },
+    async user_data_directory({saved_settings, servers}, use) {
         const directory = await fs.mkdtemp(path.join(os.tmpdir(), "zulip-desktop-test-"));
         await fs.mkdir(path.join(directory, "state"));
         await fs.writeFile(
             path.join(directory, "state", "settings.json"),
             JSON.stringify(saved_settings),
+        );
+        await fs.writeFile(
+            path.join(directory, "state", "organizations.json"),
+            JSON.stringify({organizations: servers.map((server) => saved_organization(server))}),
         );
         await use(directory);
         await fs.rm(directory, {recursive: true, force: true});
@@ -50,7 +73,7 @@ export const test = base.extend<Fixtures>({
         await closed;
     },
     async shell({app}, use) {
-        await use(await app.firstWindow());
+        await use(await wait_for_page(app, "app://shell"));
     },
 });
 
@@ -63,6 +86,19 @@ export function test_switches(user_data_directory: string): string[] {
         "--use-mock-keychain",
         "--password-store=basic",
     ];
+}
+
+function saved_organization(server: FakeZulipServer): Organization {
+    const organization_id = `id-of-${server.realm_name}`;
+    return {
+        organization_id,
+        url: server.url,
+        session_partition: `persist:${organization_id}`,
+        name: server.realm_name,
+        icon_url: null,
+        server_version: "12.0",
+        feature_level: 400,
+    };
 }
 
 // Notices when the app shows its window, and keeps the window hidden.  A test
@@ -78,6 +114,36 @@ export async function record_window_shown(
         return new_record;
     });
     return async () => record.evaluate(({is_shown}) => is_shown);
+}
+
+// Returns the page of the shell or of an organization.
+export async function wait_for_page(app: ElectronApplication, origin: string): Promise<Page> {
+    let page: Page | undefined;
+    await expect(() => {
+        page = app.windows().find((window) => window.url().startsWith(origin));
+        expect(page, `a page of ${origin}`).toBeDefined();
+    }).toPass();
+    return page!;
+}
+
+// Returns the page of the active organization, once the user could see it.  The
+// page exists a little before the shell makes room for it.
+export async function wait_for_shown_page(app: ElectronApplication, origin: string): Promise<Page> {
+    const page = await wait_for_page(app, origin);
+    await expect
+        .poll(async () =>
+            app.evaluate(
+                ({BrowserWindow, WebContentsView}, page_origin) =>
+                    BrowserWindow.getAllWindows()[0]!.contentView.children.some(
+                        (view) =>
+                            view instanceof WebContentsView &&
+                            view.webContents.getURL().startsWith(page_origin),
+                    ),
+                origin,
+            ),
+        )
+        .toBe(true);
+    return page;
 }
 
 export {expect} from "@playwright/test";

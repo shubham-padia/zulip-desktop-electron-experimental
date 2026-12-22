@@ -1,0 +1,60 @@
+import http from "node:http";
+import type {AddressInfo} from "node:net";
+
+// Stands in for a Zulip server.  Tests change its fields to choose how it
+// answers.
+export class FakeZulipServer {
+    realm_name: string;
+    page_html = "<h1>Zulip web app</h1>";
+    readonly #server = http.createServer((request, response) => {
+        this.#respond(request, response);
+    });
+
+    constructor(realm_name: string) {
+        this.realm_name = realm_name;
+    }
+
+    // Servers on different ports are different organizations.
+    get url(): string {
+        const address = this.#server.address();
+        if (address === null || typeof address === "string") {
+            throw new Error("The server is not running.");
+        }
+        const {port}: AddressInfo = address;
+        return `http://localhost:${port}`;
+    }
+
+    async start(port = 0): Promise<void> {
+        return new Promise((resolve) => {
+            this.#server.listen(port, "127.0.0.1", resolve);
+        });
+    }
+
+    async stop(): Promise<void> {
+        return new Promise((resolve) => {
+            this.#server.close(() => {
+                resolve();
+            });
+            this.#server.closeAllConnections();
+        });
+    }
+
+    #respond(request: http.IncomingMessage, response: http.ServerResponse): void {
+        if (request.url === "/api/v1/server_settings") {
+            response.setHeader("Content-Type", "application/json");
+            response.end(
+                JSON.stringify({
+                    realm_url: this.url,
+                    realm_uri: this.url,
+                    realm_name: this.realm_name,
+                    realm_icon: "/icon.png",
+                    zulip_version: "12.0",
+                    zulip_feature_level: 400,
+                }),
+            );
+        } else {
+            response.setHeader("Content-Type", "text/html");
+            response.end(`<!doctype html><title>${this.realm_name}</title>${this.page_html}`);
+        }
+    }
+}

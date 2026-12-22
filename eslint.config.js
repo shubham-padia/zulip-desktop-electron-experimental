@@ -146,4 +146,11 @@ export default defineConfig(
             yoda: "error",
         },
     },
+    {
+        // Tests pass functions to the pages under test.  TypeScript checks what
+        // those can use.
+        files: ["tests/e2e/**"],
+        languageOptions: {globals: globals.browser},
+        rules: {"unicorn/isolated-functions": "off"},
+    },
 );

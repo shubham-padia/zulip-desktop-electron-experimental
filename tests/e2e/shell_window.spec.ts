@@ -4,7 +4,7 @@ import path from "node:path";
 import {expect, record_window_shown, test, test_switches} from "./lib/fixtures.ts";
 
 test("shell cannot use Node.js or leave its page", async ({app, shell}) => {
-    await expect(shell.getByRole("heading", {name: "Zulip"})).toBeVisible();
+    await expect(shell.getByRole("main")).toBeAttached();
     expect(await shell.evaluate(() => "process" in window || "require" in window)).toBe(false);
 
     const url = shell.url();
@@ -19,7 +19,7 @@ test("shell cannot use Node.js or leave its page", async ({app, shell}) => {
 });
 
 test("a second copy of the app exits", async ({app, shell, user_data_directory}) => {
-    await expect(shell.getByRole("heading")).toBeVisible();
+    await expect(shell.getByRole("main")).toBeAttached();
     const is_window_shown = await record_window_shown(app);
     const executable = await app.evaluate(() => process.execPath);
     const second_copy = spawnSync(
@@ -32,7 +32,7 @@ test("a second copy of the app exits", async ({app, shell, user_data_directory})
 });
 
 test("the shell comes back after a crash", async ({app, shell}) => {
-    await expect(shell.getByRole("heading")).toBeVisible();
+    await expect(shell.getByRole("main")).toBeAttached();
     const has_content = async (): Promise<boolean> =>
         app.evaluate(async ({BrowserWindow}) => {
             const contents = BrowserWindow.getAllWindows()[0]!.webContents;

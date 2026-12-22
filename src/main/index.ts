@@ -6,6 +6,8 @@ import type {ShellState} from "../shared/shell_ipc.ts";
 
 import {JsonFile} from "./json_file.ts";
 import {managed_configuration_path, read_managed_configuration} from "./managed_configuration.ts";
+import {OrganizationPages} from "./organization_pages.ts";
+import {OrganizationStore} from "./organization_store.ts";
 import {SettingsStore} from "./settings_store.ts";
 import {handle_shell_requests, send_shell_state} from "./shell_ipc.ts";
 import {register_shell_scheme, serve_shell} from "./shell_protocol.ts";
@@ -33,7 +35,11 @@ async function run_app(): Promise<void> {
 
     const window = create_shell_window();
     hide_on_close(window, settings);
-    connect_shell(window.webContents, settings);
+    const organizations = new OrganizationStore(
+        new JsonFile(path.join(state_directory, "organizations.json")),
+    );
+    const pages = new OrganizationPages(window, organizations);
+    connect_shell({shell: window.webContents, settings, organizations, pages});
     if (!app.commandLine.hasSwitch(HIDDEN_SWITCH) && !settings.current.start_hidden) {
         window.once("ready-to-show", () => {
             window.show();
@@ -53,20 +59,48 @@ async function run_app(): Promise<void> {
     });
 }
 
-function connect_shell(shell: WebContents, settings: SettingsStore): void {
+function connect_shell({
+    shell,
+    settings,
+    organizations,
+    pages,
+}: {
+    shell: WebContents;
+    settings: SettingsStore;
+    organizations: OrganizationStore;
+    pages: OrganizationPages;
+}): void {
     function get_state(): ShellState {
-        return {settings: settings.current, locked_settings: settings.locked_names};
+        return {
+            organizations: organizations.organizations.map(({organization_id, name, url}) => ({
+                organization_id,
+                name,
+                url,
+            })),
+            active_organization_id: organizations.active_organization?.organization_id ?? null,
+            settings: settings.current,
+            locked_settings: settings.locked_names,
+        };
+    }
+
+    function send_state(): void {
+        send_shell_state(shell, get_state());
     }
 
     handle_shell_requests(shell, {
         get_state,
+        set_active_organization({organization_id}) {
+            organizations.set_active(organization_id);
+        },
+        set_content_bounds(content_bounds) {
+            pages.set_content_bounds(content_bounds);
+        },
         update_settings(changes) {
             settings.update(changes);
         },
     });
-    settings.on("change", () => {
-        send_shell_state(shell, get_state());
-    });
+    organizations.on("change", send_state);
+    settings.on("change", send_state);
 }
 
 async function main(): Promise<void> {

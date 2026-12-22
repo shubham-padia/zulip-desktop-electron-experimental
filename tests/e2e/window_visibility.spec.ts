@@ -6,7 +6,7 @@ test("closing the window keeps the app running", async ({app, shell}) => {
     await app.evaluate(({BrowserWindow}) => {
         BrowserWindow.getAllWindows()[0]!.close();
     });
-    await expect(shell.getByRole("heading")).toBeAttached();
+    await expect(shell.getByRole("main")).toBeAttached();
 });
 
 test("closing the window lets macOS show it again", async ({app}) => {
@@ -81,7 +81,7 @@ test.describe("with quit_on_close", () => {
     test.use({saved_settings: {quit_on_close: true}});
 
     test("closing the window quits the app", async ({app, shell}) => {
-        await expect(shell.getByRole("heading")).toBeAttached();
+        await expect(shell.getByRole("main")).toBeAttached();
         await app.evaluate(
             async ({app: electron_app, BrowserWindow}) =>
                 new Promise<void>((resolve) => {
@@ -100,7 +100,7 @@ test.describe("with start_hidden", () => {
     test.use({saved_settings: {start_hidden: true}, is_hidden_switch_used: false});
 
     test("the app starts without showing its window", async ({app, shell}) => {
-        await expect(shell.getByRole("heading")).toBeAttached();
+        await expect(shell.getByRole("main")).toBeAttached();
         expect(
             await app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0]!.isVisible()),
         ).toBe(false);
