@@ -80,6 +80,8 @@ test("finds a setting", async ({shell}) => {
     await search.fill("SOUNDS");
     await expect(shell.getByRole("checkbox")).toHaveCount(2);
     await expect(shell.getByLabel("Mute notification sounds")).toBeVisible();
+    await search.fill("hard reload");
+    await expect(shell.getByRole("table", {name: "App shortcuts"})).toBeVisible();
     await search.fill("nothing like this");
     await expect(shell.getByRole("status")).toContainText("nothing like this");
 
