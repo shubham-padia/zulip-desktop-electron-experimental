@@ -7,7 +7,7 @@ import type {ShellState} from "../../shared/shell_ipc.ts";
 import {change_settings} from "../requests.ts";
 
 import {type SettingsIconName, settings_icon} from "./icons.ts";
-import {type Section, checkbox_row, locked_line} from "./rows.ts";
+import {type Row, type Section, checkbox_row, locked_line} from "./rows.ts";
 
 export function general_section(state: ShellState): Section {
     return {
@@ -42,7 +42,7 @@ export function general_section(state: ShellState): Section {
     };
 }
 
-function theme_row({settings, locked_settings}: ShellState): TemplateResult {
+function theme_row({settings, locked_settings}: ShellState): Row {
     const label = $t({defaultMessage: "Theme"});
     const hint = $t({
         defaultMessage: "For the app's own screens. Each organization has its own theme setting.",
@@ -64,21 +64,25 @@ function theme_row({settings, locked_settings}: ShellState): TemplateResult {
                 }}
             /><span>${settings_icon(icon_name)}${name}</span></label
         >`;
-    return html`<div class="setting ${is_locked ? "is-off" : ""}">
-        <div class="label" id="setting-theme">${label}</div>
-        <small id="setting-theme-hint">${hint}</small>
-        <div class="control">
-            <div
-                class="segments"
-                role="radiogroup"
-                aria-labelledby="setting-theme"
-                aria-describedby="setting-theme-hint${is_locked ? " setting-theme-lock" : ""}"
-            >
-                ${theme_option("automatic", $t({defaultMessage: "Automatic"}), "monitor")}
-                ${theme_option("light", $t({defaultMessage: "Light"}), "sun")}
-                ${theme_option("dark", $t({defaultMessage: "Dark"}), "moon")}
+    return {
+        label,
+        search_text: hint,
+        content: html`<div class="setting ${is_locked ? "is-off" : ""}">
+            <div class="label" id="setting-theme">${label}</div>
+            <small id="setting-theme-hint">${hint}</small>
+            <div class="control">
+                <div
+                    class="segments"
+                    role="radiogroup"
+                    aria-labelledby="setting-theme"
+                    aria-describedby="setting-theme-hint${is_locked ? " setting-theme-lock" : ""}"
+                >
+                    ${theme_option("automatic", $t({defaultMessage: "Automatic"}), "monitor")}
+                    ${theme_option("light", $t({defaultMessage: "Light"}), "sun")}
+                    ${theme_option("dark", $t({defaultMessage: "Dark"}), "moon")}
+                </div>
             </div>
-        </div>
-        ${is_locked ? locked_line("setting-theme-lock") : nothing}
-    </div>`;
+            ${is_locked ? locked_line("setting-theme-lock") : nothing}
+        </div>`,
+    };
 }

@@ -17,7 +17,7 @@ import {retry_failed_icons} from "./organization.ts";
 import {initialize_rail, render_rail} from "./rail.ts";
 import {set_draw} from "./redraw.ts";
 import {run, with_pending_settings} from "./requests.ts";
-import {close_settings, settings_page} from "./settings/page.ts";
+import {handle_escape, settings_page} from "./settings/page.ts";
 import {draw_unread_image} from "./unread_image.ts";
 import {current_view, show_view} from "./view.ts";
 
@@ -179,7 +179,7 @@ document.addEventListener("keydown", (event) => {
         return;
     }
     if (shown_page === "settings") {
-        close_settings();
+        handle_escape();
     } else if (shown_page === "add_organization") {
         close_add_organization_page();
     }

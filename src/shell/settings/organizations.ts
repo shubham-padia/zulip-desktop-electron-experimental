@@ -20,7 +20,13 @@ export function organizations_section({organizations}: ShellState): Section {
         groups: [
             {
                 title,
-                rows: [organization_list(organizations)],
+                rows: [
+                    {
+                        label: title,
+                        search_text: organizations.map(({name, url}) => `${name} ${url}`).join(" "),
+                        content: organization_list(organizations),
+                    },
+                ],
             },
         ],
     };

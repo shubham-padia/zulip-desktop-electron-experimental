@@ -29,6 +29,22 @@ test("changes settings", async ({shell}) => {
     });
 });
 
+test("finds a setting", async ({shell}) => {
+    await shell.getByRole("button", {name: "Settings", exact: true}).click();
+    const search = shell.getByLabel("Search settings");
+    await search.fill("SOUNDS");
+    await expect(shell.getByRole("checkbox")).toHaveCount(2);
+    await expect(shell.getByLabel("Mute notification sounds")).toBeVisible();
+    await search.fill("nothing like this");
+    await expect(shell.getByRole("status")).toContainText("nothing like this");
+
+    // The first Escape only ends the search.
+    await search.press("Escape");
+    await expect(shell.getByRole("heading", {name: "General"})).toBeVisible();
+    await search.press("Escape");
+    await expect(search).toBeHidden();
+});
+
 test("moves between the sections with the arrow keys", async ({shell}) => {
     await shell.getByRole("button", {name: "Settings", exact: true}).click();
     const settings_navigation = shell.getByRole("navigation", {name: "App settings"});
@@ -49,28 +65,36 @@ test("disconnects an organization", async ({app, shell}) => {
         .getByRole("navigation", {name: "App settings"})
         .getByRole("button", {name: "Organizations"})
         .click();
+    await expect(shell.getByRole("listitem").locator("bdi")).toHaveText([
+        "First",
+        "Second",
+        "Third",
+        "Fourth",
+    ]);
+
+    // After Cancel, the focus stays when the organization goes away later.
     const questions = await answer_questions(app, "Cancel");
     await disconnect_button("Fourth").click();
     await expect.poll(questions).toHaveLength(1);
-
+    const search = shell.getByLabel("Search settings");
+    await search.focus();
     await answer_questions(app, "Disconnect");
+    await shell.evaluate(async () =>
+        desktop_app.disconnect_organization({organization_id: "id-of-Fourth"}),
+    );
+    await expect(disconnect_button("Fourth")).toBeHidden();
+    await expect(search).toBeFocused();
+
     await disconnect_button("First").click();
     await expect(disconnect_button("First")).toBeHidden();
     // The next one takes its place, also for the keyboard.
     await expect(disconnect_button("Second")).toBeFocused();
 
     // Nothing comes after the last one.
-    await disconnect_button("Fourth").click();
-    await expect(disconnect_button("Third")).toBeFocused();
-
-    // The user did not disconnect this one here, so the focus stays.
-    await shell.evaluate(async () =>
-        desktop_app.disconnect_organization({organization_id: "id-of-Second"}),
-    );
-    await expect(disconnect_button("Second")).toBeHidden();
-    await expect(disconnect_button("Third")).toBeFocused();
-
     await disconnect_button("Third").click();
+    await expect(disconnect_button("Second")).toBeFocused();
+
+    await disconnect_button("Second").click();
     await expect(
         shell.getByRole("main").getByRole("button", {name: "Add organization"}),
     ).toBeFocused();
