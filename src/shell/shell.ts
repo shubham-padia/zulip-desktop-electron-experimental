@@ -10,7 +10,7 @@ import {make_connection_problem} from "./connection_problem.ts";
 import {retry_failed_icons} from "./organization.ts";
 import {initialize_rail, render_rail} from "./rail.ts";
 import {set_draw} from "./redraw.ts";
-import {run} from "./requests.ts";
+import {run, with_pending_settings} from "./requests.ts";
 import {draw_unread_image} from "./unread_image.ts";
 import {current_view, show_view} from "./view.ts";
 
@@ -20,7 +20,7 @@ const pane = document.createElement("div");
 pane.className = "pane";
 document.body.replaceChildren(initialize_rail(), pane);
 
-let state = await desktop_app.get_state();
+let saved_state = await desktop_app.get_state();
 let shown_locale: string | undefined;
 let add_organization_form: HTMLFormElement | undefined;
 let shown_page: Page | undefined;
@@ -39,13 +39,14 @@ async function load_translation(): Promise<void> {
 }
 
 function send_unread_image(): void {
-    const unread_count = state.wanted_unread_image;
+    const unread_count = saved_state.wanted_unread_image;
     if (unread_count !== null) {
         run(desktop_app.set_unread_image({unread_count, png_url: draw_unread_image(unread_count)}));
     }
 }
 
 function draw(): void {
+    const state = with_pending_settings(saved_state);
     show_theme(state);
     const active = state.organizations.find(
         ({organization_id}) => organization_id === state.active_organization_id,
@@ -150,8 +151,8 @@ window.addEventListener("online", () => {
 });
 window.addEventListener("offline", draw);
 desktop_app.on_state((new_state) => {
-    state = new_state;
-    if (state.locale === shown_locale) {
+    saved_state = new_state;
+    if (saved_state.locale === shown_locale) {
         draw();
     } else {
         void load_translation().then(draw);

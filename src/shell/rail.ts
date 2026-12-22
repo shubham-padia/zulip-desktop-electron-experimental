@@ -11,7 +11,7 @@ import type {OrganizationSummary, ShellState} from "../shared/shell_ipc.ts";
 import {type ConnectionMark, connection_mark} from "./connection_mark.ts";
 import {type IconName, icon} from "./icons.ts";
 import {organization_icon} from "./organization.ts";
-import {run} from "./requests.ts";
+import {change_settings, run} from "./requests.ts";
 import {current_view, show_view} from "./view.ts";
 
 const SCROLL_STEP = 3;
@@ -110,7 +110,7 @@ function tools(
             is_pressed: do_not_disturb,
             is_disabled: locked_settings.includes("do_not_disturb"),
             on_click() {
-                run(desktop_app.update_settings({do_not_disturb: !do_not_disturb}));
+                change_settings({do_not_disturb: !do_not_disturb});
             },
             is_page_next: true,
         })}
