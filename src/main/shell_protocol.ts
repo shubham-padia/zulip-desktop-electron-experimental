@@ -15,6 +15,7 @@ const CONTENT_SECURITY_POLICY = [
     "default-src 'none'",
     "font-src 'self'",
     "img-src 'self'",
+    "media-src 'self'",
     "script-src 'self'",
     "style-src 'self'",
     "base-uri 'none'",

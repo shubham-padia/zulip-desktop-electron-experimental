@@ -132,8 +132,12 @@ desktop_app.on_state((new_state) => {
     state = new_state;
     render();
 });
+const download_sound = new Audio(new URL("sounds/ding.ogg", import.meta.url).href);
 desktop_app.on_command((command) => {
     switch (command) {
+        case "play_download_sound":
+            void download_sound.play();
+            break;
         case "show_organization":
             close_form();
             break;

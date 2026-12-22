@@ -78,11 +78,12 @@ export class OrganizationPages extends EventEmitter<{
         return active_organization && this.#pages.get(active_organization.organization_id);
     }
 
-    // Returns nothing for a page that the user cannot have clicked in recently.
-    get_url_of_organization_in_use(contents: WebContents): string | undefined {
+    // Returns nothing for contents that are not the page of an organization.
+    find_by_contents(contents: WebContents): {url: string; was_just_in_use: boolean} | undefined {
         for (const [organization_id, page] of this.#pages) {
-            if (page.view.webContents === contents && this.#was_just_in_use(page)) {
-                return this.#organizations.get(organization_id)?.url;
+            const organization = this.#organizations.get(organization_id);
+            if (page.view.webContents === contents && organization !== undefined) {
+                return {url: organization.url, was_just_in_use: this.#was_just_in_use(page)};
             }
         }
         return undefined;

@@ -137,6 +137,7 @@ export function test_switches(user_data_directory: string): string[] {
     return [
         `--user-data-dir=${user_data_directory}`,
         "--hidden",
+        "--mute-audio",
         // Chromium encrypts cookies with a key from the keychain.  A test must
         // not touch the developer's own.
         "--use-mock-keychain",
@@ -206,6 +207,35 @@ export async function record_opened_links(
         return opened_links;
     });
     return async () => links.jsonValue();
+}
+
+type ShownNotification = {title: string; body: string};
+
+// Collects the notifications of the app itself, instead of showing them.
+export async function record_system_notifications(app: ElectronApplication): Promise<{
+    shown: () => Promise<ShownNotification[]>;
+    click_all: () => Promise<void>;
+}> {
+    const record = await app.evaluateHandle(({Notification}) => {
+        const notifications: Electron.Notification[] = [];
+        Notification.prototype.show = function show(this: Electron.Notification) {
+            notifications.push(this);
+        };
+        return notifications;
+    });
+    return {
+        shown: async () =>
+            record.evaluate((notifications) =>
+                notifications.map(({title, body}) => ({title, body})),
+            ),
+        async click_all() {
+            await record.evaluate((notifications) => {
+                for (const notification of notifications) {
+                    notification.emit("click");
+                }
+            });
+        },
+    };
 }
 
 // Does as if the window opened, without taking over the screen.  Returns the

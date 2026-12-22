@@ -1,7 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import {shell} from "electron/common";
 import {type DownloadItem, type WebContents, app} from "electron/main";
+
+import {$t, isolate} from "../shared/i18n.ts";
+import {may_notify, may_play_notification_sounds} from "../shared/settings.ts";
 
 import {choose_download_path, path_key} from "./download_path.ts";
 import {DownloadQuestionLimiter} from "./download_question_limiter.ts";
@@ -9,31 +13,48 @@ import {folder_test_path} from "./folder_test.ts";
 import {is_uploaded_file} from "./links.ts";
 import {mark_as_downloaded} from "./mark_as_downloaded.ts";
 import type {SettingsStore} from "./settings_store.ts";
+import {show_system_notification} from "./system_notifications.ts";
 
-// Saves the files that web pages download.
+// A page could start downloads without end while the user is elsewhere.
+const REFUSAL_INTERVAL_MILLISECONDS = 10_000;
+
+// Saves the files that web pages download, and tells the user about them.
 export function handle_downloads(
     settings: SettingsStore,
-    // Returns nothing for a page that the user cannot have clicked in recently.
-    get_url_of_organization_in_use: (contents: WebContents) => string | undefined,
+    find_organization: (
+        contents: WebContents,
+    ) => {url: string; was_just_in_use: boolean} | undefined,
+    play_sound: () => void,
 ): void {
     // A file only appears on the disk some time after its download starts.
     const paths_in_use = new Set<string>();
     const question_limiter = new DownloadQuestionLimiter();
+    // When the app last told the user about a refused file, like Date.now().
+    const refused_at = new WeakMap<WebContents, number>();
 
     // Organizations can share a session, so this must not be done once for
     // each organization.
     app.on("session-created", (session) => {
         session.on("will-download", (event, item, contents) => {
-            const organization_url = get_url_of_organization_in_use(contents);
-            if (organization_url === undefined) {
+            const organization = find_organization(contents);
+            const is_expected =
+                organization !== undefined && is_own_upload(item, contents, organization.url);
+            if (organization?.was_just_in_use !== true) {
                 console.error("Ignoring a download that nobody clicked.");
                 event.preventDefault();
+                const is_reported_already =
+                    Date.now() - (refused_at.get(contents) ?? 0) < REFUSAL_INTERVAL_MILLISECONDS;
+                if (is_expected && !is_reported_already && may_notify(settings.current)) {
+                    // The user may have clicked, and then left a slow server.
+                    // Other sites must not cause notifications.
+                    refused_at.set(contents, Date.now());
+                    show_download_failure(item.getFilename());
+                }
                 return;
             }
             const directory = download_directory(settings);
             // Chromium has already removed any folder from this name.
             const file_name = item.getFilename();
-            const is_expected = is_own_upload(item, contents, organization_url);
             if (is_expected && !settings.current.ask_where_to_save_downloads) {
                 const file_path = choose_download_path(
                     directory,
@@ -55,7 +76,11 @@ export function handle_downloads(
                 item.setSaveDialogOptions({defaultPath: path.join(directory, file_name)});
                 question_limiter.watch_question(contents, item);
             }
-            void finish_download(item);
+            void report_download(item, () => {
+                if (may_play_notification_sounds(settings.current)) {
+                    play_sound();
+                }
+            });
         });
     });
 }
@@ -98,6 +123,42 @@ function is_usable_directory(directory: string): boolean {
     } catch {
         return false;
     }
+}
+
+// Do Not Disturb silences these but does not hide them, because the user has
+// just asked for the file.
+async function report_download(item: DownloadItem, play_sound: () => void): Promise<void> {
+    const result = await finish_download(item);
+    switch (result) {
+        case "completed": {
+            const file_path = item.getSavePath();
+            show_system_notification({
+                title: $t({defaultMessage: "Download complete"}),
+                body: $t(
+                    {defaultMessage: "Click to show {file_name} in its folder."},
+                    {file_name: isolate(path.basename(file_path))},
+                ),
+                on_click() {
+                    // Opening the file itself could run a program.
+                    shell.showItemInFolder(file_path);
+                },
+            });
+            play_sound();
+            break;
+        }
+        case "failed":
+            show_download_failure(item.getFilename());
+            break;
+        case "cancelled":
+            break;
+    }
+}
+
+function show_download_failure(file_name: string): void {
+    show_system_notification({
+        title: $t({defaultMessage: "Download failed"}),
+        body: file_name,
+    });
 }
 
 type DownloadResult = "completed" | "cancelled" | "failed";

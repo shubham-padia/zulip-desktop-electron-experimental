@@ -82,7 +82,13 @@ async function run_app(): Promise<void> {
         unsaved_settings,
     );
 
-    handle_downloads(settings, (contents) => pages.get_url_of_organization_in_use(contents));
+    handle_downloads(
+        settings,
+        (contents) => pages.find_by_contents(contents),
+        () => {
+            send_shell_command(window.webContents, "play_download_sound");
+        },
+    );
     const window = create_shell_window();
     remember_window_state(
         window,

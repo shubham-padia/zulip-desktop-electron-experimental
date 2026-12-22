@@ -22,6 +22,8 @@ export function create_shell_window(): BrowserWindow {
         show: false,
         webPreferences: {
             preload: path.join(import.meta.dirname, "../preload/shell.cjs"),
+            // A download can end before the user has clicked in the shell.
+            autoplayPolicy: "no-user-gesture-required",
         },
     });
     stay_on_shell_page(window.webContents);

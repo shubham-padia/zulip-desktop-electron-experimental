@@ -115,7 +115,7 @@ export const SHELL_STATE_CHANNEL = "shell-state";
 
 // What the main process asks of the shell.  "show_organization" closes
 // anything that covers the active organization.
-export type ShellCommand = "show_organization";
+export type ShellCommand = "play_download_sound" | "show_organization";
 
 export const SHELL_COMMAND_CHANNEL = "shell-command";
 

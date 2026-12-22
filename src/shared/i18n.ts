@@ -25,6 +25,15 @@ export function $t(
     return intl.formatMessage({...descriptor, id: descriptor.defaultMessage}, values);
 }
 
+const START_OF_NAME = "\u{2068}";
+const END_OF_NAME = "\u{2069}";
+
+// Use this for a name in a sentence on the screen.  Otherwise, a name in Arabic
+// or Hebrew can move the punctuation and the words beside it.
+export function isolate(name: string): string {
+    return `${START_OF_NAME}${name}${END_OF_NAME}`;
+}
+
 function make_intl(locale: string, messages: Record<string, string>): IntlShape {
     return createIntl({
         locale,
