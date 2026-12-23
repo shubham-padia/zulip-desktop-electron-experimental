@@ -3,7 +3,7 @@ import path from "node:path";
 
 import type {Locator} from "@playwright/test";
 
-import {expect, test} from "./lib/fixtures.ts";
+import {expect, test, wait_for_saved_organizations} from "./lib/fixtures.ts";
 import {wait_for_page, wait_for_shown_page} from "./lib/pages.ts";
 import {
     answer_questions,
@@ -201,6 +201,7 @@ test("says when a new order could not be saved", async ({
     app_errors,
 }) => {
     app_errors.expect("Could not save a change.");
+    await wait_for_saved_organizations(shell);
     const second_button = shell.getByRole("button", {name: "Second"});
     await second_button.focus();
     // A folder in the place of the file makes saving fail.

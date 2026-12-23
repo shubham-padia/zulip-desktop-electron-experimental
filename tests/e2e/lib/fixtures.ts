@@ -242,16 +242,21 @@ function saved_organization(server: FakeZulipServer): Organization {
     };
 }
 
-// Keeps the app from writing to a folder.
-export async function make_read_only(shell: Page, directory: string): Promise<void> {
-    // The app saves the icon last of all that it hears from a server when a page
-    // loads.  This may not fail, because no test expects that.
+// The app saves the icon last of all that it hears from a server when a page
+// loads.  A test that makes saving fail waits for this first, because it does not
+// expect that this fails too.
+export async function wait_for_saved_organizations(shell: Page): Promise<void> {
     await expect
         .poll(async () => {
             const {organizations} = await shell.evaluate(async () => desktop_app.get_state());
             return organizations.every(({icon_url}) => icon_url !== null);
         })
         .toBe(true);
+}
+
+// Keeps the app from writing to a folder.
+export async function make_read_only(shell: Page, directory: string): Promise<void> {
+    await wait_for_saved_organizations(shell);
     await fs.chmod(directory, 0o500);
 }
 
