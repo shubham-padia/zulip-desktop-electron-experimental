@@ -81,6 +81,7 @@ node --run lint-fix     # fix lint and formatting; run this before each commit
 node --run test         # unit tests
 node --run test-e2e     # end-to-end tests of the built app
 node --run test-wayland # start the app on a hidden Wayland screen; needs weston
+node --run test-keyboard # a real key reaches a page; takes the focus
 node --run package      # make an unsigned app in dist/
 node --run test-package # package the app and check that it starts
 ```

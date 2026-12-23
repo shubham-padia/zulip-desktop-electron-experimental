@@ -10,9 +10,11 @@ export default defineConfig({
         {
             name: "source",
             testMatch: "**/*.spec.ts",
-            testIgnore: ["**/packaged_app.spec.ts", "**/wayland.spec.ts"],
+            testIgnore: ["**/packaged_app.spec.ts", "**/wayland.spec.ts", "**/keyboard.spec.ts"],
         },
         {name: "wayland", testMatch: "**/wayland.spec.ts"},
+        // Takes the focus from the person at the computer.
+        {name: "keyboard", testMatch: "**/keyboard.spec.ts"},
         {name: "package", testMatch: "**/packaged_app.spec.ts"},
     ],
     // Each worker runs a whole copy of the app.

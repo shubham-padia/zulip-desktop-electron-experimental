@@ -54,6 +54,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends weston
           node --run test-wayland
+      - name: Check that the keyboard reaches the page
+        if: runner.os != 'macOS'
+        run: |
+          ${{ runner.os == 'Linux' && 'sudo apt-get update && sudo apt-get install --yes xdotool' || '' }}
+          ${{ runner.os == 'Linux' && env.WITH_SCREEN || '' }} node --run test-keyboard
       - name: Package the app and start it
         run: ${{ runner.os == 'Linux' && env.WITH_SCREEN || '' }} node --run test-package
 
