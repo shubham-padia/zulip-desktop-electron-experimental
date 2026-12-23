@@ -1,4 +1,5 @@
-import {expect, test, wait_for_shown_page} from "./lib/fixtures.ts";
+import {expect, test} from "./lib/fixtures.ts";
+import {wait_for_shown_page} from "./lib/pages.ts";
 
 test("shows the chosen language without a restart", async ({app, shell}) => {
     const address_label = shell.getByLabel("Organization URL");

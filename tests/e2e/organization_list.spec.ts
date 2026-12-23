@@ -3,13 +3,11 @@ import type {Page} from "@playwright/test";
 import {
     answer_questions,
     expect,
-    get_web_contents,
     pretend_window_is_focused,
     record_menus,
     test,
-    wait_for_page,
-    wait_for_shown_page,
 } from "./lib/fixtures.ts";
+import {get_web_contents, wait_for_page, wait_for_shown_page} from "./lib/pages.ts";
 
 test.use({organization_names: ["First", "Second"]});
 

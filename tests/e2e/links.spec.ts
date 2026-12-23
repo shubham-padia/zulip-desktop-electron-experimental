@@ -4,15 +4,13 @@ import {fileURLToPath} from "node:url";
 
 import type {Page} from "@playwright/test";
 
+import {expect, record_opened_links, test} from "./lib/fixtures.ts";
 import {
     SECOND_ACCOUNT_ID,
-    expect,
-    record_opened_links,
-    test,
     wait_for_accounts,
     wait_for_page,
     wait_for_shown_page,
-} from "./lib/fixtures.ts";
+} from "./lib/pages.ts";
 
 test.use({organization_names: ["Example"]});
 

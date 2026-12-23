@@ -7,7 +7,6 @@ import type {Settings} from "../../src/shared/settings.ts";
 
 import {
     expect,
-    get_web_contents,
     make_read_only,
     pretend_shell_is_focused,
     pretend_window_is_focused,
@@ -16,10 +15,9 @@ import {
     record_opened_links,
     record_window_shown,
     test,
-    wait_for_page,
-    wait_for_shown_page,
 } from "./lib/fixtures.ts";
 import {PAGE_WITH_DRAFT} from "./lib/page_with_draft.ts";
+import {get_web_contents, wait_for_page, wait_for_shown_page} from "./lib/pages.ts";
 
 test.use({organization_names: ["First", "Second", "Third"]});
 

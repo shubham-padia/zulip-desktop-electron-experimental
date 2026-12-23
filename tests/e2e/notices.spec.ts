@@ -1,14 +1,8 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
-import {
-    add_organization,
-    expect,
-    make_read_only,
-    show_state,
-    test,
-    wait_for_page,
-} from "./lib/fixtures.ts";
+import {expect, make_read_only, show_state, test} from "./lib/fixtures.ts";
+import {add_organization, wait_for_page} from "./lib/pages.ts";
 
 test.use({organization_names: ["Example"]});
 

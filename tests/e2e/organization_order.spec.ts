@@ -11,9 +11,8 @@ import {
     record_focus_order,
     record_menus,
     test,
-    wait_for_page,
-    wait_for_shown_page,
 } from "./lib/fixtures.ts";
+import {wait_for_page, wait_for_shown_page} from "./lib/pages.ts";
 
 test.use({organization_names: ["First", "Second"]});
 

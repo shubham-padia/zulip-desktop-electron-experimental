@@ -3,7 +3,8 @@ import path from "node:path";
 
 import {unpack_zip} from "../lib/unpack_zip.ts";
 
-import {expect, test, wait_for_page} from "./lib/fixtures.ts";
+import {expect, test} from "./lib/fixtures.ts";
+import {wait_for_page} from "./lib/pages.ts";
 
 test("logs problems of the shell", async ({shell, user_data_directory, app_errors}) => {
     app_errors.expect("The test failed on purpose.");

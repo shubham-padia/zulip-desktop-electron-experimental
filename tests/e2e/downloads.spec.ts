@@ -12,12 +12,10 @@ import {
     test as base,
     delete_directory,
     expect,
-    get_web_contents,
     pretend_window_is_focused,
     record_system_notifications,
-    wait_for_page,
-    wait_for_shown_page,
 } from "./lib/fixtures.ts";
+import {get_web_contents, wait_for_page, wait_for_shown_page} from "./lib/pages.ts";
 
 const test = base.extend<{download_directory: string}>({
     // eslint-disable-next-line no-empty-pattern -- Playwright needs this.

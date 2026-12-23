@@ -1,7 +1,8 @@
 import type {Page} from "@playwright/test";
 
 import {replace_notifications} from "./lib/fake_notifications.ts";
-import {expect, record_window_shown, test, wait_for_page} from "./lib/fixtures.ts";
+import {expect, record_window_shown, test} from "./lib/fixtures.ts";
+import {wait_for_page} from "./lib/pages.ts";
 
 test.use({organization_names: ["First", "Second"]});
 

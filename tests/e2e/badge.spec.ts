@@ -1,6 +1,7 @@
 import type {ElectronApplication, Page} from "@playwright/test";
 
-import {answer_questions, expect, test, wait_for_page} from "./lib/fixtures.ts";
+import {answer_questions, expect, test} from "./lib/fixtures.ts";
+import {wait_for_page} from "./lib/pages.ts";
 
 test.use({organization_names: ["First", "Second"]});
 

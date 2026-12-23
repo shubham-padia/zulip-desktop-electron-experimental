@@ -6,16 +6,9 @@ import {promisify} from "node:util";
 import type {ElectronApplication, Page} from "@playwright/test";
 
 import type {FakeZulipServer} from "./lib/fake_zulip_server.ts";
-import {
-    expect,
-    get_web_contents,
-    start_app,
-    stop_app,
-    test,
-    test_switches,
-    wait_for_page,
-} from "./lib/fixtures.ts";
+import {expect, start_app, stop_app, test, test_switches} from "./lib/fixtures.ts";
 import {PAGE_WITH_DRAFT} from "./lib/page_with_draft.ts";
+import {get_web_contents, wait_for_page} from "./lib/pages.ts";
 
 const HANGING_PAGE = `
     <textarea></textarea>

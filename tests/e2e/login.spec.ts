@@ -2,15 +2,13 @@ import {setTimeout} from "node:timers/promises";
 
 import {encrypt_token} from "../lib/encrypt_token.ts";
 
+import {expect, record_opened_links, test} from "./lib/fixtures.ts";
 import {
-    expect,
     get_web_contents,
-    record_opened_links,
     start_browser_login,
-    test,
     wait_for_page,
     wait_for_shown_page,
-} from "./lib/fixtures.ts";
+} from "./lib/pages.ts";
 
 test.use({organization_names: ["Example"]});
 

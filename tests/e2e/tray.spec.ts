@@ -1,4 +1,5 @@
-import {expect, record_window_shown, test, wait_for_page} from "./lib/fixtures.ts";
+import {expect, record_window_shown, test} from "./lib/fixtures.ts";
+import {wait_for_page} from "./lib/pages.ts";
 
 const expected_images = new Map<string, {unread: string; read: string}>([
     ["darwin", {unread: "macosTemplate.png", read: "macosTemplate.png"}],

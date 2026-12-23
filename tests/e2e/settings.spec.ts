@@ -5,14 +5,8 @@ import type {Locator} from "@playwright/test";
 
 import {type Settings, setting_name_schema} from "../../src/shared/settings.ts";
 
-import {
-    answer_file_dialogs,
-    answer_questions,
-    expect,
-    show_state,
-    test,
-    wait_for_page,
-} from "./lib/fixtures.ts";
+import {answer_file_dialogs, answer_questions, expect, show_state, test} from "./lib/fixtures.ts";
+import {wait_for_page} from "./lib/pages.ts";
 
 test.use({organization_names: ["First", "Second", "Third", "Fourth"]});
 

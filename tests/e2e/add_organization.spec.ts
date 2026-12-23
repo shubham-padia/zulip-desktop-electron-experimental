@@ -2,7 +2,8 @@ import type {Page} from "@playwright/test";
 
 import {isolate} from "../../src/shared/i18n.ts";
 
-import {expect, record_opened_links, test, wait_for_page} from "./lib/fixtures.ts";
+import {expect, record_opened_links, test} from "./lib/fixtures.ts";
+import {wait_for_page} from "./lib/pages.ts";
 
 test.use({organization_names: ["Example"]});
 

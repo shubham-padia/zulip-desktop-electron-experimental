@@ -1,4 +1,5 @@
-import {expect, get_web_contents, test, wait_for_page} from "./lib/fixtures.ts";
+import {expect, test} from "./lib/fixtures.ts";
+import {get_web_contents, wait_for_page} from "./lib/pages.ts";
 
 test.use({organization_names: ["Example"]});
 

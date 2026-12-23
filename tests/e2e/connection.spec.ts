@@ -1,17 +1,19 @@
 import type {OrganizationSummary} from "../../src/shared/shell_ipc.ts";
 
 import {
-    add_organization,
     answer_questions,
     expect,
-    get_web_contents,
     pretend_window_is_focused,
     record_focus_calls,
     show_state,
     test,
+} from "./lib/fixtures.ts";
+import {
+    add_organization,
+    get_web_contents,
     wait_for_page,
     wait_for_shown_page,
-} from "./lib/fixtures.ts";
+} from "./lib/pages.ts";
 
 test.use({organization_names: ["Broken", "Working"]});
 

@@ -2,13 +2,8 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-import {
-    test as base,
-    delete_directory,
-    expect,
-    read_start_messages,
-    wait_for_page,
-} from "./lib/fixtures.ts";
+import {test as base, delete_directory, expect, read_start_messages} from "./lib/fixtures.ts";
+import {wait_for_page} from "./lib/pages.ts";
 
 const OLD_BOUNDS = {x: 120, y: 90, width: 800, height: 500};
 

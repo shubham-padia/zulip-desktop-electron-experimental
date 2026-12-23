@@ -1,6 +1,7 @@
 import type {ElectronApplication} from "@playwright/test";
 
-import {expect, get_web_contents, record_menus, test, wait_for_page} from "./lib/fixtures.ts";
+import {expect, record_menus, test} from "./lib/fixtures.ts";
+import {get_web_contents, wait_for_page} from "./lib/pages.ts";
 
 test.use({organization_names: ["Example", "Other"]});
 
