@@ -4,12 +4,8 @@ import type {FindOrganizationResult} from "../shared/shell_ipc.ts";
 import {describe_failure} from "./change_saver.ts";
 import type {OrganizationIcons} from "./organization_icons.ts";
 import type {Organization, OrganizationStore} from "./organization_store.ts";
-import {
-    type Fetch,
-    type ServerSettings,
-    fetch_server_settings,
-    parse_organization_address,
-} from "./server_settings.ts";
+import {parse_organization_address} from "./server_address.ts";
+import {type Fetch, type ServerSettings, fetch_server_settings} from "./server_settings.ts";
 import {icon_address} from "./shell_protocol.ts";
 
 // Finds organizations by their address, and adds one of those that it found.

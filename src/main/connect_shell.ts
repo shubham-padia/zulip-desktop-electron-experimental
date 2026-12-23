@@ -14,7 +14,7 @@ import {
 import {find_unusable_field} from "./proxy.ts";
 import {confirm_reset, reset_app, restart_this_app} from "./reset_app.ts";
 import {save_logs} from "./save_logs.ts";
-import {parse_invitation} from "./server_settings.ts";
+import {parse_invitation} from "./server_address.ts";
 import {
     handle_shell_requests,
     send_organization_moved,

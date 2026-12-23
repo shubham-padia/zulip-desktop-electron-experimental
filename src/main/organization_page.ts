@@ -31,7 +31,7 @@ import {PageLinks} from "./page_links.ts";
 import {zoom_with_mouse_wheel} from "./page_zoom.ts";
 import {organization_page_may_use, set_permission_policy} from "./permissions.ts";
 import {PRESS_EVENT_TYPES} from "./press_events.ts";
-import {parse_invitation} from "./server_settings.ts";
+import {parse_invitation} from "./server_address.ts";
 import type {SettingsStore} from "./settings_store.ts";
 
 // The web app of one organization.  It keeps running while another

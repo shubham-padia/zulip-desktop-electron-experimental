@@ -1,4 +1,4 @@
-import {parse_invitation} from "./server_settings.ts";
+import {parse_invitation} from "./server_address.ts";
 
 type LinkAction = "open_here" | "open_in_browser";
 

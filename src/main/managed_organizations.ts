@@ -1,10 +1,10 @@
 import {had_same_address} from "./organization_addresses.ts";
 import type {Organization, OrganizationStore} from "./organization_store.ts";
+import {parse_server_address} from "./server_address.ts";
 import {
     type Fetch,
     type ServerSettings,
     fetch_server_settings,
-    parse_server_address,
     unknown_server,
 } from "./server_settings.ts";
 
