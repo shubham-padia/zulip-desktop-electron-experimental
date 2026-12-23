@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {once} from "node:events";
 import {test} from "node:test";
 
 import {
@@ -146,6 +147,33 @@ test("does not trust the addresses that a server sends", async () => {
     // The request used HTTPS.
     assert.equal(result.server_settings.url, "https://chat.example.com");
     assert.equal(result.server_settings.icon_url, null);
+});
+
+test("keeps the address of a server without https", async () => {
+    const url = "http://localhost:9991";
+    const result = await fetch_server_settings(
+        async () => Response.json({...response, realm_url: url}),
+        url,
+    );
+    assert.ok(result.status === "ok");
+    assert.equal(result.server_settings.url, url);
+});
+
+test("stops waiting for an answer that nobody needs", async () => {
+    const abort_controller = new AbortController();
+    const result = fetch_server_settings(
+        async (_url, {signal}) => {
+            await once(signal!, "abort");
+            throw new Error("The request was cancelled.");
+        },
+        "https://example.com",
+        abort_controller.signal,
+    );
+    abort_controller.abort();
+    assert.deepEqual(await result, {
+        status: "unreachable",
+        error: "Error: The request was cancelled.",
+    });
 });
 
 test("only accepts the address of an icon on a server", async () => {
