@@ -10,6 +10,7 @@ import {may_notify, may_play_notification_sounds} from "../shared/settings.ts";
 import {BurstLimiter} from "./burst_limiter.ts";
 import {choose_download_path, path_key} from "./download_path.ts";
 import {DownloadQuestionLimiter} from "./download_question_limiter.ts";
+import {get_error_code} from "./error_code.ts";
 import {check_folder} from "./folder_test.ts";
 import {is_uploaded_file} from "./links.ts";
 import {mark_as_downloaded} from "./mark_as_downloaded.ts";
@@ -202,8 +203,9 @@ async function finish_download(item: DownloadItem): Promise<DownloadResult> {
         return "completed";
     } catch (error) {
         // The message of the error has the name of the file, which is private.
-        const code = error instanceof Error && "code" in error ? error.code : undefined;
-        console.error("Deleting a download that could not be marked as unsafe.", {code});
+        console.error("Deleting a download that could not be marked as unsafe.", {
+            code: get_error_code(error),
+        });
         fs.rmSync(file_path, {force: true});
         return "failed";
     }

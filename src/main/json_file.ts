@@ -3,6 +3,7 @@ import path from "node:path";
 
 import * as z from "zod/mini";
 
+import {get_error_code} from "./error_code.ts";
 import {replace_file} from "./replace_file.ts";
 
 // A small JSON file, such as the settings.  Reads and writes are
@@ -112,7 +113,7 @@ export function describe_read_error(error: unknown): unknown {
 }
 
 export function is_file_missing(error: unknown): boolean {
-    return error instanceof Error && "code" in error && error.code === "ENOENT";
+    return get_error_code(error) === "ENOENT";
 }
 
 function read_if_exists(file_path: string): string | undefined {

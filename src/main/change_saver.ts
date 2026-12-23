@@ -3,6 +3,8 @@ import path from "node:path";
 
 import type {SaveFailure} from "../shared/save_failure.ts";
 
+import {get_error_code} from "./error_code.ts";
+
 const NOT_ALLOWED_CODES = new Set(["EACCES", "EPERM", "EROFS"]);
 
 // Runs the changes that a person makes, and remembers the last one that could
@@ -47,11 +49,11 @@ export class ChangeSaver extends EventEmitter<{change: []}> {
 }
 
 export function describe_failure(error: unknown): SaveFailure {
+    const code = get_error_code(error);
     if (
+        code !== undefined &&
+        NOT_ALLOWED_CODES.has(code) &&
         error instanceof Error &&
-        "code" in error &&
-        typeof error.code === "string" &&
-        NOT_ALLOWED_CODES.has(error.code) &&
         "path" in error &&
         typeof error.path === "string"
     ) {

@@ -1,5 +1,6 @@
 import fs from "node:fs";
 
+import {get_error_code} from "./error_code.ts";
 import {pause} from "./pause.ts";
 
 // What Windows answers while another program has one of the files open.
@@ -31,10 +32,6 @@ export function replace_file(
 }
 
 function is_locked(error: unknown): boolean {
-    return (
-        error instanceof Error &&
-        "code" in error &&
-        typeof error.code === "string" &&
-        LOCKED_CODES.has(error.code)
-    );
+    const code = get_error_code(error);
+    return code !== undefined && LOCKED_CODES.has(code);
 }
