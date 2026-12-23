@@ -10,7 +10,7 @@ import {may_notify, may_play_notification_sounds} from "../shared/settings.ts";
 import {BurstLimiter} from "./burst_limiter.ts";
 import {choose_download_path, path_key} from "./download_path.ts";
 import {DownloadQuestionLimiter} from "./download_question_limiter.ts";
-import {folder_test_path} from "./folder_test.ts";
+import {check_folder} from "./folder_test.ts";
 import {is_uploaded_file} from "./links.ts";
 import {mark_as_downloaded} from "./mark_as_downloaded.ts";
 import type {SettingsStore} from "./settings_store.ts";
@@ -149,9 +149,7 @@ export function download_directory(settings: SettingsStore): string {
 // The folder may be on a disk that is not connected, or that is read-only.
 function is_usable_directory(directory: string): boolean {
     try {
-        const test_path = folder_test_path(directory);
-        fs.writeFileSync(test_path, "", {flag: "wx"});
-        fs.rmSync(test_path, {force: true});
+        check_folder(directory);
         return true;
     } catch {
         return false;

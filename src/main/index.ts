@@ -17,6 +17,7 @@ import {show_context_menus} from "./context_menu.ts";
 import {handle_missing_css} from "./custom_css.ts";
 import {handle_downloads} from "./downloads.ts";
 import {flash_taskbar} from "./flash_taskbar.ts";
+import {check_folder} from "./folder_test.ts";
 import {JsonFile} from "./json_file.ts";
 import {AppLanguage} from "./language.ts";
 import {log_shell_problems, write_log_file} from "./log_file.ts";
@@ -36,6 +37,7 @@ import {OrganizationStore} from "./organization_store.ts";
 import {ProxySwitch, find_unusable_field} from "./proxy.ts";
 import {delete_removed_data} from "./removed_data.ts";
 import {confirm_reset, reset_app, restart_this_app} from "./reset_app.ts";
+import {is_other_copy_running} from "./running_copy.ts";
 import {save_and_show_logs, save_logs} from "./save_logs.ts";
 import {secure_fetch} from "./secure_fetch.ts";
 import {type Fetch, UNKNOWN_VERSION} from "./server_settings.ts";
@@ -701,6 +703,17 @@ function connect_shell({
 async function main(): Promise<void> {
     // Two copies of the app would overwrite each other's files.
     if (!app.requestSingleInstanceLock()) {
+        const user_data_directory = app.getPath("userData");
+        // The copy that runs shows its window, also when the disk is full.
+        if (!is_other_copy_running(user_data_directory)) {
+            try {
+                // Without this, the user would not learn why no window appears.
+                check_folder(user_data_directory);
+            } catch (error) {
+                await exit_after_failure(error);
+                return;
+            }
+        }
         app.quit();
         return;
     }
@@ -715,14 +728,18 @@ async function main(): Promise<void> {
         await run_app();
         report_incomplete_reset(reset_errors);
     } catch (error) {
-        console.error(error);
-        if (!app.commandLine.hasSwitch(HIDDEN_SWITCH)) {
-            // Before that, Linux has no dialogs.
-            await app.whenReady();
-            dialog.showErrorBox($t({defaultMessage: "Zulip could not start"}), String(error));
-        }
-        app.exit(1);
+        await exit_after_failure(error);
     }
+}
+
+async function exit_after_failure(error: unknown): Promise<void> {
+    console.error(error);
+    if (!app.commandLine.hasSwitch(HIDDEN_SWITCH)) {
+        // Before that, Linux has no dialogs.
+        await app.whenReady();
+        dialog.showErrorBox($t({defaultMessage: "Zulip could not start"}), String(error));
+    }
+    app.exit(1);
 }
 
 // By default, Electron shows a dialog that blocks the app.

@@ -1,7 +1,10 @@
 import {spawnSync} from "node:child_process";
+import fs from "node:fs/promises";
+import {createRequire} from "node:module";
 import path from "node:path";
 
 import {
+    REPOSITORY_ROOT,
     expect,
     record_opened_links,
     record_window_shown,
@@ -47,6 +50,46 @@ test("a second copy of the app exits", async ({app, shell, user_data_directory})
     );
     expect(second_copy.status).toBe(0);
     expect(await is_window_shown()).toBe(false);
+});
+
+test("a second copy of the app exits when it cannot write to its folder", async ({
+    app,
+    shell,
+    user_data_directory,
+}) => {
+    test.skip(process.platform === "win32", "Windows ignores the mode of a folder");
+    await expect(shell.getByRole("main")).toBeAttached();
+    const executable = await app.evaluate(() => process.execPath);
+    await fs.chmod(user_data_directory, 0o500);
+    try {
+        const second_copy = spawnSync(
+            executable,
+            [...test_switches(user_data_directory), REPOSITORY_ROOT],
+            {encoding: "utf8", timeout: 20_000, killSignal: "SIGKILL"},
+        );
+        expect(second_copy.stderr).not.toContain("EACCES");
+        expect(second_copy.status).toBe(0);
+    } finally {
+        await fs.chmod(user_data_directory, 0o700);
+    }
+});
+
+test("the app reports that it cannot write to its folder", async ({user_data_directory}) => {
+    test.skip(process.platform === "win32", "Windows ignores the mode of a folder");
+    const electron_path = String(createRequire(import.meta.url)("electron"));
+    await fs.chmod(user_data_directory, 0o500);
+    try {
+        // Playwright expects that the app keeps running.
+        const app = spawnSync(
+            electron_path,
+            [...test_switches(user_data_directory), REPOSITORY_ROOT],
+            {encoding: "utf8", timeout: 20_000, killSignal: "SIGKILL"},
+        );
+        expect(app.stderr).toContain("EACCES");
+        expect(app.status).toBe(1);
+    } finally {
+        await fs.chmod(user_data_directory, 0o700);
+    }
 });
 
 test("the shell comes back after a crash", async ({app, shell}) => {
