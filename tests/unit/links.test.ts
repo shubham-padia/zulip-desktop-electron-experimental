@@ -4,6 +4,7 @@ import {test} from "node:test";
 import {
     action_for_navigation,
     action_for_new_window,
+    email_address_of,
     has_nothing_to_lose,
     is_browser_login_link,
     is_login_page,
@@ -162,4 +163,18 @@ test("recognizes the link that the login page opens by itself", () => {
         }),
         false,
     );
+});
+
+test("a copied email address is only the address", () => {
+    assert.equal(email_address_of("mailto:a%2Bb@example.com?subject=Hello"), "a+b@example.com");
+    for (const address of [
+        "%zz@example.com",
+        "a%0Ab@example.com",
+        "a%0Db@example.com",
+        "a%1Bb@example.com",
+        "a%7Fb@example.com",
+    ]) {
+        assert.equal(email_address_of(`mailto:${address}`), address);
+    }
+    assert.equal(email_address_of("https://example.com/mailto:a@example.com"), null);
 });

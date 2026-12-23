@@ -136,3 +136,18 @@ export function is_uploaded_file(organization_url: string, target_url: string): 
     const target = parse_own_url(organization_url, target_url);
     return target?.pathname.startsWith("/user_uploads/") === true;
 }
+
+// Returns null if the link is not for an email.
+export function email_address_of(link: string): string | null {
+    const url = URL.parse(link);
+    if (url?.protocol !== "mailto:") {
+        return null;
+    }
+    try {
+        const address = decodeURIComponent(url.pathname);
+        // A line break could end a command where the user pastes this.
+        return /\p{Cc}/v.test(address) ? url.pathname : address;
+    } catch {
+        return url.pathname;
+    }
+}

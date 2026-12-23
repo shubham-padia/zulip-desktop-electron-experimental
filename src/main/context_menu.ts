@@ -9,6 +9,7 @@ import {
 
 import {$t} from "../shared/i18n.ts";
 
+import {email_address_of} from "./links.ts";
 import {join_groups} from "./menu_groups.ts";
 import {menu_label} from "./menu_label.ts";
 import {add_to_dictionaries} from "./spelling.ts";
@@ -161,18 +162,6 @@ function link_items({linkURL: link}: ContextMenuParams): MenuItemConstructorOpti
             },
         },
     ];
-}
-
-function email_address_of(link: string): string | null {
-    const url = URL.parse(link);
-    if (url?.protocol !== "mailto:") {
-        return null;
-    }
-    try {
-        return decodeURIComponent(url.pathname);
-    } catch {
-        return url.pathname;
-    }
 }
 
 function image_items(
