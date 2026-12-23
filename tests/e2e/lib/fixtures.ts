@@ -530,6 +530,21 @@ export async function get_web_contents(
     );
 }
 
+// Does what the web app does when the user logs in with their browser.  The key
+// is for the server, and the token appears once the app finds it.
+export async function start_browser_login(
+    page: Page,
+): Promise<JSHandle<{key: number[]; token?: string}>> {
+    return page.evaluateHandle(() => {
+        const {key, pasted} = electron_bridge.decrypt_clipboard(1);
+        const login: {key: number[]; token?: string} = {key: [...key]};
+        void (async () => {
+            login.token = await pasted;
+        })();
+        return login;
+    });
+}
+
 // Returns the pages of both accounts on a server, for has_second_account.
 export async function wait_for_accounts(
     app: ElectronApplication,

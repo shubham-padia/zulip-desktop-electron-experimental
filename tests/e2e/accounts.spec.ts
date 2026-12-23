@@ -11,6 +11,7 @@ import {
     answer_questions,
     expect,
     get_web_contents,
+    start_browser_login,
     test,
     wait_for_accounts,
     wait_for_page,
@@ -302,16 +303,7 @@ test.describe("with two accounts on one server", () => {
             }
         }, servers[0]!.url);
         const [first_login, second_login] = await Promise.all(
-            [first_page, second_page].map(async (page) =>
-                page.evaluateHandle(() => {
-                    const {key, pasted} = electron_bridge.decrypt_clipboard(1);
-                    const state: {key: number[]; token?: string} = {key: [...key]};
-                    void (async () => {
-                        state.token = await pasted;
-                    })();
-                    return state;
-                }),
-            ),
+            [first_page, second_page].map(async (page) => start_browser_login(page)),
         );
         const {key} = await second_login!.jsonValue();
         const reads = await app.evaluateHandle(

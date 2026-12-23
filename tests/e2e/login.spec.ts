@@ -6,6 +6,7 @@ import {
     expect,
     get_web_contents,
     record_opened_links,
+    start_browser_login,
     test,
     wait_for_page,
     wait_for_shown_page,
@@ -31,14 +32,7 @@ test("finishes a login that happened in the browser", async ({app, servers}) => 
         return state;
     }, web_contents);
 
-    const login = await page.evaluateHandle(() => {
-        const {key, pasted} = electron_bridge.decrypt_clipboard(1);
-        const state: {key: number[]; token?: string} = {key: [...key]};
-        void (async () => {
-            state.token = await pasted;
-        })();
-        return state;
-    });
+    const login = await start_browser_login(page);
     const {key} = await login.jsonValue();
 
     // The user is in the browser, or in any other app.
