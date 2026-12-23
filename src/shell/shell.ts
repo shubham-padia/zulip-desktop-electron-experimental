@@ -31,6 +31,7 @@ import {open_settings} from "./settings/state.ts";
 import {text_direction} from "./text_direction.ts";
 import {draw_unread_image} from "./unread_image.ts";
 import {current_view, show_view} from "./view.ts";
+import {follow_web_area, report_content_bounds} from "./web_area.ts";
 
 type Page = "add_organization" | "organization" | "settings" | "welcome";
 
@@ -69,10 +70,6 @@ let saved_state = await desktop_app.get_state();
 let shown_locale: string | undefined;
 let shown_page: Page | undefined;
 let countdown: ReturnType<typeof setTimeout> | undefined;
-
-// The main process puts the organization's page on top of this element.
-let web_area: Element | null = null;
-const web_area_observer = new ResizeObserver(report_content_bounds);
 
 async function load_translation(): Promise<void> {
     const {locale, messages} = await desktop_app.get_translation();
@@ -118,7 +115,7 @@ function draw(): void {
             ${shown_notice}${page_template(page, state, active)}`,
         pane,
     );
-    follow_web_area();
+    follow_web_area(pane);
     follow_page(page);
     if (had_focus && document.activeElement === document.body) {
         focus_page();
@@ -246,29 +243,6 @@ function organization_page(state: ShellState, organization: OrganizationSummary)
         return connection_problem_page(organization, connection, state);
     }
     return html`<div class="web-area"></div>`;
-}
-
-function follow_web_area(): void {
-    const new_web_area = pane.querySelector(".web-area");
-    if (new_web_area === web_area) {
-        return;
-    }
-    web_area_observer.disconnect();
-    web_area = new_web_area;
-    if (web_area === null) {
-        run(desktop_app.set_content_bounds(null));
-    } else {
-        // This also reports the first size.
-        web_area_observer.observe(web_area);
-    }
-}
-
-function report_content_bounds(): void {
-    // The element can be gone by the time that the observer runs.
-    if (web_area !== null) {
-        const {x, y, width, height} = web_area.getBoundingClientRect();
-        run(desktop_app.set_content_bounds({x, y, width, height}));
-    }
 }
 
 function follow_page(page: Page): void {
