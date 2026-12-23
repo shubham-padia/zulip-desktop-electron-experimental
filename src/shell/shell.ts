@@ -7,6 +7,7 @@ import {managed_configuration_problem_title} from "../shared/managed_configurati
 import type {OrganizationSummary, ShellState} from "../shared/shell_ipc.ts";
 
 import {
+    add_organization_announcement,
     add_organization_page,
     close_add_organization_page,
     focus_address,
@@ -170,12 +171,17 @@ function page_announcement(
     {is_managed_configuration_damaged}: ShellState,
     active: OrganizationSummary | undefined,
 ): string {
-    if (page !== "organization") {
-        return "";
+    switch (page) {
+        case "settings":
+            return "";
+        case "add_organization":
+        case "welcome":
+            return add_organization_announcement();
+        case "organization":
+            return is_managed_configuration_damaged
+                ? managed_configuration_problem_title()
+                : connection_problem_title(active!);
     }
-    return is_managed_configuration_damaged
-        ? managed_configuration_problem_title()
-        : connection_problem_title(active!);
 }
 
 function organization_page(

@@ -50,8 +50,12 @@ test("shows an organization before the user connects", async ({app, shell}) => {
     await server.start();
     await shell.getByRole("button", {name: "Add organization"}).click();
     await shell.getByLabel("Organization URL").fill(server.url);
-    const preview = shell.getByRole("status");
+    const preview = shell.locator(".found-org");
     await expect(preview.locator("bdi")).toHaveText("New organization");
+    // This is what a screen reader says.
+    await expect(shell.locator(".pane > [aria-live=polite]").first()).toContainText(
+        "New organization",
+    );
     await expect
         .poll(async () =>
             preview
@@ -76,10 +80,10 @@ test("looks for accounts on the server that the user typed", async ({app, shell,
     const accounts_link = shell.getByRole("link", {name: "Find your accounts by email"});
     await accounts_link.click();
     await shell.getByLabel("Organization URL").fill(server.url);
-    await expect(shell.getByRole("status")).toContainText("New organization");
+    await expect(shell.locator(".found-org")).toContainText("New organization");
     await accounts_link.click();
     await shell.getByLabel("Organization URL").fill(`${servers[0]!.url}/other`);
-    await expect(shell.getByRole("status")).toBeHidden();
+    await expect(shell.locator(".found-org")).toBeHidden();
     await accounts_link.click();
     await expect
         .poll(opened_links)

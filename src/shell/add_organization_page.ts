@@ -111,6 +111,18 @@ export function add_organization_page(state: ShellState): TemplateResult {
     </main>`;
 }
 
+// What a screen reader says while the user stays in the form.
+export function add_organization_announcement(): string {
+    if (status.type === "connecting") {
+        return $t({defaultMessage: "Connecting…"});
+    }
+    if (status.type === "found") {
+        const {name, url} = status.found;
+        return `${isolate(name)} ${display_url(url)}`;
+    }
+    return "";
+}
+
 function page_header(): TemplateResult {
     return html`<header class="page-header">
         <button
@@ -149,7 +161,7 @@ function description(state: ShellState): TemplateResult {
     }
     if (status.type !== "typing" && status.found !== undefined) {
         const {found} = status;
-        return html`<div class="found-org" role="status">
+        return html`<div class="found-org">
             ${organization_icon(found)}<span
                 ><b><bdi>${found.name}</bdi></b
                 ><span class="soft">${display_url(found.url)}</span></span
