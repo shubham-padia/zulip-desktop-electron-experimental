@@ -19,7 +19,9 @@ dist/mac-arm64/Zulip.app/Contents/MacOS/Zulip --user-data-dir=/tmp/zulip-test
 To make the installers for your system, run
 `pnpm exec electron-builder --publish=never` after a build. The `origin` remote
 has to be a repository on GitHub, because the installed app looks for updates
-there. The options are in `electron-builder.yml`.
+there. The options are in `electron-builder.yml`. After each change to the
+packaging, GitHub installs, starts and removes the app with both installers for
+Windows.
 
 ## Make a release
 

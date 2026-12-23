@@ -1,0 +1,53 @@
+name: Installers
+
+on:
+  push:
+    branches: [main, "work/**"]
+    paths: &paths
+      - .github/workflows/installers.yml
+      - electron-builder.yml
+      - electron.vite.config.ts
+      - package.json
+      - packaging/**
+      - pnpm-lock.yaml
+      - tests/e2e/lib/end_windows_session.ps1
+      - tools/check-windows-installer.ps1
+  pull_request:
+    paths: *paths
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          run_install: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node --run build
+      - run: pnpm exec electron-builder --win --publish=never
+      - name: Install, start and remove the app with each installer
+        # GitHub keeps no log of a job that reaches its own limit.
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          $data = Join-Path $env:RUNNER_TEMP "zulip-data"
+          foreach ($installer in Get-Item dist/nsis-web/*.exe, dist/*.msi) {
+            tools/check-windows-installer.ps1 $installer -Name Zulip `
+              -AppId org.zulip.zulip-electron -AppArguments "--user-data-dir=$data"
+          }
