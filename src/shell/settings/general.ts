@@ -4,6 +4,7 @@ import {repeat} from "lit-html/directives/repeat.js";
 
 import {$t} from "../../shared/i18n.ts";
 import {name_of_language} from "../../shared/language_name.ts";
+import {MAX_SPELLING_LANGUAGES} from "../../shared/limits.ts";
 import type {Theme} from "../../shared/settings.ts";
 import type {ShellState} from "../../shared/shell_ipc.ts";
 import {platform} from "../platform.ts";
@@ -160,9 +161,6 @@ function theme_row({settings, locked_settings}: ShellState): Row {
         </div>`,
     };
 }
-
-// Each language needs memory for its dictionary.
-const MAX_SPELLING_LANGUAGES = 3;
 
 const spelling_languages = new Answer(async () => desktop_app.get_spelling_languages());
 

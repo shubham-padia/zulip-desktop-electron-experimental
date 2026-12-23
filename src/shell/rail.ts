@@ -7,6 +7,7 @@ import assert from "minimalistic-assert";
 
 import {is_failure} from "../shared/connection.ts";
 import {$t, isolate} from "../shared/i18n.ts";
+import {MAX_NUMBERED_SHORTCUTS} from "../shared/limits.ts";
 import type {OrganizationSummary, ShellState} from "../shared/shell_ipc.ts";
 
 import {open_add_organization_page} from "./add_organization_page.ts";
@@ -27,7 +28,6 @@ import {change_settings, run} from "./requests.ts";
 import {open_settings} from "./settings/state.ts";
 import {current_view} from "./view.ts";
 
-const NUMBERED_SHORTCUTS = 9;
 const SCROLL_STEP = 3;
 
 const element = document.createElement("nav");
@@ -163,7 +163,7 @@ function rail_template(state: ShellState): TemplateResult {
                 (organization, index) =>
                     organization_button(organization, {
                         is_current: organization === active,
-                        shortcut_digit: index < NUMBERED_SHORTCUTS ? index + 1 : undefined,
+                        shortcut_digit: index < MAX_NUMBERED_SHORTCUTS ? index + 1 : undefined,
                         organizations,
                     }),
             )}

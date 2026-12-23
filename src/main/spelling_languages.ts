@@ -1,5 +1,4 @@
-// Each language needs a dictionary that Chromium downloads and searches.
-const MAX_LANGUAGES = 3;
+import {MAX_SPELLING_LANGUAGES} from "../shared/limits.ts";
 
 // Finds the dictionaries for the languages that the user reads, which are codes
 // such as "en-SG".  Where there is none for the country, uses one for another
@@ -23,7 +22,7 @@ export function choose_spelling_languages(
             chosen.add(match);
         }
     }
-    return [...chosen].slice(0, MAX_LANGUAGES);
+    return [...chosen].slice(0, MAX_SPELLING_LANGUAGES);
 }
 
 // For a user who has not chosen any.  Linux can run without a language, for

@@ -10,6 +10,7 @@ import {
 } from "electron/main";
 
 import {$t} from "../shared/i18n.ts";
+import {MAX_NUMBERED_SHORTCUTS} from "../shared/limits.ts";
 import type {WebAppCommand} from "../shared/organization_ipc.ts";
 
 import type {ChangeSaver} from "./change_saver.ts";
@@ -422,8 +423,6 @@ function history_items({pages}: MenuContext): MenuItemConstructorOptions[] {
         },
     ];
 }
-
-const MAX_NUMBERED_SHORTCUTS = 9;
 
 function organization_list_items(context: MenuContext): MenuItemConstructorOptions[] {
     const {organizations, active_organization} = context.organizations;
