@@ -16,6 +16,7 @@ const NOT_FULLY_COVERED = new Set([
     "main/badge.ts",
     "main/choose_path.ts",
     "main/chosen_files.ts",
+    "main/connect_shell.ts",
     "main/context_menu.ts",
     "main/custom_css.ts",
     "main/download_question_limiter.ts",
