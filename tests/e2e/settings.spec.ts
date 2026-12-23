@@ -205,6 +205,20 @@ test("a long translation of the title stays in the sidebar", async ({shell}) => 
     expect(await sidebar.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
 });
 
+test("high contrast colors reach the icons and links", async ({shell}) => {
+    await shell.emulateMedia({forcedColors: "active"});
+    const color_of = async (element: Locator): Promise<string> =>
+        element.evaluate((node) => getComputedStyle(node).color);
+    await shell.getByRole("button", {name: "Settings", exact: true}).click();
+    const button = shell.getByRole("navigation").getByRole("button", {name: "Files"});
+    expect(await color_of(button.locator("svg"))).toBe(await color_of(button));
+
+    await shell.getByRole("button", {name: "Add organization"}).first().click();
+    const link = shell.getByRole("link", {name: "create an organization"});
+    const button_like_link = shell.getByRole("button", {name: "Network settings"});
+    expect(await color_of(button_like_link)).toBe(await color_of(link));
+});
+
 test("notices when it cannot save to the folder for downloads", async ({
     app,
     shell,
