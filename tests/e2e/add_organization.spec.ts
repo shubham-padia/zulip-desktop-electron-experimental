@@ -108,7 +108,7 @@ test("opens an invitation once", async ({app, shell, start_server}) => {
     await server.stop();
     await shell.getByRole("button", {name: "Connect"}).click();
     await expect(shell.getByRole("heading", {name: "Can't connect"})).toBeVisible();
-    await server.start(Number(new URL(server.url).port));
+    await server.start();
     await shell.getByRole("button", {name: "Try now"}).click();
     const page = await wait_for_page(app, invitation);
     await expect(page.getByRole("heading", {name: "Zulip web app"})).toBeVisible();

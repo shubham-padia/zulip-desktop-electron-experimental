@@ -84,13 +84,12 @@ test("the website's header stays hidden when a login page comes back", async ({
     await expect(page.getByText("Website")).toBeHidden();
 
     // The error page and the next one each run in a new process.
-    const port = Number(new URL(server!.url).port);
     await server!.stop();
     await page.evaluate(() => {
         window.location.reload();
     });
     await expect(shell.getByRole("heading", {name: "Can't connect"})).toBeVisible();
-    await server!.start(port);
+    await server!.start();
     await shell.getByRole("button", {name: "Try now"}).click();
     await expect(page.getByText("Log in")).toBeVisible();
     await expect(page.locator("body")).toHaveCSS("background-color", "rgb(1, 2, 3)");

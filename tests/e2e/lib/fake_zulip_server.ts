@@ -37,7 +37,8 @@ export class FakeZulipServer {
     // The User-Agent header of each request, by path.
     readonly user_agents = new Map<string, string | undefined>();
     readonly #hostname: string;
-    #url = "";
+    // Zero lets the system choose one at the first start.
+    #port = 0;
     readonly #server = http.createServer((request, response) => {
         void this.#respond(request, response);
     });
@@ -50,15 +51,15 @@ export class FakeZulipServer {
     }
 
     // Servers on different ports are different organizations.  The URL stays
-    // the same after stop().
+    // the same after stop(), also if the server starts again.
     get url(): string {
-        return this.#url;
+        return `http://${this.#hostname}:${this.#port}`;
     }
 
-    async start(port = 0): Promise<void> {
+    async start(): Promise<void> {
         return new Promise((resolve) => {
-            this.#server.listen(port, "127.0.0.1", () => {
-                this.#url = this.#read_url();
+            this.#server.listen(this.#port, "127.0.0.1", () => {
+                this.#port = this.#read_port();
                 resolve();
             });
         });
@@ -73,13 +74,13 @@ export class FakeZulipServer {
         });
     }
 
-    #read_url(): string {
+    #read_port(): number {
         const address = this.#server.address();
         if (address === null || typeof address === "string") {
             throw new Error("The server is not running.");
         }
         const {port}: AddressInfo = address;
-        return `http://${this.#hostname}:${port}`;
+        return port;
     }
 
     async #respond(request: http.IncomingMessage, response: http.ServerResponse): Promise<void> {

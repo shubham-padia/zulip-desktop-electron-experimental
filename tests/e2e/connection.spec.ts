@@ -47,14 +47,13 @@ test("reconnects to an organization without touching the others", async ({app, s
 test("lets the user try again after the server was down", async ({app, shell, servers}) => {
     const [server] = servers;
     const page = await wait_for_page(app, server!.url);
-    const port = Number(new URL(server!.url).port);
     await server!.stop();
     await page.evaluate(() => {
         window.location.reload();
     });
     await expect(shell.getByRole("heading", {name: "Can't connect"})).toBeVisible();
 
-    await server!.start(port);
+    await server!.start();
     await shell.getByRole("button", {name: "Try now"}).click();
     await expect(shell.getByRole("button", {name: "Try now"})).toBeHidden();
 });
@@ -67,7 +66,6 @@ test("blames the site to log in if only that one has a problem", async ({
 }) => {
     const [server] = servers;
     const login_site = await start_server("Login", "login.localhost");
-    const port = Number(new URL(login_site.url).port);
     server!.redirects.set("/accounts/login/social/", `${login_site.url}/`);
     const page = await wait_for_page(app, server!.url);
     const log_in = async (): Promise<void> =>
@@ -88,7 +86,7 @@ test("blames the site to log in if only that one has a problem", async ({
 
     await log_in();
     await expect(problem).toContainText("Trying again in");
-    await login_site.start(port);
+    await login_site.start();
     await wait_for_shown_page(app, login_site.url);
     await expect(problem).toBeHidden();
 });
