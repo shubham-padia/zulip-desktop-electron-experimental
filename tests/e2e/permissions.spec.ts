@@ -1,5 +1,7 @@
+import fs from "node:fs/promises";
+
 import {expect, test} from "./lib/fixtures.ts";
-import {wait_for_page} from "./lib/pages.ts";
+import {get_web_contents, wait_for_page} from "./lib/pages.ts";
 
 test.use({organization_names: ["Example"]});
 
@@ -35,4 +37,16 @@ test("other sites inside an organization's page get no permissions", async ({app
     await expect.poll(() => page.frames().map((frame) => frame.url())).toContain(`${other_url}/`);
     const frame = page.frame({url: `${other_url}/`});
     expect(await frame!.evaluate(() => Notification.permission)).toBe("denied");
+});
+
+test("the pages run in the sandbox of Chromium", async ({app, servers}) => {
+    test.skip(process.platform !== "linux", "Only Linux shows this in a file");
+    for (const url of ["app://shell", servers[0]!.url]) {
+        await wait_for_page(app, url);
+        const web_contents = await get_web_contents(app, url);
+        const process_id = await web_contents.evaluate((contents) => contents.getOSProcessId());
+        const status = await fs.readFile(`/proc/${process_id}/status`, "utf8");
+        // The kernel filters the system calls of the process.
+        expect(status).toMatch(/^Seccomp:\s2$/m);
+    }
 });
