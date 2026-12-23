@@ -553,6 +553,32 @@ test.describe("with more organizations than fit", () => {
         await shell.keyboard.press("Escape");
         await expect(last_button).toBeInViewport({ratio: 1});
     });
+
+    test("keeps the open organization in view in a smaller window", async ({app, shell}) => {
+        async function set_height(height: number): Promise<void> {
+            await app.evaluate(({BrowserWindow}, new_height) => {
+                BrowserWindow.getAllWindows()[0]!.setContentSize(800, new_height);
+            }, height);
+            await expect.poll(async () => shell.evaluate(() => innerHeight)).toBe(height);
+        }
+        const open_button = shell.locator('.org[aria-current="page"]');
+        await set_height(480);
+        await shell.evaluate(async () =>
+            desktop_app.set_active_organization({organization_id: "id-of-Organization 14"}),
+        );
+        await expect(open_button).toHaveAccessibleName("Organization 14");
+        await expect(open_button).toBeInViewport({ratio: 1});
+        await set_height(400);
+        await expect(open_button).toBeInViewport({ratio: 1});
+
+        // The user has scrolled away.
+        await shell.locator(".org-list").evaluate((list) => {
+            list.scrollTop = 0;
+        });
+        await expect(open_button).not.toBeInViewport();
+        await set_height(440);
+        await expect(open_button).not.toBeInViewport();
+    });
 });
 
 test.describe("with a damaged list", () => {
