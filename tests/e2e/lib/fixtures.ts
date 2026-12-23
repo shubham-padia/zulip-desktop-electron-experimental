@@ -20,6 +20,7 @@ import {AppErrors} from "./app_errors.ts";
 import {start_once_if_broken} from "./failed_start.ts";
 import {FakeZulipServer} from "./fake_zulip_server.ts";
 import {internet_trap} from "./internet_trap.ts";
+import {save_screenshots} from "./screenshots.ts";
 import {shell_report} from "./shell_report.ts";
 
 export const REPOSITORY_ROOT = path.join(import.meta.dirname, "../../..");
@@ -141,7 +142,7 @@ export const test = base.extend<Fixtures>({
         // Also checks the tests that do not ask for it.
         {auto: true},
     ],
-    async app({user_data_directory, is_hidden_switch_used, extra_switches}, use) {
+    async app({user_data_directory, is_hidden_switch_used, extra_switches}, use, test_info) {
         const switches = test_switches(user_data_directory).filter(
             (item) => is_hidden_switch_used || item !== "--hidden",
         );
@@ -149,6 +150,9 @@ export const test = base.extend<Fixtures>({
         // Playwright forgets the process once it has ended.
         const process = app.process();
         await use(app);
+        if (test_info.status !== test_info.expectedStatus) {
+            await save_screenshots(app, test_info);
+        }
         // The test may have quit or killed it.
         if (process.exitCode === null && process.signalCode === null) {
             await stop_app(app);

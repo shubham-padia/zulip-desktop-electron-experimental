@@ -62,6 +62,14 @@ jobs:
           ${{ runner.os == 'Linux' && env.WITH_SCREEN || '' }} node --run test-keyboard
       - name: Package the app and start it
         run: ${{ runner.os == 'Linux' && env.WITH_SCREEN || '' }} node --run test-package
+      # What the app showed when an end-to-end test failed.
+      - name: Keep the screenshots
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results-${{ matrix.os }}
+          path: test-results/
+          if-no-files-found: ignore
 
   commits:
     if: github.event_name == 'pull_request'
