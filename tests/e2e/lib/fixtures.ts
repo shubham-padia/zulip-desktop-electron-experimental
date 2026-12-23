@@ -17,6 +17,7 @@ import type {Settings} from "../../../src/shared/settings.ts";
 import type {ShellState} from "../../../src/shared/shell_ipc.ts";
 
 import {AppErrors} from "./app_errors.ts";
+import {run_between_events} from "./between_events.ts";
 import {start_once_if_broken} from "./failed_start.ts";
 import {FakeZulipServer} from "./fake_zulip_server.ts";
 import {internet_trap} from "./internet_trap.ts";
@@ -177,6 +178,7 @@ const process_ids = new WeakMap<ElectronApplication, number>();
 export async function start_app(switches: string[]): Promise<ElectronApplication> {
     const args = [...switches, ...(await internet_trap.switches()), REPOSITORY_ROOT];
     const app = await start_once_if_broken(async () => _electron.launch({args}));
+    run_between_events(app);
     const child = app.process();
     try {
         process_ids.set(app, await app.evaluate(() => process.pid));

@@ -14,6 +14,10 @@ to write one.
 
 [AGENTS.md](../AGENTS.md) lists the commands that run them all.
 
+Playwright reaches the main process through a debugger, which could interrupt the
+app in the middle of a function. `tests/e2e/lib/between_events.ts` makes the code
+in `app.evaluate()` wait for the app, like a click of a user.
+
 ## Run only a part
 
 ```bash
