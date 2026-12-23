@@ -536,3 +536,35 @@ test("the user can stop a page that opens one dialog after another", async ({app
     }, web_contents);
     expect(checkbox_labels).toEqual(["", "Don't let this organization open more dialogs"]);
 });
+
+test("a page without its own background is readable in the dark theme", async ({
+    app,
+    shell,
+    servers,
+}) => {
+    const page = await wait_for_shown_page(app, servers[0]!.url);
+    const web_contents = await get_web_contents(app, servers[0]!.url);
+    await shell.evaluate(async () => desktop_app.update_settings({theme: "dark"}));
+    // The page is empty in this corner.  Chromium may not have drawn it yet.
+    await expect(async () => {
+        const corner = await web_contents.evaluate(async (contents) => {
+            const image = await contents.capturePage({x: 0, y: 0, width: 1, height: 1});
+            return [...image.toBitmap().subarray(0, 3)];
+        });
+        expect(corner).toEqual([0xff, 0xff, 0xff]);
+    }).toPass();
+
+    // A picture of a page that is loading would still show the last one.
+    const colors = await app.evaluateHandle(({BrowserWindow, WebContentsView}, contents) => {
+        const view = BrowserWindow.getAllWindows()[0]!
+            .contentView.children.filter((child) => child instanceof WebContentsView)
+            .find(({webContents}) => webContents === contents)!;
+        const calls: string[] = [];
+        view.setBackgroundColor = (color) => {
+            calls.push(color);
+        };
+        return calls;
+    }, web_contents);
+    await page.reload();
+    await expect.poll(async () => colors.jsonValue()).toEqual(["#1c1c1c", "#ffffff"]);
+});

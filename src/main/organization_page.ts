@@ -14,7 +14,7 @@ import {
 } from "../shared/organization_ipc.ts";
 import {may_play_notification_sounds} from "../shared/settings.ts";
 
-import {background_color} from "./background_color.ts";
+import {LOADED_PAGE_COLOR, background_color} from "./background_color.ts";
 import {apply_custom_css} from "./custom_css.ts";
 import type {IdleMonitor} from "./idle_monitor.ts";
 import {has_nothing_to_lose, is_login_page, is_waiting_for_email} from "./links.ts";
@@ -69,6 +69,7 @@ export class OrganizationPage extends EventEmitter<{
     // The web app sends a count while it loads, which is not news.  It sends
     // none if there are no unread messages.
     #has_loaded = false;
+    #has_content = false;
     // The last count of the web app, also after it has reloaded itself.  Then it
     // may only send its first count when it has loaded.
     #known_unread_count = 0;
@@ -241,9 +242,13 @@ export class OrganizationPage extends EventEmitter<{
         return parse_invitation(this.view.webContents.getURL(), this.url) !== undefined;
     }
 
-    // What the user sees until the page has something to show.
+    // What the user sees until the page has something to show, and behind it.
     update_background_color(): void {
-        this.view.setBackgroundColor(background_color("organization", this.#settings.current));
+        this.view.setBackgroundColor(
+            this.#has_content
+                ? LOADED_PAGE_COLOR
+                : background_color("organization", this.#settings.current),
+        );
     }
 
     update_account_name(): void {
@@ -417,6 +422,8 @@ export class OrganizationPage extends EventEmitter<{
                 page_url: contents.getURL(),
             });
             this.#has_loaded = false;
+            this.#has_content = false;
+            this.update_background_color();
             this.was_used = false;
             // The web app adds this when it reloads itself.  Any other page sends
             // its first count while it loads, or none if everything was read.
@@ -424,6 +431,10 @@ export class OrganizationPage extends EventEmitter<{
             if (search_parameters?.get("state_data") !== "deferred") {
                 this.#known_unread_count = 0;
             }
+        });
+        contents.on("dom-ready", () => {
+            this.#has_content = true;
+            this.update_background_color();
         });
         contents.on("did-finish-load", () => {
             this.#has_loaded = true;

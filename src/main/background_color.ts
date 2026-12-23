@@ -9,6 +9,10 @@ const COLORS = {
     organization: {light: "#f0f0f0", dark: "#1c1c1c"},
 };
 
+// Pages expect this from a browser.  One that sets no background of its own has
+// black text, which would be unreadable on the dark color above.
+export const LOADED_PAGE_COLOR = "#ffffff";
+
 export function background_color(part: keyof typeof COLORS, {theme}: Settings): string {
     // Setting nativeTheme.themeSource instead would also change the theme that
     // the pages of the organizations see.
