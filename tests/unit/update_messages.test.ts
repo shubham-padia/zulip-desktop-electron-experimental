@@ -235,6 +235,35 @@ test("offers the website when something fails", async (t) => {
     ]);
 });
 
+test("says so when the download fails that the user has asked for", async (t) => {
+    t.mock.method(console, "error", () => undefined);
+    const {messages, dialogs, return_to_window} = await start(
+        t,
+        {
+            async download() {
+                throw new Error("net::ERR_INTERNET_DISCONNECTED");
+            },
+        },
+        {auto_update: false},
+        ["Download", "Cancel"],
+    );
+    return_to_window();
+    await messages.check();
+    await setImmediate();
+    assert.deepEqual(dialogs, [
+        "Zulip 6.0.1 is available. You have version 6.0.0.",
+        "Couldn't download Zulip 6.0.1. Check your internet connection, then try again.",
+    ]);
+});
+
+test("does not ask after the user turns off automatic updates", async (t) => {
+    const {settings, dialogs, return_to_window} = await start(t, {}, {}, ["Not now"]);
+    settings.update({auto_update: false});
+    return_to_window();
+    await setImmediate();
+    assert.deepEqual(dialogs, []);
+});
+
 test("stays quiet when an automatic download fails", async (t) => {
     t.mock.method(console, "error", () => undefined);
     const {dialogs, return_to_window} = await start(t, {

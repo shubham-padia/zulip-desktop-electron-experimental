@@ -181,11 +181,22 @@ test("closes the pages before it starts the installer", async (t) => {
 });
 
 test("goes on if the installer does not start", async (t) => {
+    const log_error = t.mock.method(console, "error", () => undefined);
     const {auto_updater, source, steps} = start(t);
+    auto_updater.update_file.resolve([]);
+    await source.download();
     auto_updater.install_error = new Error("EACCES");
+    const listener_count = auto_updater.listenerCount("error");
     await assert.rejects(source.install(), /EACCES/);
+    assert.equal(auto_updater.listenerCount("error"), listener_count);
     assert.deepEqual(steps, ["close pages", "install", "open pages"]);
+    // Otherwise, it would try again when the app quits.
     assert.equal(auto_updater.autoInstallOnAppQuit, false);
+
+    // The caller logs this error, but nobody waits for the next one.
+    assert.equal(log_error.mock.callCount(), 0);
+    auto_updater.emit("error", new Error("EPERM"));
+    assert.equal(log_error.mock.callCount(), 1);
 });
 
 test("logs an error once, without the headers from the server", async (t) => {
@@ -219,6 +230,7 @@ test("leaves Linux packages to the package manager, but not an AppImage", async 
         environment: {APPIMAGE: "/missing/Zulip.AppImage", APPDIR: "/tmp/.mount_ZulipAbc"},
     });
     assert.equal(app_image.source.updated_by_package_manager, false);
+    assert.equal(app_image.auto_updater.forceDevUpdateConfig, false);
     assert.equal(app_image.source.can_replace_app(), false);
     await assert.rejects(app_image.source.download(), /read-only/);
 });

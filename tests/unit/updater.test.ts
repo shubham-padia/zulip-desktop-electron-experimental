@@ -286,6 +286,18 @@ test("stops downloading a version that it could not install", async (t) => {
     assert.deepEqual(next_updater.status, {status: "ready", version});
 });
 
+test("a quit without an update that is ready is no failed attempt", async (t) => {
+    const {history, updater} = await start_updater(t, {
+        find_update: async () => UPDATE,
+        managed_settings: {auto_update: false},
+    });
+    await updater.check();
+    assert.deepEqual(updater.status, {status: "available", ...UPDATE});
+    updater.record_quit();
+    updater.record_quit();
+    assert.equal(history.has_failed(UPDATE.version), false);
+});
+
 test("offers beta versions only to people who want them", async (t) => {
     const {settings, updater} = await start_updater(t, {
         find_update: async () => ({version: "6.1.0-beta.1"}),
@@ -372,13 +384,50 @@ test("drops a download that the user no longer wants", async (t) => {
 });
 
 test("asks again after the user turns off automatic updates", async (t) => {
-    const {settings, updater} = await start_updater(t, {find_update: async () => UPDATE});
+    const download = t.mock.fn(async () => undefined);
+    const {settings, updater} = await start_updater(t, {find_update: async () => UPDATE, download});
     settings.update({auto_update: false});
     assert.deepEqual(updater.status, {status: "available", ...UPDATE});
     // The user agrees to this one.
     await updater.download();
+    // A second click has nothing to do.
+    await updater.download();
+    assert.equal(download.mock.callCount(), 2);
     settings.update({start_hidden: true});
     assert.deepEqual(updater.status, {status: "ready", ...UPDATE});
+});
+
+test("drops a download that the user stopped wanting before it was ready", async (t) => {
+    const download = Promise.withResolvers<undefined>();
+    const {settings, updater} = await start_updater(t, {
+        find_update: async () => UPDATE,
+        download: async () => download.promise,
+    });
+    settings.update({auto_update: false});
+    download.resolve(undefined);
+    await setImmediate();
+    assert.deepEqual(updater.status, {status: "available", ...UPDATE});
+});
+
+test("an answer about one version does not count for the next", async (t) => {
+    t.mock.method(console, "error", () => undefined);
+    let version = UPDATE.version;
+    const {settings, updater} = await start_updater(t, {
+        find_update: async () => ({version}),
+        async install() {
+            throw new Error("EACCES");
+        },
+    });
+    settings.update({auto_update: false});
+    await updater.download();
+    await updater.install();
+
+    version = "6.0.2";
+    settings.update({auto_update: true});
+    await setImmediate();
+    assert.deepEqual(updater.status, {status: "ready", version});
+    settings.update({auto_update: false});
+    assert.deepEqual(updater.status, {status: "available", version});
 });
 
 test("keeps a download that it cannot take back", async (t) => {
