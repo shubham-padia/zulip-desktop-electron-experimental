@@ -10,6 +10,7 @@ import {
     SECOND_ACCOUNT_ID,
     answer_questions,
     expect,
+    get_web_contents,
     test,
     wait_for_accounts,
     wait_for_page,
@@ -43,10 +44,8 @@ test("adds another account on the same server", async ({app, shell, servers}) =>
 
 test("stays on a new account when the shell learns of it late", async ({app, shell, servers}) => {
     // The answer to a request can arrive before a message that was sent earlier.
-    const messages = await app.evaluateHandle(({webContents}) => {
-        const contents = webContents
-            .getAllWebContents()
-            .find((candidate) => candidate.getURL().startsWith("app://shell"))!;
+    const shell_contents = await get_web_contents(app, "app://shell");
+    const messages = await shell_contents.evaluateHandle((contents) => {
         const send = contents.send.bind(contents);
         const waiting: Parameters<typeof send>[] = [];
         contents.send = (...message) => {

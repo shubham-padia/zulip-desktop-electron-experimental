@@ -6,6 +6,7 @@ import {inspect, promisify} from "node:util";
 
 import {
     type ElectronApplication,
+    type JSHandle,
     type Page,
     _electron,
     test as base,
@@ -428,6 +429,21 @@ export async function wait_for_page(app: ElectronApplication, origin: string): P
         expect(page, `a page of ${origin}`).toBeDefined();
     }).toPass();
     return page!;
+}
+
+// Returns what the main process has for a page, to do what Playwright cannot do
+// with the page itself.
+export async function get_web_contents(
+    app: ElectronApplication,
+    origin: string,
+): Promise<JSHandle<Electron.WebContents>> {
+    return app.evaluateHandle(
+        ({webContents}, page_origin) =>
+            webContents
+                .getAllWebContents()
+                .find((contents) => contents.getURL().startsWith(page_origin))!,
+        origin,
+    );
 }
 
 // Returns the pages of both accounts on a server, for has_second_account.

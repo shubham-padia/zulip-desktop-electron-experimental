@@ -7,6 +7,7 @@ import type {Settings} from "../../src/shared/settings.ts";
 
 import {
     expect,
+    get_web_contents,
     make_read_only,
     pretend_window_is_focused,
     record_opened_links,
@@ -300,15 +301,11 @@ test("zooms and reloads only the active organization", async ({app, servers}) =>
         servers.map(async (server) => wait_for_page(app, server.url)),
     );
     const zoom_levels = async (): Promise<number[]> =>
-        app.evaluate(
-            ({webContents}, urls) =>
-                urls.map((url) =>
-                    webContents
-                        .getAllWebContents()
-                        .find((contents) => contents.getURL().startsWith(url))!
-                        .getZoomLevel(),
-                ),
-            servers.slice(0, 2).map((server) => server.url),
+        Promise.all(
+            servers.slice(0, 2).map(async ({url}) => {
+                const web_contents = await get_web_contents(app, url);
+                return web_contents.evaluate((contents) => contents.getZoomLevel());
+            }),
         );
     await wait_for_open_page(app);
     await click_menu_item(app, "Zoom in");
@@ -408,15 +405,13 @@ test("zooms with Ctrl and the mouse wheel", async ({app, servers}) => {
     const {url} = servers[0]!;
     await wait_for_page(app, url);
     // On macOS, the mouse wheel of Playwright does not cause this event.
-    const zoom_level = await app.evaluate(({webContents}, page_url) => {
-        const contents = webContents
-            .getAllWebContents()
-            .find((candidate) => candidate.getURL().startsWith(page_url))!;
+    const web_contents = await get_web_contents(app, url);
+    const zoom_level = await web_contents.evaluate((contents) => {
         contents.emit("zoom-changed", {}, "in");
         contents.emit("zoom-changed", {}, "in");
         contents.emit("zoom-changed", {}, "out");
         return contents.getZoomLevel();
-    }, url);
+    });
     expect(zoom_level).toBe(0.5);
 });
 

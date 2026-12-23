@@ -3,6 +3,7 @@ import type {OrganizationSummary} from "../../src/shared/shell_ipc.ts";
 import {
     answer_questions,
     expect,
+    get_web_contents,
     pretend_window_is_focused,
     show_state,
     test,
@@ -176,14 +177,12 @@ test("explains what is wrong, and when the app tries again", async ({app, shell,
 test("tells an expired certificate from one that starts later", async ({app, shell, servers}) => {
     const [{url} = {url: ""}] = servers;
     await wait_for_page(app, url);
+    const web_contents = await get_web_contents(app, url);
     // Chromium only checks the dates if it trusts the certificate, and nobody
     // sells one with wrong dates.
     async function refuse_certificate(valid_from: number): Promise<void> {
-        await app.evaluate(
-            ({webContents}, {page_url, validStart}) => {
-                const contents = webContents
-                    .getAllWebContents()
-                    .find((candidate) => candidate.getURL().startsWith(page_url))!;
+        await web_contents.evaluate(
+            (contents, {page_url, validStart}) => {
                 const error = "ERR_CERT_DATE_INVALID";
                 contents.emit("certificate-error", {}, page_url, error, {validStart});
                 contents.emit("did-fail-load", {}, -201, error, page_url, true);
@@ -345,25 +344,16 @@ test("leaves an address that keeps crashing", async ({app, shell, servers, app_e
     app_errors.expect("The page of an organization stopped working (");
     const {url} = servers[0]!;
     const page = await wait_for_page(app, url);
+    const web_contents = await get_web_contents(app, url);
     const problem = shell.getByRole("heading", {name: "Stopped working"});
     async function crash(): Promise<void> {
-        await app.evaluate(({webContents}, organization_url) => {
-            webContents
-                .getAllWebContents()
-                .find((contents) => contents.getURL().startsWith(organization_url))!
-                .forcefullyCrashRenderer();
-        }, url);
+        await web_contents.evaluate((contents) => {
+            contents.forcefullyCrashRenderer();
+        });
         await expect(problem).toBeVisible();
     }
     const current_url = async (): Promise<string> =>
-        app.evaluate(
-            ({webContents}, organization_url) =>
-                webContents
-                    .getAllWebContents()
-                    .find((contents) => contents.getURL().startsWith(organization_url))!
-                    .getURL(),
-            url,
-        );
+        web_contents.evaluate((contents) => contents.getURL());
 
     await page.goto(`${url}/conversation`);
     await crash();
@@ -382,10 +372,8 @@ test("waits longer each time a page crashes", async ({app, shell, servers, app_e
     const {url} = servers[0]!;
     await wait_for_page(app, url);
     // Remembers how long the app wants to wait, and does not wait.
-    const waits = await app.evaluateHandle(({webContents}, organization_url) => {
-        const contents = webContents
-            .getAllWebContents()
-            .find((candidate) => candidate.getURL().startsWith(organization_url))!;
+    const web_contents = await get_web_contents(app, url);
+    const waits = await web_contents.evaluateHandle((contents) => {
         const record: number[] = [];
         const original_set_timeout = setTimeout;
         contents.on("did-finish-load", () => {
@@ -407,7 +395,7 @@ test("waits longer each time a page crashes", async ({app, shell, servers, app_e
         });
         contents.forcefullyCrashRenderer();
         return record;
-    }, url);
+    });
     await expect
         .poll(async () => (await waits.jsonValue()).slice(0, 5))
         .toEqual([5000, 5000, 10_000, 15_000, 25_000]);
@@ -417,16 +405,11 @@ test("waits longer each time a page crashes", async ({app, shell, servers, app_e
 test("waits for a page that does not respond", async ({app, shell, servers}) => {
     const {url} = servers[0]!;
     await wait_for_page(app, url);
+    const web_contents = await get_web_contents(app, url);
     async function emit(event: "responsive" | "unresponsive"): Promise<void> {
-        await app.evaluate(
-            ({webContents}, options) => {
-                webContents
-                    .getAllWebContents()
-                    .find((contents) => contents.getURL().startsWith(options.url))!
-                    .emit(options.event);
-            },
-            {url, event},
-        );
+        await web_contents.evaluate((contents, event_name) => {
+            contents.emit(event_name);
+        }, event);
     }
     await emit("unresponsive");
     await expect(shell.getByRole("heading", {name: "Not responding"})).toBeVisible();
@@ -460,7 +443,8 @@ test("forgets a page that crashes while it closes", async ({app, shell, servers,
     const {url} = servers[1]!;
     await wait_for_page(app, url);
     await answer_questions(app, "Disconnect");
-    const errors = await app.evaluateHandle(({webContents}, page_url) => {
+    const web_contents = await get_web_contents(app, url);
+    const errors = await web_contents.evaluateHandle((contents) => {
         const messages: string[] = [];
         process.on("unhandledRejection", (error) => {
             messages.push(String(error));
@@ -471,16 +455,13 @@ test("forgets a page that crashes while it closes", async ({app, shell, servers,
             value: (callback: () => void, delay: number) =>
                 set_timeout(callback, Math.min(delay, 500)),
         });
-        const contents = webContents
-            .getAllWebContents()
-            .find((item) => item.getURL().startsWith(page_url))!;
         const close = contents.close.bind(contents);
         contents.close = () => {
             contents.emit("render-process-gone", {}, {reason: "crashed"});
             close();
         };
         return messages;
-    }, url);
+    });
     await shell.evaluate(async () =>
         desktop_app.disconnect_organization({organization_id: "id-of-Working"}),
     );

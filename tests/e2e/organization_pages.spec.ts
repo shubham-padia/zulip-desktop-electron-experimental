@@ -2,6 +2,7 @@ import type {ShellState} from "../../src/shared/shell_ipc.ts";
 
 import {
     expect,
+    get_web_contents,
     pretend_window_is_focused,
     start_app,
     stop_app,
@@ -74,16 +75,11 @@ test("a video ends when the window leaves the full screen", async ({app, shell, 
             document.title = "Left the full screen";
         };
     });
+    const web_contents = await get_web_contents(app, url);
     const emit_on_page = async (event: string): Promise<void> =>
-        app.evaluate(
-            ({webContents}, {page_url, event_name}) => {
-                webContents
-                    .getAllWebContents()
-                    .find((contents) => contents.getURL().startsWith(page_url))!
-                    .emit(event_name);
-            },
-            {page_url: url, event_name: event},
-        );
+        web_contents.evaluate((contents, event_name) => {
+            contents.emit(event_name);
+        }, event);
     const leave_with_window = async (): Promise<void> =>
         app.evaluate(({BrowserWindow}) => {
             BrowserWindow.getAllWindows()[0]!.emit("leave-full-screen");
@@ -114,25 +110,23 @@ test("a video in full screen brings no notice about F11", async ({
     app_errors.expect("Could not end the full screen of a page.");
     const {url} = servers[0]!;
     await wait_for_shown_page(app, url);
+    const web_contents = await get_web_contents(app, url);
     // Linux sends the event of the window first, both for entering and leaving.
     const set_full_screen = async (
         is_full_screen: boolean,
         {is_video}: {is_video: boolean},
     ): Promise<void> =>
         app.evaluate(
-            ({BrowserWindow, webContents}, options) => {
+            ({BrowserWindow}, options) => {
                 const window = BrowserWindow.getAllWindows()[0]!;
                 const verb = options.is_full_screen ? "enter" : "leave";
                 window.isFullScreen = () => options.is_full_screen;
                 window.emit(`${verb}-full-screen`);
                 if (options.is_video) {
-                    webContents
-                        .getAllWebContents()
-                        .find((contents) => contents.getURL().startsWith(options.page_url))!
-                        .emit(`${verb}-html-full-screen`);
+                    options.contents.emit(`${verb}-html-full-screen`);
                 }
             },
-            {page_url: url, is_full_screen, is_video},
+            {contents: web_contents, is_full_screen, is_video},
         );
     // The notice goes away by itself, so remember whether it was ever there.
     const record = await shell.evaluateHandle(() => {
@@ -183,36 +177,33 @@ test("the shell gets the keyboard when the page with the focus goes away", async
 }) => {
     await wait_for_shown_page(app, servers[0]!.url);
     // The window is hidden, so nothing in it really has the focus.
-    const record = await app.evaluateHandle(({BrowserWindow, webContents}, url) => {
+    const web_contents = await get_web_contents(app, servers[0]!.url);
+    const record = await app.evaluateHandle(({BrowserWindow}, contents) => {
         const new_record = {has_page_focus: true};
-        webContents
-            .getAllWebContents()
-            .find((contents) => contents.getURL().startsWith(url))!.isFocused = () =>
-            new_record.has_page_focus;
+        contents.isFocused = () => new_record.has_page_focus;
         BrowserWindow.getAllWindows()[0]!.webContents.focus = () => {
             new_record.has_page_focus = false;
         };
         return new_record;
-    }, servers[0]!.url);
+    }, web_contents);
     await shell.getByRole("button", {name: "Second"}).click();
     await expect.poll(async () => record.jsonValue()).toEqual({has_page_focus: false});
 });
 
 test("the page gets the keyboard when the user comes back", async ({app, shell, servers}) => {
     await wait_for_page(app, servers[0]!.url);
+    const web_contents = await get_web_contents(app, servers[0]!.url);
     const count_focus_calls = async (): Promise<number> =>
-        app.evaluate(({BrowserWindow, webContents}, url) => {
+        app.evaluate(({BrowserWindow}, contents) => {
             let count = 0;
             // The window of a test never has the focus.
             BrowserWindow.getAllWindows()[0]!.isFocused = () => true;
-            webContents
-                .getAllWebContents()
-                .find((contents) => contents.getURL().startsWith(url))!.focus = () => {
+            contents.focus = () => {
                 count += 1;
             };
             BrowserWindow.getAllWindows()[0]!.emit("focus");
             return count;
-        }, servers[0]!.url);
+        }, web_contents);
     await expect.poll(count_focus_calls).toBe(1);
 
     // The user may be typing an address.
@@ -470,7 +461,8 @@ test("the user can stop a page that opens one dialog after another", async ({app
     await wait_for_page(app, servers[1]!.url);
     // Playwright answers the dialogs of a page itself, so this tells Electron
     // about them in the way that Chromium does.
-    const checkbox_labels = await app.evaluate(async ({dialog, webContents}, url) => {
+    const web_contents = await get_web_contents(app, servers[1]!.url);
+    const checkbox_labels = await app.evaluate(async ({dialog}, page_contents) => {
         const labels: (string | undefined)[] = [];
         dialog.showMessageBox = async (
             window: Electron.BaseWindow | Electron.MessageBoxOptions,
@@ -480,9 +472,7 @@ test("the user can stop a page that opens one dialog after another", async ({app
             labels.push(shown_options?.checkboxLabel);
             return {response: 0, checkboxChecked: labels.length === 2};
         };
-        const contents: Electron.WebContents & NodeJS.EventEmitter = webContents
-            .getAllWebContents()
-            .find((candidate) => candidate.getURL().startsWith(url))!;
+        const contents: Electron.WebContents & NodeJS.EventEmitter = page_contents;
         for (let count = 0; count < 3; count += 1) {
             await new Promise<void>((resolve) => {
                 const info = {frame: contents.mainFrame, dialogType: "alert", messageText: "Hi"};
@@ -492,6 +482,6 @@ test("the user can stop a page that opens one dialog after another", async ({app
             });
         }
         return labels;
-    }, servers[1]!.url);
+    }, web_contents);
     expect(checkbox_labels).toEqual(["", "Don't let this organization open more dialogs"]);
 });

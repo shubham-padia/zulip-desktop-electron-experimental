@@ -1,6 +1,6 @@
 import type {ElectronApplication} from "@playwright/test";
 
-import {expect, test, wait_for_page} from "./lib/fixtures.ts";
+import {expect, get_web_contents, test, wait_for_page} from "./lib/fixtures.ts";
 
 test.use({organization_names: ["Example", "Other"]});
 
@@ -91,8 +91,8 @@ test("adds a word to the dictionary of every organization", async ({app, servers
         }
         return added_words;
     });
-    await app.evaluate(({webContents}, url) => {
-        const contents = webContents.getAllWebContents().find((c) => c.getURL().startsWith(url))!;
+    const web_contents = await get_web_contents(app, servers[0]!.url);
+    await web_contents.evaluate((contents) => {
         contents.emit(
             "context-menu",
             {},
@@ -108,7 +108,7 @@ test("adds a word to the dictionary of every organization", async ({app, servers
                 frame: null,
             },
         );
-    }, servers[0]!.url);
+    });
     await expect.poll(menus.labels).toContain("R&&D");
     await menus.click("Add to dictionary");
     // The shell has its own session.

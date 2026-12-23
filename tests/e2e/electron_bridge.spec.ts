@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
-import {expect, test, wait_for_page} from "./lib/fixtures.ts";
+import {expect, get_web_contents, test, wait_for_page} from "./lib/fixtures.ts";
 
 test.use({organization_names: ["Example"]});
 
@@ -107,19 +107,17 @@ test("ignores messages from other sites", async ({app, shell, servers}) => {
     const {url} = servers[0]!;
     await wait_for_page(app, url);
     // Other sites do not get the bridge, so send the message without it.
+    const web_contents = await get_web_contents(app, url);
     async function send_unread_count(origin: string, unread_count: number): Promise<void> {
-        await app.evaluate(
-            ({webContents}, options) => {
-                webContents
-                    .getAllWebContents()
-                    .find((contents) => contents.getURL().startsWith(options.url))!
-                    .ipc.emit(
-                        "page-message:unread_count",
-                        {senderFrame: {parent: null, origin: options.origin}},
-                        options.unread_count,
-                    );
+        await web_contents.evaluate(
+            ({ipc}, options) => {
+                ipc.emit(
+                    "page-message:unread_count",
+                    {senderFrame: {parent: null, origin: options.origin}},
+                    options.unread_count,
+                );
             },
-            {url, origin, unread_count},
+            {origin, unread_count},
         );
     }
     await send_unread_count(url, 1);
@@ -139,11 +137,9 @@ test("passes commands from the app to the web app", async ({app, servers}) => {
         return commands;
     });
     // The menu sends this.
-    await app.evaluate(({webContents}, url) => {
-        webContents
-            .getAllWebContents()
-            .find((contents) => contents.getURL().startsWith(url))!
-            .send("web-app-command", "show-keyboard-shortcuts");
-    }, servers[0]!.url);
+    const web_contents = await get_web_contents(app, servers[0]!.url);
+    await web_contents.evaluate((contents) => {
+        contents.send("web-app-command", "show-keyboard-shortcuts");
+    });
     await expect.poll(async () => received.jsonValue()).toEqual(["show-keyboard-shortcuts"]);
 });

@@ -1,18 +1,12 @@
-import {expect, test, wait_for_page} from "./lib/fixtures.ts";
+import {expect, get_web_contents, test, wait_for_page} from "./lib/fixtures.ts";
 
 test.use({organization_names: ["Example"]});
 
 test("the spelling checker follows its setting", async ({app, servers, shell}) => {
     await wait_for_page(app, servers[0]!.url);
+    const web_contents = await get_web_contents(app, servers[0]!.url);
     const is_enabled = async (): Promise<boolean> =>
-        app.evaluate(
-            ({webContents}, url) =>
-                webContents
-                    .getAllWebContents()
-                    .find((contents) => contents.getURL().startsWith(url))!
-                    .session.isSpellCheckerEnabled(),
-            servers[0]!.url,
-        );
+        web_contents.evaluate(({session}) => session.isSpellCheckerEnabled());
     await expect.poll(is_enabled).toBe(true);
     const chosen_languages = async (): Promise<readonly string[]> =>
         shell.evaluate(async () => (await desktop_app.get_spelling_languages()).chosen);
@@ -31,17 +25,9 @@ test("the spelling checker uses the chosen languages", async ({app, servers, she
     await shell.evaluate(async () =>
         desktop_app.update_settings({spelling_languages: ["fr", "not-a-language"]}),
     );
+    const web_contents = await get_web_contents(app, servers[0]!.url);
     await expect
-        .poll(async () =>
-            app.evaluate(
-                ({webContents}, url) =>
-                    webContents
-                        .getAllWebContents()
-                        .find((contents) => contents.getURL().startsWith(url))!
-                        .session.getSpellCheckerLanguages(),
-                servers[0]!.url,
-            ),
-        )
+        .poll(async () => web_contents.evaluate(({session}) => session.getSpellCheckerLanguages()))
         .toEqual(["fr"]);
 });
 

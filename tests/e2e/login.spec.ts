@@ -4,6 +4,7 @@ import {encrypt_token} from "../lib/encrypt_token.ts";
 
 import {
     expect,
+    get_web_contents,
     record_opened_links,
     test,
     wait_for_page,
@@ -16,21 +17,19 @@ test("finishes a login that happened in the browser", async ({app, servers}) => 
     const page = await wait_for_page(app, servers[0]!.url);
     // Stands in for the clipboard and the focus of the person who runs the
     // tests.
-    const computer = await app.evaluateHandle(({clipboard, webContents}, url) => {
+    const web_contents = await get_web_contents(app, servers[0]!.url);
+    const computer = await app.evaluateHandle(({clipboard}, contents) => {
         const state = {clipboard_text: "", is_focused: false, focus_checks: 0, clipboard_reads: 0};
         clipboard.readText = async () => {
             state.clipboard_reads += 1;
             return state.clipboard_text;
         };
-        const contents = webContents
-            .getAllWebContents()
-            .find((candidate) => candidate.getURL().startsWith(url))!;
         contents.isFocused = () => {
             state.focus_checks += 1;
             return state.is_focused;
         };
         return state;
-    }, servers[0]!.url);
+    }, web_contents);
 
     const login = await page.evaluateHandle(() => {
         const {key, pasted} = electron_bridge.decrypt_clipboard(1);
@@ -146,17 +145,16 @@ test("opens the browser for a login page that is still loading", async ({app, sh
 test("stops reading the clipboard when the page is gone", async ({app, servers}) => {
     const {url} = servers[0]!;
     const page = await wait_for_page(app, url);
-    const clipboard_reads = await app.evaluateHandle(({clipboard, webContents}, page_url) => {
+    const web_contents = await get_web_contents(app, url);
+    const clipboard_reads = await app.evaluateHandle(({clipboard}, contents) => {
         const record = {count: 0};
         clipboard.readText = async () => {
             record.count += 1;
             return "something private";
         };
-        webContents
-            .getAllWebContents()
-            .find((contents) => contents.getURL().startsWith(page_url))!.isFocused = () => true;
+        contents.isFocused = () => true;
         return record;
-    }, url);
+    }, web_contents);
     const read_count = async (): Promise<number> => (await clipboard_reads.jsonValue()).count;
     await page.evaluate(() => {
         electron_bridge.decrypt_clipboard(1);

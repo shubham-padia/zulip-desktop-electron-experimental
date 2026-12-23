@@ -7,6 +7,7 @@ import {
     answer_questions,
     test as base,
     expect,
+    get_web_contents,
     pretend_window_is_focused,
     read_start_messages,
     wait_for_page,
@@ -169,11 +170,10 @@ test("the page gets the keyboard after the menu of an organization", async ({
 }) => {
     await wait_for_shown_page(app, servers[0]!.url);
     await pretend_window_is_focused(app);
-    const record = await app.evaluateHandle(({Menu, webContents}, url) => {
+    const web_contents = await get_web_contents(app, servers[0]!.url);
+    const record = await app.evaluateHandle(({Menu}, contents) => {
         const new_record = {focus_count: 0, close_menu: (): void => undefined, menu_count: 0};
-        webContents
-            .getAllWebContents()
-            .find((contents) => contents.getURL().startsWith(url))!.focus = () => {
+        contents.focus = () => {
             new_record.focus_count += 1;
         };
         Menu.prototype.popup = (options) => {
@@ -181,7 +181,7 @@ test("the page gets the keyboard after the menu of an organization", async ({
             new_record.menu_count += 1;
         };
         return new_record;
-    }, servers[0]!.url);
+    }, web_contents);
     const counts = async (): Promise<{menu_count: number; focus_count: number}> =>
         record.evaluate(({menu_count, focus_count}) => ({menu_count, focus_count}));
     const close_menu = async (): Promise<void> =>

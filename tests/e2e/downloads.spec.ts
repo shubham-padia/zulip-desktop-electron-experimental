@@ -12,6 +12,7 @@ import {
     test as base,
     delete_directory,
     expect,
+    get_web_contents,
     pretend_window_is_focused,
     record_system_notifications,
     wait_for_page,
@@ -53,9 +54,9 @@ async function answer_download_questions(
     app: ElectronApplication,
     organization_url: string,
 ): Promise<{default_paths: () => Promise<string[]>; titles: () => Promise<string[]>}> {
-    const record = await app.evaluateHandle(({webContents}, url) => {
+    const web_contents = await get_web_contents(app, organization_url);
+    const record = await web_contents.evaluateHandle((contents) => {
         const questions: {default_path: string; title: string}[] = [];
-        const contents = webContents.getAllWebContents().find((c) => c.getURL().startsWith(url))!;
         contents.session.on("will-download", (event, item) => {
             if (item.getSavePath() === "" && !event.defaultPrevented) {
                 const {defaultPath: default_path, title} = item.getSaveDialogOptions();
@@ -64,7 +65,7 @@ async function answer_download_questions(
             }
         });
         return questions;
-    }, organization_url);
+    });
     return {
         async default_paths() {
             const questions = await record.jsonValue();
@@ -365,11 +366,9 @@ test.describe("asks before it saves a file", () => {
         server.files_gate = answer;
         const page = await wait_for_shown_page(app, server.url);
         // Acts like a dialog for the first file that stays open.
-        const record = await app.evaluateHandle(({webContents}, page_url) => {
+        const web_contents = await get_web_contents(app, server.url);
+        const record = await web_contents.evaluateHandle((contents) => {
             const new_record = {ignored_count: 0, question_count: 0};
-            const contents = webContents
-                .getAllWebContents()
-                .find((candidate) => candidate.getURL().startsWith(page_url))!;
             contents.session.on("will-download", (event, item) => {
                 if (event.defaultPrevented) {
                     new_record.ignored_count += 1;
@@ -385,7 +384,7 @@ test.describe("asks before it saves a file", () => {
                 }
             });
             return new_record;
-        }, server.url);
+        });
         await record_system_notifications(app);
         const download_small_file = async (): Promise<void> =>
             page.evaluate(() => {
@@ -419,11 +418,9 @@ test.describe("asks before it saves a file", () => {
         server!.files.set("/other/report.txt", "content");
         const page = await wait_for_shown_page(app, server!.url);
         // Acts like a dialog that the user cancels.
-        const record = await app.evaluateHandle(({webContents}, page_url) => {
+        const web_contents = await get_web_contents(app, server!.url);
+        const record = await web_contents.evaluateHandle((contents) => {
             const new_record = {ignored_count: 0, question_count: 0};
-            const contents = webContents
-                .getAllWebContents()
-                .find((candidate) => candidate.getURL().startsWith(page_url))!;
             contents.session.on("will-download", (event, item) => {
                 if (event.defaultPrevented) {
                     new_record.ignored_count += 1;
@@ -433,7 +430,7 @@ test.describe("asks before it saves a file", () => {
                 }
             });
             return new_record;
-        }, server!.url);
+        });
         await click_link(page, "/other/report.txt");
         await expect
             .poll(async () => record.jsonValue())
@@ -478,16 +475,14 @@ test.describe("ignores a download", () => {
         app: ElectronApplication,
         organization_url: string,
     ): Promise<() => Promise<number>> {
-        const record = await app.evaluateHandle(({webContents}, url) => {
+        const web_contents = await get_web_contents(app, organization_url);
+        const record = await web_contents.evaluateHandle((contents) => {
             const new_record = {ignored_count: 0};
-            const contents = webContents
-                .getAllWebContents()
-                .find((candidate) => candidate.getURL().startsWith(url))!;
             contents.session.on("will-download", (event) => {
                 new_record.ignored_count += event.defaultPrevented ? 1 : 0;
             });
             return new_record;
-        }, organization_url);
+        });
         return async () => record.evaluate(({ignored_count}) => ignored_count);
     }
 
