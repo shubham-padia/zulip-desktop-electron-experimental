@@ -340,6 +340,16 @@ test("ignores a position of the window without coordinates", (t) => {
     assert.equal(file.read(), undefined);
 });
 
+test("starts without the position of the window if the old one is damaged", (t) => {
+    t.mock.method(console, "error", () => undefined);
+    for (const content of ["", "\0\0\0", "null", '{"isMaximized": "yes"}']) {
+        const {old_directory} = make_profile(t, {"window-state.json": content});
+        const file = new JsonFile(path.join(old_directory, "..", "state", "window.json"));
+        import_window_state(old_directory, file, DEFAULT_BOUNDS);
+        assert.equal(file.read(), undefined);
+    }
+});
+
 test("starts without the position of the window if it cannot be saved", (t) => {
     const log_error = t.mock.method(console, "error", () => undefined);
     const {old_directory} = make_profile(t, {
