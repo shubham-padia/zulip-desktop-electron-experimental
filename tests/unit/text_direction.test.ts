@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
 
-import {text_direction} from "../../src/shell/text_direction.ts";
+import {text_direction} from "../../src/shared/text_direction.ts";
 
 test("some languages are written from right to left", () => {
     assert.equal(text_direction("ar"), "rtl");

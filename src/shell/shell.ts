@@ -6,6 +6,7 @@ import {is_failure} from "../shared/connection.ts";
 import {$t, set_language} from "../shared/i18n.ts";
 import {managed_configuration_problem_title} from "../shared/managed_configuration_problem.ts";
 import type {OrganizationSummary, ShellState} from "../shared/shell_ipc.ts";
+import {text_direction} from "../shared/text_direction.ts";
 
 import {
     add_organization_announcement,
@@ -32,7 +33,6 @@ import {set_draw} from "./redraw.ts";
 import {run, with_pending_settings} from "./requests.ts";
 import {handle_escape, search_announcement, settings_page} from "./settings/page.ts";
 import {open_settings} from "./settings/state.ts";
-import {text_direction} from "./text_direction.ts";
 import {draw_unread_image} from "./unread_image.ts";
 import {current_view, show_view} from "./view.ts";
 import {follow_web_area, report_content_bounds} from "./web_area.ts";
