@@ -27,6 +27,12 @@ It keeps its data apart from an installed copy of Zulip.
   and settings for everybody who uses a computer.
 - [Packaging and releases](docs/releasing.md)
 
+## Contributing
+
+[AGENTS.md](AGENTS.md) explains the checks, the rules for the code and what a
+commit should look like. They follow
+[Zulip's contributor guide](https://zulip.readthedocs.io/en/latest/contributing/contributing.html).
+
 ## License
 
 Zulip is distributed under the [Apache 2.0 license](LICENSE).
