@@ -3,19 +3,17 @@ import path from "node:path";
 
 import {test as base, expect, read_start_messages} from "./lib/fixtures.ts";
 
-const test = base.extend<{damaged_file: string | null; damage: string; has_backup: boolean}>({
-    damaged_file: [null, {option: true}],
+const test = base.extend<{damaged_file: string; damage: string; has_backup: boolean}>({
+    damaged_file: ["organizations.json", {option: true}],
     // What the file has in it.
     damage: ["{", {option: true}],
     has_backup: [false, {option: true}],
     async user_data_directory({user_data_directory, damaged_file, damage, has_backup}, use) {
-        if (damaged_file !== null) {
-            const file_path = path.join(user_data_directory, "state", damaged_file);
-            if (has_backup) {
-                await fs.copyFile(file_path, `${file_path}.backup`);
-            }
-            await fs.writeFile(file_path, damage);
+        const file_path = path.join(user_data_directory, "state", damaged_file);
+        if (has_backup) {
+            await fs.copyFile(file_path, `${file_path}.backup`);
         }
+        await fs.writeFile(file_path, damage);
         await use(user_data_directory);
     },
 });
@@ -23,8 +21,6 @@ const test = base.extend<{damaged_file: string | null; damage: string; has_backu
 test.use({organization_names: ["First", "Second"]});
 
 test.describe("with a damaged list", () => {
-    test.use({damaged_file: "organizations.json"});
-
     test("says why the organizations are gone", async ({
         app,
         shell,
