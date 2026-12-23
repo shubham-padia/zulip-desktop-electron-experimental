@@ -160,6 +160,9 @@ export class OrganizationPage extends EventEmitter<{
         this.view = new WebContentsView({
             webPreferences: {
                 session: organization_session,
+                // Otherwise, Chromium only keeps the compiled scripts of the web app
+                // from the second time that it loads them.
+                v8CacheOptions: "bypassHeatCheck",
                 preload: path.join(import.meta.dirname, "../preload/organization.cjs"),
                 // A dialog of a page covers the window, also while another
                 // organization is on screen.  With this, the user can stop a page
