@@ -15,18 +15,9 @@ import {
 import {may_play_notification_sounds} from "../shared/settings.ts";
 
 import {background_color} from "./background_color.ts";
-import {BurstLimiter} from "./burst_limiter.ts";
 import {apply_custom_css} from "./custom_css.ts";
-import {open_in_browser} from "./external_browser.ts";
 import type {IdleMonitor} from "./idle_monitor.ts";
-import {
-    action_for_navigation,
-    action_for_new_window,
-    has_nothing_to_lose,
-    is_browser_login_link,
-    is_login_page,
-    is_waiting_for_email,
-} from "./links.ts";
+import {has_nothing_to_lose, is_login_page, is_waiting_for_email} from "./links.ts";
 import {wait_for_login_token} from "./login_token.ts";
 import {
     handle_login_token_requests,
@@ -36,15 +27,12 @@ import {
 } from "./organization_ipc.ts";
 import type {Organization} from "./organization_store.ts";
 import {PageConnection} from "./page_connection.ts";
+import {PageLinks} from "./page_links.ts";
 import {zoom_with_mouse_wheel} from "./page_zoom.ts";
 import {organization_page_may_use, set_permission_policy} from "./permissions.ts";
 import {PRESS_EVENT_TYPES} from "./press_events.ts";
 import {parse_invitation} from "./server_settings.ts";
 import type {SettingsStore} from "./settings_store.ts";
-
-// How many links a page can open in this time.
-const MAXIMUM_LINKS = 5;
-const LINK_INTERVAL_MILLISECONDS = 10_000;
 
 // The web app of one organization.  It keeps running while another
 // organization is on screen, so that its notifications and unread count work.
@@ -86,18 +74,12 @@ export class OrganizationPage extends EventEmitter<{
     #known_unread_count = 0;
     readonly #settings: SettingsStore;
     readonly #idle_monitor: IdleMonitor;
-    readonly #is_in_use: () => boolean;
-    readonly #open_in_app: (url: string) => boolean;
     readonly #get_account_name: () => string | null;
     #sent_account_name: string | null = null;
-    readonly #link_limiter = new BurstLimiter(MAXIMUM_LINKS, LINK_INTERVAL_MILLISECONDS);
     readonly #connection: PageConnection;
+    readonly #links: PageLinks;
     // Ends the wait for a login token when the page no longer needs it.
     #login_abort_controller = new AbortController();
-    // What the login page wanted to open while the user was elsewhere.
-    #waiting_login_link: string | undefined;
-    // Whether the user has done anything since the page last opened such a link.
-    #may_open_login_link = true;
     #is_closing = false;
 
     constructor({
@@ -127,8 +109,6 @@ export class OrganizationPage extends EventEmitter<{
         this.url = organization.url;
         this.#settings = settings;
         this.#idle_monitor = idle_monitor;
-        this.#is_in_use = is_in_use;
-        this.#open_in_app = open_in_app;
         this.#get_account_name = get_account_name;
         const {origin} = new URL(organization.url);
         const organization_session = session.fromPartition(organization.session_partition);
@@ -161,7 +141,12 @@ export class OrganizationPage extends EventEmitter<{
             },
         });
         this.update_background_color();
-        this.#handle_links(organization.url);
+        this.#links = new PageLinks({
+            contents: this.view.webContents,
+            organization_url: organization.url,
+            is_in_use,
+            open_in_app,
+        });
         handle_page_messages(this.view.webContents, origin, {
             unread_count: (unread_count) => {
                 const has_new_messages =
@@ -298,11 +283,7 @@ export class OrganizationPage extends EventEmitter<{
 
     // Call this when the user comes back to the page.
     open_waiting_login_link(): void {
-        this.#may_open_login_link = true;
-        const url = this.#waiting_login_link;
-        if (url !== undefined && this.#is_in_use()) {
-            this.#open_link(url);
-        }
+        this.#links.open_waiting_login_link();
     }
 
     // Opens the web app's own settings.
@@ -326,7 +307,7 @@ export class OrganizationPage extends EventEmitter<{
     }
 
     reload(): void {
-        this.#may_open_login_link = true;
+        this.#links.allow_login_link();
         if (is_failure(this.connection)) {
             this.retry_now();
         } else if (!this.#leave_finished_sign_up()) {
@@ -335,7 +316,7 @@ export class OrganizationPage extends EventEmitter<{
     }
 
     reload_without_cache(): void {
-        this.#may_open_login_link = true;
+        this.#links.allow_login_link();
         if (is_failure(this.connection)) {
             this.retry_now();
         } else if (!this.#leave_finished_sign_up()) {
@@ -409,14 +390,13 @@ export class OrganizationPage extends EventEmitter<{
         void this.#connection.load(new URL("/login/", this.url).href);
     }
 
-    // Forgets what belonged to the last page.  This comes before the connection
-    // tells anybody that there is a new one.
     #watch_page(): void {
         const contents = this.view.webContents;
+        // Forget what belonged to the last page, before the connection tells
+        // anybody that there is a new one.
         contents.on("did-navigate", () => {
             this.is_process_gone = false;
             this.#login_abort_controller.abort();
-            this.#waiting_login_link = undefined;
             // The new page may be a login page, which has no unread messages.
             this.#set_unread_count(0);
             this.is_logged_out = is_login_page({
@@ -437,6 +417,11 @@ export class OrganizationPage extends EventEmitter<{
         });
         contents.on("render-process-gone", () => {
             this.is_process_gone = true;
+        });
+        contents.on("input-event", (_event, {type}) => {
+            if (PRESS_EVENT_TYPES.has(type)) {
+                this.was_used = true;
+            }
         });
         // A script can close its page like a window.
         contents.once("destroyed", () => {
@@ -480,68 +465,5 @@ export class OrganizationPage extends EventEmitter<{
     #set_unread_count(unread_count: number): void {
         this.unread_count = unread_count;
         this.emit("change");
-    }
-
-    #handle_links(organization_url: string): void {
-        const contents = this.view.webContents;
-        contents.on("input-event", (_event, {type}) => {
-            if (PRESS_EVENT_TYPES.has(type)) {
-                this.was_used = true;
-            }
-            if (type === "mouseDown" || type === "rawKeyDown") {
-                this.#may_open_login_link = true;
-            }
-        });
-        contents.on("will-navigate", (event) => {
-            const action = action_for_navigation({
-                organization_url,
-                current_url: contents.getURL(),
-                target_url: event.url,
-            });
-            if (action === "open_in_browser") {
-                event.preventDefault();
-                this.#open_link(event.url);
-            }
-        });
-        contents.setWindowOpenHandler(({url}) => {
-            const action = action_for_new_window({
-                organization_url,
-                current_url: contents.getURL(),
-                target_url: url,
-            });
-            if (action === "download") {
-                contents.downloadURL(url);
-            } else {
-                this.#open_link(url);
-            }
-            return {action: "deny"};
-        });
-    }
-
-    #open_link(url: string): void {
-        // Zulip's login page opens a link without a click, so this cannot ask
-        // for one.  The page may have loaded slowly, and says that the user has
-        // to go on in the browser.
-        if (
-            is_browser_login_link({
-                organization_url: this.url,
-                current_url: this.view.webContents.getURL(),
-                target_url: url,
-            })
-        ) {
-            if (!this.#is_in_use() || !this.#may_open_login_link) {
-                this.#waiting_login_link = url;
-                return;
-            }
-            this.#may_open_login_link = false;
-            this.#waiting_login_link = undefined;
-        }
-        if (!this.#is_in_use() || !this.#link_limiter.try_next()) {
-            console.error("Ignoring a link that nobody clicked.");
-            return;
-        }
-        if (!this.#open_in_app(url)) {
-            void open_in_browser(url);
-        }
     }
 }

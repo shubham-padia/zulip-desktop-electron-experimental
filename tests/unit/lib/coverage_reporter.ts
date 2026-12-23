@@ -37,6 +37,7 @@ const NOT_FULLY_COVERED = new Set([
     "main/organization_menu.ts",
     "main/organization_page.ts",
     "main/organization_pages.ts",
+    "main/page_links.ts",
     "main/page_zoom.ts",
     "main/permissions.ts",
     "main/press_events.ts",
