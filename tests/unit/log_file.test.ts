@@ -53,6 +53,21 @@ test("starts a new file also if an earlier run filled the last one", (t) => {
     );
 });
 
+test("the app goes on if it cannot save a log", (t) => {
+    const log_error = t.mock.method(console, "error", () => undefined);
+    const directory = path.join(make_temporary_directory(t), "logs");
+    // A file is in the way of the folder.
+    fs.writeFileSync(directory, "");
+    const shown: unknown[] = [];
+    const log_console = make_console((value) => {
+        shown.push(value);
+    });
+    write_log_file(directory, log_console);
+    assert.equal(log_error.mock.callCount(), 1);
+    log_console.warn("Still here");
+    assert.deepEqual(shown, ["Still here"]);
+});
+
 test("leaves out messages while there are too many", (t) => {
     const directory = make_temporary_directory(t);
     const log_console = make_console();

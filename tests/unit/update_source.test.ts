@@ -218,6 +218,16 @@ test("logs an error once, without the headers from the server", async (t) => {
     );
 });
 
+test("logs what electron-updater does, without the headers from the server", (t) => {
+    const log = t.mock.method(console, "log", () => undefined);
+    const warn = t.mock.method(console, "warn", () => undefined);
+    const {logger} = start(t).auto_updater;
+    logger!.info('Found version 6.0.1\nHeaders: {"set-cookie": "secret"}');
+    logger!.warn('No checksum\nHeaders: {"set-cookie": "secret"}');
+    assert.deepEqual(log.mock.calls[0]!.arguments, ["Found version 6.0.1"]);
+    assert.deepEqual(warn.mock.calls[0]!.arguments, ["No checksum"]);
+});
+
 test("leaves Linux packages to the package manager, but not an AppImage", async (t) => {
     const executable_path = "/tmp/.mount_ZulipAbc/zulip";
     const {auto_updater, source} = start(t, {platform: "linux", executable_path});

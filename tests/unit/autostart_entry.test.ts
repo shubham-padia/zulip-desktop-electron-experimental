@@ -73,3 +73,11 @@ Terminal=false`;
         old_entry.replace("/tmp/.mount_ZulipXyz/zulip", '"/home/me/Zulip-6.0.1.AppImage"'),
     );
 });
+
+test("reports an entry that it cannot read", (t) => {
+    // Nobody can read a folder like a file.
+    const file_path = make_temporary_directory(t);
+    assert.throws(() => {
+        update_autostart_entry(file_path, APP_IMAGE);
+    }, /EISDIR/);
+});

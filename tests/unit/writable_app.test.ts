@@ -35,3 +35,10 @@ test("knows whether the user may replace the app", {skip}, (t) => {
         fs.chmodSync(directory, 0o700);
     }
 });
+
+test("leaves the question to the installer where it cannot know", () => {
+    const executable_path = "/missing/zulip";
+    for (const platform of ["win32", "linux"] as const) {
+        assert.equal(is_app_writable({platform, executable_path, app_image_path: undefined}), true);
+    }
+});

@@ -123,6 +123,17 @@ test("does not bring back an organization that was removed", async (t) => {
     assert.deepEqual(store.organizations, []);
 });
 
+test("does not ask about an organization that was removed", async (t) => {
+    const fetch = t.mock.fn(answer);
+    const {store, organization, refresher} = set_up(t, fetch);
+    refresher.refresh();
+    refresher.refresh();
+    store.remove(organization.organization_id);
+    t.mock.timers.tick(3000);
+    await wait_for_refresh();
+    assert.equal(fetch.mock.callCount(), 1);
+});
+
 type FakeServer = {
     // The address that it calls its own.
     realm_uri: string;

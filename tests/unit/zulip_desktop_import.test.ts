@@ -225,6 +225,24 @@ test("reports that the list cannot be saved", (t) => {
     assert.equal(import_files(), true);
 });
 
+test("says that something is missing even if it cannot save that", (t) => {
+    const log_error = t.mock.method(console, "error", () => undefined);
+    const {import_file, import_files} = make_profile(t, {"domain.json": "{"});
+    t.mock.method(import_file, "write", () => {
+        throw new Error("The disk is full.");
+    });
+    assert.equal(import_files(), true);
+    assert.equal(log_error.mock.callCount(), 2);
+});
+
+test("keeps no settings if the user never chose any", (t) => {
+    const {old_directory, file} = make_profile(t, {
+        "settings.json": JSON.stringify({appLanguage: "en"}),
+    });
+    assert.deepEqual(import_settings(old_directory, file), {is_damaged: false});
+    assert.equal(fs.existsSync(file.file_path), false);
+});
+
 test("imports the settings once", (t) => {
     const {old_directory} = make_profile(t, {
         "settings.json": JSON.stringify({quitOnClose: true, startMinimized: "yes"}),

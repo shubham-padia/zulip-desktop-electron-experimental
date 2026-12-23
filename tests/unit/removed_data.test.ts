@@ -128,3 +128,23 @@ test("finishes what the app was deleting when it stopped", async (t) => {
     await setImmediate();
     assert.deepEqual(next_app.cleared_partitions, [session_partition]);
 });
+
+test("deletes the data again if it could not save that it is gone", async (t) => {
+    const log_error = t.mock.method(console, "error", () => undefined);
+    const file = make_file(t);
+    const organizations = new OrganizationStore(file);
+    const {organization_id, session_partition} = add_organization(organizations);
+    const app = run_app(organizations, async () => undefined);
+    organizations.remove(organization_id);
+    t.mock.method(file, "write").mock.mockImplementationOnce(() => {
+        throw new Error("The disk is full.");
+    });
+    await setImmediate();
+    assert.equal(log_error.mock.callCount(), 1);
+    // Nothing of it is left, so the user does not have to know.
+    assert.equal(app.failure_count(), 0);
+
+    const next_app = run_app(new OrganizationStore(file), async () => undefined);
+    await setImmediate();
+    assert.deepEqual(next_app.cleared_partitions, [session_partition]);
+});

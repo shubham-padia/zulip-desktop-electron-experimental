@@ -270,6 +270,23 @@ test("changes nothing when saving fails", (t) => {
     assert.deepEqual(names(store), ["first", "second"]);
 });
 
+test("goes on when it cannot save a new name", (t) => {
+    const log_error = t.mock.method(console, "error", () => undefined);
+    const file = make_file(t);
+    const store = new OrganizationStore(file);
+    const {organization_id} = store.add(make_server_settings("first"));
+    t.mock.method(file, "write").mock.mockImplementationOnce(() => {
+        throw new Error("The disk is full.");
+    });
+    const user = {full_name: "Ada Lovelace", email: "ada@example.com"};
+    store.set_user(organization_id, user);
+    assert.equal(log_error.mock.callCount(), 1);
+    assert.deepEqual(store.organizations[0]!.user, user);
+    // The app tries again when it quits.
+    store.save_users();
+    assert.deepEqual(new OrganizationStore(file).organizations[0]!.user, user);
+});
+
 test("opens another organization even when that cannot be saved", (t) => {
     t.mock.method(console, "error", () => undefined);
     const file = make_file(t);

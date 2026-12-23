@@ -24,6 +24,16 @@ test("translates a string, or falls back to English", (t) => {
     assert.equal($t({defaultMessage: "Not translated yet"}), "Not translated yet");
 });
 
+test("uses English for a translation that is broken", (t) => {
+    const log_error = t.mock.method(console, "error", () => undefined);
+    set_language("de", {"Hello {name}": "Hallo {name"});
+    t.after(() => {
+        set_language("en", {});
+    });
+    assert.equal($t({defaultMessage: "Hello {name}"}, {name: "Ada"}), "Hello Ada");
+    assert.notEqual(log_error.mock.callCount(), 0);
+});
+
 test("keeps the parts of a sentence with links in order", () => {
     const parts = $t_html(
         {defaultMessage: "<first>Find</first> or <second>create</second>"},

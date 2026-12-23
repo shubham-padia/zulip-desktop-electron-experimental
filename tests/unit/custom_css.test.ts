@@ -35,8 +35,6 @@ function start(
     settings: SettingsStore;
     css_path: string;
     dialogs: (string | undefined)[];
-    // Lets each check of the file finish that has started.
-    finish_checks: () => Promise<void>;
 } {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), "zulip-custom-css-test-"));
     t.after(() => {
@@ -53,17 +51,22 @@ function start(
     handle_missing_css(pages, settings, new FakeWindow(), async ({detail}) => {
         dialogs.push(detail);
     });
+    return {pages, settings, css_path, dialogs};
+}
+
+// Returns a function that lets each check of the file finish that has started.
+function follow_checks(t: TestContext): () => Promise<void> {
     const access = t.mock.method(fs_promises, "access");
-    async function finish_checks(): Promise<void> {
+    return async () => {
         assert.notEqual(access.mock.callCount(), 0);
         await Promise.allSettled(access.mock.calls.map(async ({result}) => result));
         await setImmediate();
-    }
-    return {pages, settings, css_path, dialogs, finish_checks};
+    };
 }
 
 test("shows one dialog when several pages miss the file at the same time", async (t) => {
-    const {pages, settings, css_path, dialogs, finish_checks} = start(t);
+    const {pages, settings, css_path, dialogs} = start(t);
+    const finish_checks = follow_checks(t);
     const changed = once(settings, "change");
     for (let count = 0; count < 5; count += 1) {
         pages.emit("custom_css_missing");
@@ -78,7 +81,8 @@ test("shows one dialog when several pages miss the file at the same time", async
 });
 
 test("keeps a file that the user chooses during the check", async (t) => {
-    const {pages, settings, css_path, dialogs, finish_checks} = start(t);
+    const {pages, settings, css_path, dialogs} = start(t);
+    const finish_checks = follow_checks(t);
     pages.emit("custom_css_missing");
     await Promise.resolve();
     const new_path = `${css_path}.new`;
@@ -89,7 +93,8 @@ test("keeps a file that the user chooses during the check", async (t) => {
 });
 
 test("uses the file again if it is back when the user is there", async (t) => {
-    const {pages, settings, css_path, dialogs, finish_checks} = start(t);
+    const {pages, settings, css_path, dialogs} = start(t);
+    const finish_checks = follow_checks(t);
     fs.writeFileSync(css_path, "");
     for (const update_count of [1, 2]) {
         pages.emit("custom_css_missing");
@@ -102,7 +107,8 @@ test("uses the file again if it is back when the user is there", async (t) => {
 });
 
 test("keeps the file that an administrator chose", async (t) => {
-    const {pages, settings, css_path, dialogs, finish_checks} = start(t, {is_managed: true});
+    const {pages, settings, css_path, dialogs} = start(t, {is_managed: true});
+    const finish_checks = follow_checks(t);
     pages.emit("custom_css_missing");
     await Promise.resolve();
     await finish_checks();
@@ -112,7 +118,8 @@ test("keeps the file that an administrator chose", async (t) => {
 
 test("does not say that it stopped using the file if it could not save that", async (t) => {
     const log_error = t.mock.method(console, "error", () => undefined);
-    const {pages, settings, dialogs, finish_checks} = start(t);
+    const {pages, settings, dialogs} = start(t);
+    const finish_checks = follow_checks(t);
     t.mock.method(settings, "update", () => {
         throw new Error("The disk is full.");
     });
@@ -120,5 +127,16 @@ test("does not say that it stopped using the file if it could not save that", as
     await Promise.resolve();
     await finish_checks();
     assert.equal(log_error.mock.callCount(), 1);
+    assert.deepEqual(dialogs, []);
+});
+
+test("does nothing if the user removes the file during the wait", async (t) => {
+    const {pages, settings, dialogs} = start(t);
+    pages.emit("custom_css_missing");
+    settings.update({custom_css_path: null});
+    // Another page reports the same file while the app waits.
+    pages.emit("custom_css_missing");
+    await setImmediate();
+    assert.equal(pages.update_count, 0);
     assert.deepEqual(dialogs, []);
 });

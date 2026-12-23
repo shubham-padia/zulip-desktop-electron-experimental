@@ -115,6 +115,11 @@ test("reports each kind of failure", async () => {
         http_status: 502,
     });
 
+    const fetch_nothing = async (): Promise<Response> => new Response(null, {status: 204});
+    assert.deepEqual(await fetch_server_settings(fetch_nothing, "https://example.com"), {
+        status: "not_zulip",
+    });
+
     const fetch_page = async (): Promise<Response> => new Response("<html>");
     assert.deepEqual(await fetch_server_settings(fetch_page, "https://example.com"), {
         status: "not_zulip",

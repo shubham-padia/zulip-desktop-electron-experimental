@@ -202,6 +202,21 @@ for (const [name, bounds] of [
     });
 }
 
+test("tries again after it could not save the state", (t) => {
+    const {file, start_app} = set_up(t);
+    const log_error = t.mock.method(console, "error", () => undefined);
+    const window = start_app();
+    window.emit("show");
+    t.mock.method(file, "write").mock.mockImplementationOnce(() => {
+        throw new Error("The disk is full.");
+    });
+    window.setBounds(BOUNDS);
+    t.mock.timers.tick(500);
+    assert.equal(log_error.mock.callCount(), 1);
+    window.emit("close");
+    assert.deepEqual(file.read()?.["bounds"], BOUNDS);
+});
+
 test("writes to the disk only when the state has changed", (t) => {
     const {file, start_app} = set_up(t);
     const write = t.mock.method(file, "write");
