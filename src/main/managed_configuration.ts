@@ -34,11 +34,22 @@ const file_schema = z.extend(legacy_settings_schema, {
     presetOrganizations: z.optional(z.array(z.string())),
 });
 
-// zulip-desktop connects directly if the fields for a manual proxy are empty.
-function without_empty_proxy(settings: Record<string, unknown>): Record<string, unknown> {
+function complete_proxy(settings: Record<string, unknown>): Record<string, unknown> {
     const {proxy_mode, proxy_pac_url, proxy_rules} = settings;
-    return proxy_mode === "manual" && proxy_pac_url === "" && proxy_rules === ""
-        ? {...settings, proxy_mode: "direct"}
+    if (proxy_mode !== "manual") {
+        return settings;
+    }
+    if (proxy_pac_url === "" && proxy_rules === "") {
+        // zulip-desktop connects directly then.
+        return {...settings, proxy_mode: "direct"};
+    }
+    const has_address = [proxy_pac_url, proxy_rules].some(
+        (address) => address !== undefined && address !== "",
+    );
+    // Without this, the user's own script or exceptions would lead around the
+    // proxy of the administrator.
+    return has_address
+        ? {proxy_pac_url: "", proxy_rules: "", proxy_bypass_rules: "", ...settings}
         : settings;
 }
 
@@ -57,7 +68,7 @@ export function read_managed_configuration(file_path: string): ManagedConfigurat
             JSON.parse(content),
         );
         return {
-            settings: without_empty_proxy(convert_legacy_settings(legacy_settings)),
+            settings: complete_proxy(convert_legacy_settings(legacy_settings)),
             organization_addresses: addresses,
             is_damaged: false,
         };

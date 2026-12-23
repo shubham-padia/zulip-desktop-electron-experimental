@@ -61,6 +61,28 @@ test("uses no proxy if the fields for it are empty", (t) => {
     }
 });
 
+test("does not mix its proxy with the fields of the user", (t) => {
+    const script = "http://proxy.example.com/a.pac";
+    const rules = "http://proxy.example.com:3128";
+    const empty_fields = {proxy_pac_url: "", proxy_rules: "", proxy_bypass_rules: ""};
+    for (const [chosen_fields, settings] of [
+        [{proxyRules: rules}, {...empty_fields, proxy_rules: rules}],
+        [
+            {proxyPAC: script, proxyBypass: "*.example.com"},
+            {...empty_fields, proxy_pac_url: script, proxy_bypass_rules: "*.example.com"},
+        ],
+        // Then the user chooses the proxy.
+        [{}, {}],
+    ]) {
+        const content = JSON.stringify({useManualProxy: true, ...chosen_fields});
+        assert.deepEqual(read_content(t, content), {
+            settings: {proxy_mode: "manual", ...settings},
+            organization_addresses: [],
+            is_damaged: false,
+        });
+    }
+});
+
 const damaged = {
     settings: {proxy_mode: "manual", proxy_pac_url: "", proxy_rules: "", auto_update: false},
     organization_addresses: [],
