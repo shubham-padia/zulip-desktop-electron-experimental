@@ -375,7 +375,7 @@ async function connect(
         if (!is_wanted()) {
             return undefined;
         }
-        return await finish(desktop_app.add_organization({url}));
+        return await finish(desktop_app.add_organization({url, address}));
     } catch (error) {
         console.error(error);
         return {status: "unknown"};

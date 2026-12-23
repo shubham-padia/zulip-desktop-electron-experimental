@@ -4,6 +4,7 @@ import {test} from "node:test";
 import {
     type ServerSettingsResult,
     fetch_server_settings,
+    parse_invitation,
     parse_organization_address,
 } from "../../src/main/server_settings.ts";
 
@@ -36,6 +37,39 @@ test("understands addresses the way people type them", () => {
         "https://iago:secret@zulip.example.com",
     ]) {
         assert.equal(parse_organization_address(address), undefined, address);
+    }
+});
+
+test("finds the invitation in an address", () => {
+    const url = "https://example.zulipchat.com";
+    const key = "abcdefghijklmnopqrstu234";
+    const invitations = {
+        [`${url}/join/${key}/`]: `${url}/join/${key}/`,
+        [` example.zulipchat.com/join/${key} `]: `${url}/join/${key}`,
+        [`${url}/accounts/do_confirm/${key}`]: `${url}/accounts/do_confirm/${key}`,
+        [`${url}/join/${"0a".repeat(20)}/`]: `${url}/join/${"0a".repeat(20)}/`,
+        [`${url}/join/${key}/?next=/logout#narrow`]: `${url}/join/${key}/`,
+    };
+    for (const [address, invitation] of Object.entries(invitations)) {
+        assert.equal(parse_invitation(address, url), invitation);
+    }
+    for (const address of [
+        "",
+        "example",
+        url,
+        `${url}/join/`,
+        `${url}/join/short/`,
+        `${url}/join/${key}/more/`,
+        `${url}/join/${key}/../../logout/`,
+        `${url}/join/%61${key.slice(1)}/`,
+        `${url}/other/join/${key}/`,
+        `${url}/accounts/deactivate/${key}`,
+        // Another organization has to answer for its own invitations.
+        `https://other.zulipchat.com/join/${key}/`,
+        `http://example.zulipchat.com/join/${key}/`,
+        `${url}:8443/join/${key}/`,
+    ]) {
+        assert.equal(parse_invitation(address, url), undefined, address);
     }
 });
 

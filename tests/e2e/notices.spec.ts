@@ -41,7 +41,7 @@ test("a new organization ends the notice about an earlier problem", async ({
     await server.start();
     await shell.evaluate(async (url) => {
         await desktop_app.find_organization({address: url});
-        await desktop_app.add_organization({url});
+        await desktop_app.add_organization({url, address: url});
     }, server.url);
     await expect(shell.getByRole("button", {name: "New"})).toBeVisible();
     await expect(shell.getByRole("alert")).toBeHidden();

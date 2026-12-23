@@ -130,7 +130,7 @@ test("says which organization is loading", async ({app, shell}) => {
     await server.start();
     await shell.evaluate(async (url) => {
         await desktop_app.find_organization({address: url});
-        await desktop_app.add_organization({url});
+        await desktop_app.add_organization({url, address: url});
     }, server.url);
     await expect(shell.getByRole("main")).toHaveText(/^\s*Loading .*Slow/u);
 
@@ -150,7 +150,7 @@ test("loads a missing icon once the server is back", async ({app, shell}) => {
     };
     await shell.evaluate(async (url) => {
         await desktop_app.find_organization({address: url});
-        await desktop_app.add_organization({url});
+        await desktop_app.add_organization({url, address: url});
     }, server.url);
     const page = await wait_for_page(app, server.url);
     await expect.poll(async () => (await new_organization())?.connection.status).toBe("ready");
@@ -433,7 +433,7 @@ test("offers to reload a page whose server never answers", async ({app, shell}) 
     await server.start();
     await shell.evaluate(async (url) => {
         await desktop_app.find_organization({address: url});
-        await desktop_app.add_organization({url});
+        await desktop_app.add_organization({url, address: url});
         const {organizations} = await desktop_app.get_state();
         const {organization_id} = organizations.at(-1)!;
         await desktop_app.set_active_organization({organization_id});

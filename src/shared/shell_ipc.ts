@@ -129,9 +129,10 @@ export type ShellRequests = {
     // The languages that the user can choose from.
     get_languages: {params: undefined; result: readonly Language[]};
     find_organization: {params: {address: string}; result: FindOrganizationResult};
-    // Takes the URL of an organization that find_organization has found.
+    // Takes the URL of an organization that find_organization has found, and the
+    // address that led to it.  That can be an invitation, which this opens.
     // Returns why the organization could not be saved, or null.
-    add_organization: {params: {url: string}; result: SaveFailure | null};
+    add_organization: {params: {url: string; address: string}; result: SaveFailure | null};
     // Adds the server of this organization once more, for another login.
     add_account: {params: {organization_id: string}; result: SaveFailure | null};
     // For when the computer is online again.
@@ -201,7 +202,7 @@ export const shell_request_schemas: {
     get_translation: z.undefined(),
     get_languages: z.undefined(),
     find_organization: z.object({address: z.string()}),
-    add_organization: z.object({url: z.string()}),
+    add_organization: z.object({url: z.string(), address: z.string()}),
     add_account: z.object({organization_id: z.string()}),
     retry_failed_connections: z.undefined(),
     retry_connection: z.object({organization_id: z.string()}),

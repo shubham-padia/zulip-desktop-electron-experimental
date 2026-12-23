@@ -40,7 +40,7 @@ import {confirm_reset, reset_app, restart_this_app} from "./reset_app.ts";
 import {is_other_copy_running} from "./running_copy.ts";
 import {save_and_show_logs, save_logs} from "./save_logs.ts";
 import {secure_fetch} from "./secure_fetch.ts";
-import {type Fetch, UNKNOWN_VERSION} from "./server_settings.ts";
+import {type Fetch, UNKNOWN_VERSION, parse_invitation} from "./server_settings.ts";
 import {SettingsStore} from "./settings_store.ts";
 import {
     handle_shell_requests,
@@ -557,7 +557,14 @@ function connect_shell({
         get_languages: () => app_language.languages,
         get_spelling_languages: () => list_spelling_languages(settings, shell.session),
         find_organization: async (params) => finder.find(params),
-        add_organization: (params) => report_added(finder.add(params)),
+        add_organization({url, address}) {
+            const failure = report_added(finder.add({url}));
+            const invitation = parse_invitation(address, url);
+            if (failure === null && invitation !== undefined) {
+                pages.active_page?.open_view(invitation);
+            }
+            return failure;
+        },
         add_account: (params) => report_added(finder.add_account(params)),
         retry_failed_connections() {
             pages.retry_failed_connections();

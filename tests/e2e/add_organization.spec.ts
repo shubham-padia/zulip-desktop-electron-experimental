@@ -101,6 +101,27 @@ test("shows an organization before the user connects", async ({app, shell}) => {
     await expect.poll(() => app.windows()).toHaveLength(3);
 });
 
+test("opens an invitation once", async ({app, shell}) => {
+    const server = new FakeZulipServer("New organization");
+    await server.start();
+    const invitation = `${server.url}/join/abcdefghijklmnopqrstu234/`;
+    await shell.getByRole("button", {name: "Add organization"}).click();
+    await shell.getByLabel("Organization URL").fill(invitation);
+    await expect(shell.locator(".found-org")).toContainText("New organization");
+    // The app still opens the invitation when the server answers again.
+    await server.stop();
+    await shell.getByRole("button", {name: "Connect"}).click();
+    await expect(shell.getByRole("heading", {name: "Can't connect"})).toBeVisible();
+    await server.start(Number(new URL(server.url).port));
+    await shell.getByRole("button", {name: "Try now"}).click();
+    const page = await wait_for_page(app, invitation);
+    await expect(page.getByRole("heading", {name: "Zulip web app"})).toBeVisible();
+
+    const saved = await shell.evaluate(async () => desktop_app.get_state());
+    expect(saved.organizations.map(({url}) => url)).toContain(server.url);
+    await server.stop();
+});
+
 test("looks for accounts on the server that the user typed", async ({app, shell, servers}) => {
     const server = new FakeZulipServer("New organization");
     await server.start();
@@ -140,6 +161,36 @@ test("stops connecting when the user cancels", async ({shell}) => {
     await shell.evaluate(async (address) => desktop_app.find_organization({address}), server.url);
     await expect(shell.getByRole("button", {name: "Slow"})).toBeHidden();
     await server.stop();
+});
+
+test("does not open an invitation that the user only types again", async ({
+    app,
+    shell,
+    servers,
+}) => {
+    const [server] = servers;
+    const page = await wait_for_page(app, server!.url);
+    await page.goto(`${server!.url}/login/`);
+    const answer = Promise.withResolvers<undefined>();
+    server!.settings_gate = answer.promise;
+    const invitation = `${server!.url}/join/abcdefghijklmnopqrstu234/`;
+    const add_button = shell.getByRole("button", {name: "Add organization"});
+    const address_input = shell.getByLabel("Organization URL");
+    await add_button.click();
+    await submit(shell, invitation);
+    await shell.getByRole("button", {name: "Cancel"}).click();
+    await add_button.click();
+    await address_input.fill(invitation);
+
+    answer.resolve(undefined);
+    await shell.evaluate(async (address) => {
+        // The answer to a newer request shows that the first one has arrived.
+        await desktop_app.find_organization({address});
+        // This request comes after one for the invitation.
+        await desktop_app.get_state();
+    }, invitation);
+    await expect(address_input).toHaveValue(invitation);
+    expect(page.url()).toBe(`${server!.url}/login/`);
 });
 
 test("stops connecting when the user opens another organization", async ({shell}) => {
