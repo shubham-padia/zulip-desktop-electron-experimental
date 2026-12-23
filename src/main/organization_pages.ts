@@ -24,6 +24,7 @@ import {had_same_address} from "./organization_addresses.ts";
 import {OrganizationPage} from "./organization_page.ts";
 import {OrganizationRefresher} from "./organization_refresher.ts";
 import type {Organization, OrganizationStore} from "./organization_store.ts";
+import {pause} from "./pause.ts";
 import {RateLimiter} from "./rate_limiter.ts";
 import {secure_fetch} from "./secure_fetch.ts";
 import type {SettingsStore} from "./settings_store.ts";
@@ -36,6 +37,9 @@ const TIME_BETWEEN_NAMES_MILLISECONDS = 3000;
 
 // Saving a draft takes a few milliseconds, but a page can hang.
 const UNLOAD_LIMIT_MILLISECONDS = 1000;
+
+// Windows lets an app take five seconds before it offers to end it by force.
+const SAVE_MILLISECONDS = 500;
 
 // Keeps one page for each organization in the store, and shows the page of the
 // active one in the area that the shell leaves free.
@@ -202,6 +206,23 @@ export class OrganizationPages extends EventEmitter<{
     async close_all(): Promise<void> {
         this.#closing ??= this.#close_all();
         await this.#closing;
+    }
+
+    // Call this when the app has to end as soon as this returns.  Until then,
+    // the app cannot hear from the pages, so this can only give them some time.
+    save_drafts_now(): void {
+        const pages = this.#pages.values().toArray();
+        const sessions = new Set(pages.map(({view}) => view.webContents.session));
+        for (const page of pages) {
+            page.start_unloading();
+        }
+        pause(SAVE_MILLISECONDS);
+        // Otherwise, Chromium keeps what the pages saved in memory for some
+        // seconds before it writes it to the disk.
+        for (const session of sessions) {
+            session.flushStorageData();
+        }
+        pause(SAVE_MILLISECONDS);
     }
 
     // For when the app does not quit after all.

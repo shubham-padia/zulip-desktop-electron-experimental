@@ -325,15 +325,20 @@ export class OrganizationPage extends EventEmitter<{
 
     // Lets the web app save what the user is typing before it goes away.
     async unload_and_close(): Promise<void> {
+        const destroyed = once(this.view.webContents, "destroyed");
+        this.start_unloading();
+        await destroyed;
+    }
+
+    // Does the same without waiting for the web app.
+    start_unloading(): void {
         this.#stop();
         const contents = this.view.webContents;
         contents.on("will-prevent-unload", (event) => {
             // Without this, a page could stop the app from quitting.
             event.preventDefault();
         });
-        const destroyed = once(contents, "destroyed");
         contents.close({waitForBeforeUnload: true});
-        await destroyed;
     }
 
     #stop(): void {

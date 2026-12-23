@@ -1,3 +1,7 @@
+import {execFile} from "node:child_process";
+import path from "node:path";
+import {promisify} from "node:util";
+
 import type {ElectronApplication, Page} from "@playwright/test";
 
 import type {FakeZulipServer} from "./lib/fake_zulip_server.ts";
@@ -16,11 +20,42 @@ test.use({organization_names: ["First", "Second"], server_hostnames: ["first.loc
 
 type ElectronModule = typeof Electron.CrossProcessExports;
 
+async function end_windows_session(app: ElectronApplication): Promise<void> {
+    if (process.platform === "win32") {
+        const process_id = await app.evaluate(() => process.pid);
+        const script = path.join(import.meta.dirname, "lib/end_windows_session.ps1");
+        await promisify(execFile)("powershell.exe", [
+            "-NoProfile",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            script,
+            String(process_id),
+        ]);
+        return;
+    }
+    // Do what Electron does when it gets these messages.  The app cannot answer
+    // the test then.
+    const answer = app.evaluate(({BrowserWindow}) => {
+        BrowserWindow.getAllWindows()[0]!.emit("session-end", {reasons: ["shutdown"]});
+        process.kill(process.pid, "SIGKILL");
+    });
+    await expect(answer).rejects.toThrow();
+}
+
 // Returns once the app has quit.
 async function quit(
     app: ElectronApplication,
-    way_out: ((electron: ElectronModule) => void) | "SIGTERM",
+    way_out: ((electron: ElectronModule) => void) | "SIGTERM" | "session-end",
 ): Promise<void> {
+    if (way_out === "session-end") {
+        // Windows can need half a minute to start the script.  The script itself
+        // limits how long the app can take after that.
+        const closed = app.waitForEvent("close", {timeout: 0});
+        await end_windows_session(app);
+        await closed;
+        return;
+    }
     const closed = app.waitForEvent("close");
     if (way_out === "SIGTERM") {
         app.process().kill(way_out);
@@ -45,6 +80,7 @@ function close_window({BrowserWindow}: ElectronModule): void {
 }
 
 const ways_out = [
+    {name: "ending the session on Windows", way_out: "session-end" as const},
     {name: "quitting the app", way_out: quit_app},
     {name: "closing the window", way_out: close_window},
     // Linux asks every program to end like this before it shuts down.  Windows
@@ -63,6 +99,10 @@ for (const {name, way_out} of ways_out) {
             app,
             user_data_directory,
         }) => {
+            test.slow(
+                way_out === "session-end" && process.platform === "win32",
+                "it starts PowerShell",
+            );
             for (const server of servers) {
                 server.page_html = PAGE_WITH_DRAFT;
             }

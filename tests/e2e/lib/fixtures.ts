@@ -113,8 +113,8 @@ export const test = base.extend<Fixtures>({
         // Playwright forgets the process once it has ended.
         const process = app.process();
         await use(app);
-        // The test may have quit it.
-        if (process.exitCode === null) {
+        // The test may have quit or killed it.
+        if (process.exitCode === null && process.signalCode === null) {
             await stop_app(app);
         }
     },

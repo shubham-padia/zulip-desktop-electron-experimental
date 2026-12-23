@@ -211,6 +211,12 @@ async function run_app(): Promise<void> {
     app.on("will-quit", () => {
         organizations.save_users();
     });
+    // When the user logs out of Windows or shuts it down, Electron sends no other
+    // event, and ends the app right after this one.
+    window.on("session-end", () => {
+        organizations.save_users();
+        pages.save_drafts_now();
+    });
     delete_removed_data({
         organizations,
         get_session: (partition) => session.fromPartition(partition),
