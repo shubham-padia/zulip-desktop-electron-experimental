@@ -479,6 +479,26 @@ test("the shell gets the keyboard when the page on screen closes itself", async 
     }
 });
 
+test("a page that closes itself does not bring the window to the front", async ({
+    app,
+    shell,
+    servers,
+    app_errors,
+}) => {
+    app_errors.expect("The page of an organization has closed itself.");
+    const page = await wait_for_shown_page(app, servers[0]!.url);
+    const focus_calls = await record_focus_calls(app, "app://shell");
+    const closed = page.waitForEvent("close");
+    await page.evaluate(() => {
+        setTimeout(() => {
+            window.close();
+        }, 0);
+    });
+    await closed;
+    await expect(shell.locator(".page.is-loading")).toBeVisible();
+    expect(await focus_calls()).toBe(0);
+});
+
 test("the user can stop a page that opens one dialog after another", async ({app, servers}) => {
     await wait_for_page(app, servers[1]!.url);
     // Playwright answers the dialogs of a page itself, so this tells Electron
