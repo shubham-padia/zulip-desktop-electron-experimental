@@ -2,7 +2,7 @@ import {EventEmitter} from "node:events";
 
 import type {Certificate, RenderProcessGoneDetails, Session, WebContents} from "electron/main";
 
-import type {Connection, PageFailure} from "../shared/connection.ts";
+import type {Connection, LoadFailure, PageFailure} from "../shared/connection.ts";
 import {failure_from_error, is_failure} from "../shared/connection.ts";
 
 import {is_own_url} from "./links.ts";
@@ -40,7 +40,7 @@ type PageEvents = {
 // The parts of a WebContents that this uses, so that a test can replace it.
 type PageContents = Pick<
     WebContents,
-    "forcefullyCrashRenderer" | "getURL" | "loadURL" | "reload"
+    "forcefullyCrashRenderer" | "getURL" | "loadURL" | "reload" | "stop"
 > & {
     session: Pick<Session, "fetch">;
     on: <Name extends keyof PageEvents>(
@@ -67,6 +67,8 @@ export class PageConnection extends EventEmitter<{
     #has_started_loading = false;
     #failed_attempts = 0;
     #has_failed = false;
+    // Whether a site to log in has shown a page since the app last loaded one.
+    #is_on_login_site = false;
     #retry_timer: NodeJS.Timeout | undefined;
     // Aborted when it is too late for the answer of a server check to matter.
     #check_abort_controller = new AbortController();
@@ -122,6 +124,8 @@ export class PageConnection extends EventEmitter<{
         // An unresponsive page may still recover, with the user's work.
         if (is_failure(this.current) && this.current.status !== "unresponsive") {
             this.#failed_attempts = 0;
+            // A site to log in may still be loading, and its failure would end this.
+            this.#contents.stop();
             void this.#retry();
         }
     }
@@ -129,6 +133,7 @@ export class PageConnection extends EventEmitter<{
     // The "change" events tell how it went.
     async load(url: string): Promise<void> {
         this.#has_started_loading = true;
+        this.#is_on_login_site = false;
         try {
             await this.#contents.loadURL(url);
         } catch {
@@ -145,9 +150,12 @@ export class PageConnection extends EventEmitter<{
 
     #watch_contents(): void {
         const contents = this.#contents;
-        contents.on("did-navigate", (_event, _url, http_status) => {
+        contents.on("did-navigate", (_event, url, http_status) => {
             const previous_return_url = this.#return_url;
-            if (http_status >= 500) {
+            this.#is_on_login_site = !this.#is_own_url(url);
+            // Another site to log in can answer with an error while it checks the
+            // browser, and the user may have to do something on that page.
+            if (http_status >= 500 && this.#is_own_url(url)) {
                 this.#fail({status: "server_error", http_status});
                 if (contents.getURL() === previous_return_url) {
                     // Only this page may be broken, so do not insist on it.
@@ -178,9 +186,9 @@ export class PageConnection extends EventEmitter<{
         contents.on("certificate-error", (_event, _url, _error, certificate) => {
             this.#certificate_starts_at = certificate.validStart * 1000;
         });
-        contents.on("did-fail-load", (_event, error_code, error, _url, is_main_frame) => {
+        contents.on("did-fail-load", (_event, error_code, error, url, is_main_frame) => {
             if (is_main_frame && error_code !== ERR_ABORTED) {
-                this.#fail(failure_from_error(error));
+                this.#fail(this.#explain(failure_from_error(error), url), url);
             }
         });
         contents.on("render-process-gone", (_event, {reason}) => {
@@ -205,29 +213,52 @@ export class PageConnection extends EventEmitter<{
         });
     }
 
-    #fail(failure: PageFailure): void {
+    #is_own_url(url: string): boolean {
+        return is_own_url(this.#organization_url, url);
+    }
+
+    // Says more about a failure to load an address.
+    #explain(failure: LoadFailure, url: string): PageFailure {
+        const explained_failure =
+            failure.status === "untrusted_certificate"
+                ? {...failure, is_not_yet_valid: Date.now() < this.#certificate_starts_at}
+                : failure;
+        return this.#is_own_url(url)
+            ? explained_failure
+            : {
+                  status: "login_site_failure",
+                  failure: explained_failure,
+                  // What the user sent from a page of that site is lost, so they
+                  // have to begin again.
+                  is_retried: failure.status === "unreachable" && !this.#is_on_login_site,
+              };
+    }
+
+    #fail(failure: PageFailure, url = this.#organization_url): void {
         if (this.#is_stopped) {
             // Nothing is left to load again.
             return;
         }
         this.#stop_retrying();
         this.#has_failed = true;
-        this.#failed_attempts += 1;
-        const delay = retry_delay(this.#failed_attempts);
-        this.next_try_at = Date.now() + delay;
-        this.#retry_timer = setTimeout(() => {
-            void this.#retry();
-        }, delay);
+        if (failure.status !== "login_site_failure" || failure.is_retried) {
+            this.#failed_attempts += 1;
+            const delay = retry_delay(this.#failed_attempts);
+            this.next_try_at = Date.now() + delay;
+            this.#retry_timer = setTimeout(() => {
+                if (failure.status === "login_site_failure") {
+                    void this.#retry_login_site(url);
+                } else {
+                    void this.#retry();
+                }
+            }, delay);
+        }
         // Go back to the conversation that the user was reading.
         const failed_url = this.#contents.getURL();
-        if (is_own_url(this.#organization_url, failed_url)) {
+        if (this.#is_own_url(failed_url)) {
             this.#return_url = failed_url;
         }
-        this.#set_connection(
-            failure.status === "untrusted_certificate"
-                ? {...failure, is_not_yet_valid: Date.now() < this.#certificate_starts_at}
-                : failure,
-        );
+        this.#set_connection(failure);
     }
 
     #stop_retrying(): void {
@@ -254,11 +285,23 @@ export class PageConnection extends EventEmitter<{
             return;
         }
         if (result.status !== "ok" && result.status !== "not_zulip") {
-            this.#fail(result);
+            this.#fail(
+                result.status === "server_error"
+                    ? result
+                    : this.#explain(result, this.#organization_url),
+            );
             return;
         }
         this.#set_connection({status: "loading"});
         await this.load(this.#return_url ?? this.#organization_url);
+    }
+
+    // The page stays hidden until the site answers.  Loading the organization
+    // instead would replace the explanation with the page before.
+    async #retry_login_site(url: string): Promise<void> {
+        this.#stop_retrying();
+        this.emit("change");
+        await this.load(url);
     }
 
     #set_connection(connection: Connection): void {

@@ -3,6 +3,7 @@ import {EventEmitter} from "node:events";
 import {type TestContext, test} from "node:test";
 
 import {PageConnection} from "../../src/main/page_connection.ts";
+import type {LoadFailure} from "../../src/shared/connection.ts";
 
 const ORGANIZATION_URL = "https://chat.example.com";
 const CONVERSATION_URL = `${ORGANIZATION_URL}/#narrow/is/starred`;
@@ -20,6 +21,7 @@ class FakePage extends EventEmitter {
     readonly loaded_urls: string[] = [];
     reload_count = 0;
     crash_count = 0;
+    stop_count = 0;
     is_server_up = true;
     readonly session = {
         fetch: async (): Promise<Response> => {
@@ -44,6 +46,10 @@ class FakePage extends EventEmitter {
 
     reload(): void {
         this.reload_count += 1;
+    }
+
+    stop(): void {
+        this.stop_count += 1;
     }
 
     forcefullyCrashRenderer(): void {
@@ -145,11 +151,102 @@ test("does not insist on a page that the server cannot show", async (t) => {
     assert.deepEqual(page.loaded_urls, [CONVERSATION_URL, ORGANIZATION_URL]);
 });
 
-test("does not go back to a page of another site", async (t) => {
-    const {page, wait} = follow_page(t);
-    page.arrive("https://login.example.org/", 500);
-    await wait(5000);
+test("leaves a site to log in that has a problem to the user", async (t) => {
+    const {page, connection, wait} = follow_page(t);
+    const login_url = "https://login.example.net/start";
+    async function check_failure(failure: LoadFailure): Promise<void> {
+        assert.deepEqual(connection.current, {
+            status: "login_site_failure",
+            failure,
+            is_retried: false,
+        });
+        assert.equal(connection.next_try_at, null);
+        await wait(60_000);
+        assert.deepEqual(page.loaded_urls, []);
+    }
+    page.arrive(`${ORGANIZATION_URL}/login/`);
+    page.arrive(login_url);
+    page.fail_to_load();
+    await check_failure({status: "unreachable", error: "ERR_CONNECTION_REFUSED"});
+    const error = "ERR_CERT_DATE_INVALID";
+    page.emit("certificate-error", {}, login_url, error, {validStart: Date.now() / 1000 + 3600});
+    page.fail_to_load({code: -201, error});
+    await check_failure({status: "untrusted_certificate", error, is_not_yet_valid: true});
+
+    connection.retry_now();
+    await wait(0);
     assert.deepEqual(page.loaded_urls, [ORGANIZATION_URL]);
+});
+
+test("tries a site to log in again until it answers", async (t) => {
+    const {page, connection, wait} = follow_page(t);
+    const login_url = "https://login.example.net/start";
+    page.arrive(`${ORGANIZATION_URL}/login/`);
+    page.is_server_up = false;
+    page.url = login_url;
+    for (const delay of [5000, 5000, 10_000]) {
+        page.fail_to_load();
+        assert.deepEqual(connection.current, {
+            status: "login_site_failure",
+            failure: {status: "unreachable", error: "ERR_CONNECTION_REFUSED"},
+            is_retried: true,
+        });
+        assert.equal(connection.next_try_at, Date.now() + delay);
+        await wait(delay);
+        assert.equal(connection.next_try_at, null);
+        assert.equal(connection.current.status, "login_site_failure");
+    }
+    assert.deepEqual(page.loaded_urls, [login_url, login_url, login_url]);
+    page.arrive(login_url);
+    assert.deepEqual(connection.current, {status: "ready"});
+    await wait(60_000);
+    assert.equal(page.loaded_urls.length, 3);
+});
+
+test("does not try a site to log in with a bad certificate again", (t) => {
+    const {page, connection} = follow_page(t);
+    page.arrive(`${ORGANIZATION_URL}/login/`);
+    page.url = "https://login.example.net/start";
+    page.fail_to_load({code: -202, error: "ERR_CERT_AUTHORITY_INVALID"});
+    assert.equal(connection.current.status, "login_site_failure");
+    assert.equal(connection.next_try_at, null);
+});
+
+test("tries a site to log in again after the user has left it", async (t) => {
+    const {page, connection, wait} = follow_page(t);
+    const login_url = "https://login.example.net/start";
+    page.arrive(login_url);
+    page.fail_to_load();
+    assert.equal(connection.next_try_at, null);
+    connection.retry_now();
+    await wait(0);
+    page.url = login_url;
+    page.fail_to_load();
+    assert.equal(connection.next_try_at, Date.now() + 5000);
+});
+
+test("opens the organization again while a site to log in is loading", async (t) => {
+    const {page, connection, wait} = follow_page(t);
+    page.arrive(`${ORGANIZATION_URL}/login/`);
+    page.url = "https://login.example.net/start";
+    page.fail_to_load();
+    await wait(5000);
+    connection.retry_now();
+    assert.equal(page.stop_count, 1);
+    await wait(0);
+    assert.deepEqual(connection.current, {status: "loading"});
+    assert.deepEqual(page.loaded_urls, ["https://login.example.net/start", ORGANIZATION_URL]);
+});
+
+test("shows an error page of a site to log in", async (t) => {
+    const {page, connection, wait} = follow_page(t);
+    const login_url = "https://login.example.net/start";
+    page.arrive(`${ORGANIZATION_URL}/login/`);
+    page.arrive(login_url, 503);
+    assert.deepEqual(connection.current, {status: "ready"});
+    assert.equal(connection.next_try_at, null);
+    await wait(60_000);
+    assert.deepEqual(page.loaded_urls, []);
 });
 
 test("does not insist on a page that crashes again", async (t) => {
@@ -204,6 +301,7 @@ test("leaves a page that does not respond to the user", async (t) => {
 
 test("says when a certificate is not valid yet", (t) => {
     const {page, connection} = follow_page(t);
+    page.url = ORGANIZATION_URL;
     const error = "ERR_CERT_DATE_INVALID";
     for (const [starts_at, is_not_yet_valid] of [
         [Date.UTC(2026, 0, 2), true],

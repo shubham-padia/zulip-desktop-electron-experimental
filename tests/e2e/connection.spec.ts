@@ -56,6 +56,83 @@ test("lets the user try again after the server was down", async ({app, shell, se
     await expect(shell.getByRole("button", {name: "Try now"})).toBeHidden();
 });
 
+test("blames the site to log in if only that one has a problem", async ({
+    app,
+    shell,
+    servers,
+    start_server,
+}) => {
+    const [server] = servers;
+    const login_site = await start_server("Login", "login.localhost");
+    const port = Number(new URL(login_site.url).port);
+    server!.redirects.set("/accounts/login/social/", `${login_site.url}/`);
+    const page = await wait_for_page(app, server!.url);
+    const log_in = async (): Promise<void> =>
+        page.evaluate(() => {
+            window.location.assign("/accounts/login/social/");
+        });
+    const problem = shell.getByRole("main");
+    const title = problem.getByRole("heading", {name: "Can't open the login page"});
+
+    await login_site.stop();
+    await log_in();
+    await expect(title).toBeVisible();
+    await expect(problem).toContainText("that website doesn't answer");
+    await expect(problem.getByRole("button", {name: "Network settings"})).toBeVisible();
+    await problem.getByRole("button", {name: "Reload"}).click();
+    await expect(title).toBeHidden();
+    await page.waitForURL(`${server!.url}/`);
+
+    await log_in();
+    await expect(problem).toContainText("Trying again in");
+    await login_site.start(port);
+    await wait_for_shown_page(app, login_site.url);
+    await expect(problem).toBeHidden();
+});
+
+test("shows how the site to log in checks the browser", async ({
+    app,
+    shell,
+    servers,
+    start_server,
+}) => {
+    const [server] = servers;
+    const login_site = await start_server("Login", "login.localhost");
+    server!.redirects.set("/accounts/login/social/", `${login_site.url}/`);
+    login_site.status = 503;
+    login_site.page_html = `<button onclick="location.reload()">I'm not a robot</button>`;
+    const page = await wait_for_page(app, server!.url);
+    await page.evaluate(() => {
+        window.location.assign("/accounts/login/social/");
+    });
+    await wait_for_shown_page(app, login_site.url);
+    await expect(shell.getByRole("main")).toBeHidden();
+
+    login_site.status = 200;
+    login_site.page_html = "<h1>Log in</h1>";
+    await page.getByRole("button", {name: "I'm not a robot"}).click();
+    await expect(page.getByRole("heading", {name: "Log in"})).toBeVisible();
+    await wait_for_shown_page(app, login_site.url);
+});
+
+test("explains a bad certificate of the site to log in", async ({app, shell, servers}) => {
+    await Promise.all(servers.map(async ({url}) => wait_for_page(app, url)));
+    const {organizations} = await shell.evaluate(async () => desktop_app.get_state());
+    const connection = {
+        status: "login_site_failure",
+        failure: {status: "untrusted_certificate", error: "net::ERR_CERT_AUTHORITY_INVALID"},
+        is_retried: false,
+    } as const;
+    await show_state(app, shell, {
+        organizations: organizations.map((organization) => ({...organization, connection})),
+    });
+    const problem = shell.getByRole("main");
+    await expect(problem.getByRole("heading")).toHaveText("Can't open the login page");
+    await expect(problem).toContainText("The certificate of that website isn't valid");
+    await expect(problem).toContainText("doesn't come from a trusted authority");
+    await expect(problem.getByRole("button")).toHaveText(["Reload"]);
+});
+
 test("explains what is wrong, and when the app tries again", async ({app, shell, servers}) => {
     await Promise.all(servers.map(async ({url}) => wait_for_page(app, url)));
     const {organizations} = await shell.evaluate(async () => desktop_app.get_state());

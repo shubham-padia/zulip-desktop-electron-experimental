@@ -31,6 +31,7 @@ function describe_problem(connection: Connection): Omit<ConnectionMark, "kind"> 
         case "ready":
             return undefined;
         case "unreachable":
+        case "login_site_failure":
             return {
                 description: $t({defaultMessage: "can't connect"}),
                 title: $t({defaultMessage: "Can't connect"}),

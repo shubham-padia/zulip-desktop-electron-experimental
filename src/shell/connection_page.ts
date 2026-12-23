@@ -3,7 +3,7 @@
 import {type TemplateResult, html, nothing} from "lit-html";
 import {ifDefined} from "lit-html/directives/if-defined.js";
 
-import {type PageFailure, is_failure} from "../shared/connection.ts";
+import {type LoadFailure, type PageFailure, is_failure} from "../shared/connection.ts";
 import {$t, isolate} from "../shared/i18n.ts";
 import {
     managed_configuration_problem_text,
@@ -76,19 +76,27 @@ export function connection_problem_page(
     const {organization_id, next_try_at} = organization;
     const {title, text, reason} = explain(organization, failure, proxy_mode);
     const is_offline = is_about_connection(failure) && !navigator.onLine;
-    // The app never gives up such a page by itself, because the user could
-    // lose what they were writing.
-    const is_unresponsive = failure.status === "unresponsive";
-    const is_trying = next_try_at === null && !is_unresponsive;
+    // The app never gives up an unresponsive page by itself, because the user
+    // could lose what they were writing.
+    const only_user_retries =
+        failure.status === "unresponsive" ||
+        (failure.status === "login_site_failure" && !failure.is_retried);
+    // The button then opens the organization again, also while the app is trying
+    // to reach the site to log in.
+    const can_reload = failure.status === "unresponsive" || failure.status === "login_site_failure";
+    const is_trying = next_try_at === null && !can_reload;
     // Otherwise, a server has answered.
-    const can_be_the_network = failure.status === "unreachable" || is_offline;
+    const can_be_the_network =
+        failure.status === "unreachable" ||
+        (failure.status === "login_site_failure" && failure.failure.status === "unreachable") ||
+        is_offline;
     return html`<main class="page">
         ${page_header(organization)}
         <div class="card">
             <h1>${title}</h1>
             <p>${text}</p>
             ${reason === undefined ? nothing : html`<p class="soft links">${reason}</p>`}
-            <p class="retry soft">${is_unresponsive ? nothing : next_try_text(next_try_at)}</p>
+            <p class="retry soft">${only_user_retries ? nothing : next_try_text(next_try_at)}</p>
             <div class="buttons">
                 <button
                     type="button"
@@ -100,7 +108,7 @@ export function connection_problem_page(
                         }
                     }}
                 >
-                    ${is_unresponsive ? $t({defaultMessage: "Reload"}) : $t({defaultMessage: "Try now"})}</button
+                    ${can_reload ? $t({defaultMessage: "Reload"}) : $t({defaultMessage: "Try now"})}</button
                 >${can_be_the_network ? network_settings_button() : nothing}
             </div>
         </div>
@@ -164,6 +172,8 @@ function explain(
                                   "The server may be down for a short time, it may have moved, or your network may need a proxy.",
                           }),
             };
+        case "login_site_failure":
+            return explain_login_site(name, failure.failure);
         case "server_error":
             return {
                 title: $t({defaultMessage: "Server error"}),
@@ -201,6 +211,37 @@ function explain(
                     },
                     {name: isolate(name)},
                 ),
+            };
+    }
+}
+
+// Does not name the site, because the user may never have heard of it.
+function explain_login_site(organization_name: string, failure: LoadFailure): Explanation {
+    const title = $t({defaultMessage: "Can't open the login page"});
+    const name = isolate(organization_name);
+    switch (failure.status) {
+        case "unreachable":
+            return {
+                title,
+                text: $t(
+                    {
+                        defaultMessage:
+                            "{name} uses another website to log in, and that website doesn't answer. It may be down for a short time, or it may only work in your organization's network.",
+                    },
+                    {name},
+                ),
+            };
+        case "untrusted_certificate":
+            return {
+                title,
+                text: $t(
+                    {
+                        defaultMessage:
+                            "{name} uses another website to log in. The certificate of that website isn't valid, so Zulip didn't open it. Ask your organization's administrator to fix this.",
+                    },
+                    {name},
+                ),
+                reason: certificate_reason(failure),
             };
     }
 }
