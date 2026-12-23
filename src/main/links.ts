@@ -1,5 +1,15 @@
 import {parse_invitation} from "./server_address.ts";
 
+// Returns undefined for an address on any other server.
+function parse_own_url(organization_url: string, url: string): URL | undefined {
+    const parsed_url = URL.parse(url);
+    return parsed_url?.origin === new URL(organization_url).origin ? parsed_url : undefined;
+}
+
+export function is_own_url(organization_url: string, url: string): boolean {
+    return parse_own_url(organization_url, url) !== undefined;
+}
+
 type LinkAction = "open_here" | "open_in_browser";
 
 // Decides what to do when a page itself navigates somewhere else, for example
@@ -17,12 +27,11 @@ export function action_for_navigation({
     current_url: string;
     target_url: string;
 }): LinkAction {
-    const {origin} = new URL(organization_url);
-    const is_leaving = URL.parse(current_url)?.origin === origin;
-    const target = URL.parse(target_url);
-    if (target?.origin === origin) {
+    if (is_own_url(organization_url, target_url)) {
         return "open_here";
     }
+    const is_leaving = is_own_url(organization_url, current_url);
+    const target = URL.parse(target_url);
     const is_web_page = target?.protocol === "https:" || target?.protocol === "http:";
     return is_leaving || !is_web_page ? "open_in_browser" : "open_here";
 }
@@ -48,10 +57,9 @@ export function is_login_page({
     organization_url: string;
     page_url: string;
 }): boolean {
-    const url = URL.parse(page_url);
+    const url = parse_own_url(organization_url, page_url);
     return (
-        url?.origin !== new URL(organization_url).origin ||
-        LOGIN_PATHS.some((login_path) => url.pathname.startsWith(login_path))
+        url === undefined || LOGIN_PATHS.some((login_path) => url.pathname.startsWith(login_path))
     );
 }
 
@@ -64,11 +72,7 @@ export function is_waiting_for_email({
     organization_url: string;
     page_url: string;
 }): boolean {
-    const url = URL.parse(page_url);
-    return (
-        url?.origin === new URL(organization_url).origin &&
-        url.pathname === "/accounts/send_confirm/"
-    );
+    return parse_own_url(organization_url, page_url)?.pathname === "/accounts/send_confirm/";
 }
 
 // Whether an invitation can replace a page of somebody who is not logged in.
@@ -80,9 +84,9 @@ export function has_nothing_to_lose({
     organization_url: string;
     page_url: string;
 }): boolean {
-    const url = URL.parse(page_url);
+    const url = parse_own_url(organization_url, page_url);
     return (
-        url?.origin === new URL(organization_url).origin &&
+        url !== undefined &&
         (url.pathname === "/login/" ||
             // This only asks for an email address, as an invitation does.
             url.pathname === "/register/" ||
@@ -103,12 +107,9 @@ export function is_browser_login_link({
     current_url: string;
     target_url: string;
 }): boolean {
-    const {origin} = new URL(organization_url);
-    const target = URL.parse(target_url);
     return (
-        URL.parse(current_url)?.origin === origin &&
-        target?.origin === origin &&
-        target.searchParams.has("desktop_flow_otp")
+        is_own_url(organization_url, current_url) &&
+        parse_own_url(organization_url, target_url)?.searchParams.has("desktop_flow_otp") === true
     );
 }
 
@@ -125,16 +126,13 @@ export function action_for_new_window({
     current_url: string;
     target_url: string;
 }): NewWindowAction {
-    const is_own_page = URL.parse(current_url)?.origin === new URL(organization_url).origin;
+    const is_own_page = is_own_url(organization_url, current_url);
     return is_own_page && is_uploaded_file(organization_url, target_url)
         ? "download"
         : "open_in_browser";
 }
 
 export function is_uploaded_file(organization_url: string, target_url: string): boolean {
-    const target = URL.parse(target_url);
-    return (
-        target?.origin === new URL(organization_url).origin &&
-        target.pathname.startsWith("/user_uploads/")
-    );
+    const target = parse_own_url(organization_url, target_url);
+    return target?.pathname.startsWith("/user_uploads/") === true;
 }

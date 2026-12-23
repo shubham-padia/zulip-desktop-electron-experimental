@@ -5,6 +5,7 @@ import type {Certificate, RenderProcessGoneDetails, Session, WebContents} from "
 import type {Connection, PageFailure} from "../shared/connection.ts";
 import {failure_from_error, is_failure} from "../shared/connection.ts";
 
+import {is_own_url} from "./links.ts";
 import {retry_delay} from "./retry_delay.ts";
 import {fetch_server_settings} from "./server_settings.ts";
 
@@ -219,7 +220,7 @@ export class PageConnection extends EventEmitter<{
         }, delay);
         // Go back to the conversation that the user was reading.
         const failed_url = this.#contents.getURL();
-        if (URL.parse(failed_url)?.origin === new URL(this.#organization_url).origin) {
+        if (is_own_url(this.#organization_url, failed_url)) {
             this.#return_url = failed_url;
         }
         this.#set_connection(
