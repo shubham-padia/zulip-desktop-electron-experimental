@@ -79,6 +79,8 @@ test("replaces a damaged file only once there is a copy of it", (t) => {
     copy_file.mock.restore();
     file.write({name: "new"});
     assert.deepEqual(file.read(), {name: "new"});
+    // A later change must not replace the copy.
+    file.write({name: "newest"});
     assert.equal(fs.readFileSync(`${file.file_path}.damaged`, "utf8"), "{");
 });
 
