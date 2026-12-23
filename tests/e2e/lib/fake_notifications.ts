@@ -1,7 +1,7 @@
 import type {ElectronApplication} from "@playwright/test";
 
 type FakeNotifications = {
-    // Returns its title, tag and whether it is silent.
+    // Returns its title, text, tag and whether it is silent.
     last: () => Promise<unknown>;
     click_last: () => Promise<void>;
 };
@@ -42,7 +42,7 @@ export async function replace_notifications(
     return {
         last: async () =>
             run_in_preload_world(
-                "(({title, tag, silent}) => ({title, tag, silent}))(last_notification)",
+                "(({title, body, tag, silent}) => ({title, body, tag, silent}))(last_notification)",
             ),
         async click_last() {
             await run_in_preload_world('last_notification.dispatchEvent(new Event("click"))');

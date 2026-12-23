@@ -1,3 +1,4 @@
+import {notification_text} from "../shared/notification_text.ts";
 import {ORGANIZATION_ID_SWITCH} from "../shared/organization_ipc.ts";
 
 import type {ElectronBridge} from "./electron_bridge.ts";
@@ -10,9 +11,10 @@ const EVENT_TYPES = ["click", "close", "error", "show"];
 export const new_notification: ElectronBridge["new_notification"] = (title, options, dispatch) => {
     const {account_name} = page_state;
     const full_title = account_name === null ? title : `${title} (${account_name})`;
-    const {tag = ""} = options;
+    const {body = "", tag = ""} = options;
     const notification = new Notification(full_title, {
         ...options,
+        body: notification_text(body, process),
         // A new notification replaces the one with the same tag, also if it
         // comes from another session.  Two accounts on one server get the same
         // messages, and the web app uses the ID of the message.
@@ -32,7 +34,7 @@ export const new_notification: ElectronBridge["new_notification"] = (title, opti
             }
         });
     }
-    const {body, dir, icon, lang} = notification;
+    const {dir, icon, lang} = notification;
     return {
         body,
         // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- This belongs to the web app.

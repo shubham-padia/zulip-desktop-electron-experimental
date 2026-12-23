@@ -71,6 +71,22 @@ test("clicking a silent notification shows its organization", async ({app, shell
     expect(await events.jsonValue()).toEqual(["click"]);
 });
 
+test("people see the text of a notification as it is", async ({app, servers}) => {
+    const page = await wait_for_page(app, servers[0]!.url);
+    const notifications = await replace_notifications(app, "id-of-First");
+    const text = "a < b <b>c</b>";
+    const body = await page.evaluate(
+        (sent_text) =>
+            electron_bridge.new_notification("Title", {body: sent_text}, () => true).body,
+        text,
+    );
+    expect(body).toBe(text);
+    expect(await notifications.last()).toMatchObject({
+        // Linux desktops read this as HTML.
+        body: process.platform === "linux" ? "a &lt; b &lt;b&gt;c&lt;/b&gt;" : text,
+    });
+});
+
 test("muting affects notification sounds and not videos", async ({app, shell, servers}) => {
     const page = await wait_for_page(app, servers[0]!.url);
     // The fake server has no sounds, so a play() that is not skipped fails.
