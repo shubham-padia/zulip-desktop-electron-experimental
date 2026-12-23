@@ -22,6 +22,16 @@ test("opens an organization that was already added", async ({shell, servers}) =>
     await expect(shell.getByLabel("Organization URL")).toBeHidden();
 });
 
+test("the button for the form gives the focus to the address", async ({shell}) => {
+    const add_button = shell.getByRole("button", {name: "Add organization"});
+    const address_input = shell.getByLabel("Organization URL");
+    await add_button.click();
+    await expect(address_input).toBeFocused();
+    // The user forgets that the form is open.
+    await add_button.click();
+    await expect(address_input).toBeFocused();
+});
+
 test("explains why an address does not work", async ({shell}) => {
     await shell.getByRole("button", {name: "Add organization"}).click();
     const address_input = shell.getByLabel("Organization URL");

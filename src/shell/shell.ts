@@ -11,6 +11,7 @@ import {
     add_organization_page,
     close_add_organization_page,
     focus_address,
+    open_add_organization_page,
     reset_add_organization_page,
 } from "./add_organization_page.ts";
 import {
@@ -42,7 +43,7 @@ const download_sound = new Audio(new URL("sounds/ding.ogg", import.meta.url).hre
 desktop_app.on_command((command) => {
     switch (command) {
         case "add_organization":
-            show_view("add_organization");
+            open_add_organization_page();
             break;
         case "open_settings":
             forget_focus();

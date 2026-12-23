@@ -49,6 +49,13 @@ export function reset_add_organization_page(): void {
     set_status({type: "typing"});
 }
 
+// Also useful while the page is open already, because the button to open it has
+// just taken the focus.
+export function open_add_organization_page(): void {
+    show_view("add_organization");
+    focus_address();
+}
+
 export function focus_address(): void {
     document.querySelector<HTMLElement>("#organization-url")?.focus();
 }

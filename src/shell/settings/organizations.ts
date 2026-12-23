@@ -3,10 +3,10 @@ import {repeat} from "lit-html/directives/repeat.js";
 
 import {$t, isolate} from "../../shared/i18n.ts";
 import type {OrganizationSummary, ShellState} from "../../shared/shell_ipc.ts";
+import {open_add_organization_page} from "../add_organization_page.ts";
 import {connection_mark} from "../connection_mark.ts";
 import {display_url, organization_icon} from "../organization.ts";
 import {run} from "../requests.ts";
-import {show_view} from "../view.ts";
 
 import {settings_icon} from "./icons.ts";
 import type {Section} from "./rows.ts";
@@ -86,7 +86,7 @@ function organization_list(organizations: readonly OrganizationSummary[]): Templ
                 class="button is-primary"
                 id="settings-add-organization"
                 @click=${() => {
-                    show_view("add_organization");
+                    open_add_organization_page();
                 }}
             >
                 ${$t({defaultMessage: "Add organization"})}

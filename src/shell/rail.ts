@@ -8,6 +8,7 @@ import {is_failure} from "../shared/connection.ts";
 import {$t, isolate} from "../shared/i18n.ts";
 import type {OrganizationSummary, ShellState} from "../shared/shell_ipc.ts";
 
+import {open_add_organization_page} from "./add_organization_page.ts";
 import {type ConnectionMark, connection_mark} from "./connection_mark.ts";
 import {type IconName, icon} from "./icons.ts";
 import {organization_icon} from "./organization.ts";
@@ -23,7 +24,7 @@ import {platform} from "./platform.ts";
 import {redraw} from "./redraw.ts";
 import {change_settings, run} from "./requests.ts";
 import {open_settings} from "./settings/state.ts";
-import {current_view, show_view} from "./view.ts";
+import {current_view} from "./view.ts";
 
 const NUMBERED_SHORTCUTS = 9;
 const SCROLL_STEP = 3;
@@ -131,7 +132,7 @@ function rail_template(state: ShellState): TemplateResult {
             is_current:
                 view === "add_organization" || (view === "organization" && active === undefined),
             on_click() {
-                show_view("add_organization");
+                open_add_organization_page();
             },
         })}
         ${tools(state, active)}
