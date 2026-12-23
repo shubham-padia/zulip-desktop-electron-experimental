@@ -200,7 +200,7 @@ function search_results(sections: Section[], query: string): TemplateResult {
 }
 
 function matching_sections(sections: Section[], query: string): Section[] {
-    const wanted_text = without_isolation(query).toLowerCase();
+    const wanted_words = without_isolation(query).toLowerCase().split(/\s+/);
     const results = [];
     for (const section of sections) {
         const groups = section.groups
@@ -208,11 +208,12 @@ function matching_sections(sections: Section[], query: string): Section[] {
                 title,
                 is_title_hidden,
                 actions,
-                rows: rows.filter(({label, search_text = ""}) =>
-                    without_isolation([label, search_text, title, section.name].join(" "))
-                        .toLowerCase()
-                        .includes(wanted_text),
-                ),
+                rows: rows.filter(({label, search_text = ""}) => {
+                    const text = without_isolation(
+                        [label, search_text, title, section.name].join(" "),
+                    ).toLowerCase();
+                    return wanted_words.every((word) => text.includes(word));
+                }),
             }))
             .filter(({rows}) => rows.length > 0);
         if (groups.length > 0) {

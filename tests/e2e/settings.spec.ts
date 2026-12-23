@@ -83,6 +83,9 @@ test("finds a setting", async ({shell}) => {
     const announcement = shell.locator(".pane > [aria-live=polite]").first();
     await expect(announcement).toHaveText("2 settings found");
     await expect(shell.getByLabel("Mute notification sounds")).toBeVisible();
+    // The words can have others between them.
+    await search.fill("mute sounds");
+    await expect(announcement).toHaveText("1 setting found");
     await search.fill("hard reload");
     await expect(shell.getByRole("table", {name: "App shortcuts"})).toBeVisible();
     await search.fill("nothing like this");
