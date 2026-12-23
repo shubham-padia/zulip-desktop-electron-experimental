@@ -16,6 +16,18 @@ test("shows the chosen language without a restart", async ({app, shell}) => {
     expect(await menu_labels()).toContain("Bearbeiten");
 });
 
+// Node.js knows more names of languages than Chromium does.
+test("each language has its name in the language itself", async ({shell}) => {
+    const english_names = await shell.evaluate(async () => {
+        const names = new Intl.DisplayNames(["en"], {type: "language"});
+        const languages = await desktop_app.get_languages();
+        return languages
+            .filter(({locale, name}) => !locale.startsWith("en") && name === names.of(locale))
+            .map(({name}) => name);
+    });
+    expect(english_names).toEqual([]);
+});
+
 test.describe("with an organization", () => {
     test.use({organization_names: ["Example"]});
 

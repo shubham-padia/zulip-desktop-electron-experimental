@@ -45,6 +45,24 @@ test("the spelling checker uses the chosen languages", async ({app, servers, she
         .toEqual(["fr"]);
 });
 
+test("the user can tell the languages apart", async ({shell}) => {
+    test.skip(process.platform === "darwin", "macOS has no such setting");
+    const {names, english_names} = await shell.evaluate(async () => {
+        const {available} = await desktop_app.get_spelling_languages();
+        const names_in_english = new Intl.DisplayNames(["en"], {type: "language"});
+        return {
+            names: available.map(({name}) => name),
+            english_names: available
+                .filter(({locale, name}) => name === names_in_english.of(locale))
+                .map(({name}) => name)
+                .filter((name) => !name.includes("English")),
+        };
+    });
+    expect(english_names).toEqual(["Afrikaans"]);
+    expect(names).toContain("English (United States)");
+    expect(new Set(names).size).toBe(names.length);
+});
+
 test("the user can choose the languages", async ({app, shell}) => {
     // macOS has no such setting, so this acts like another system there.
     await app.evaluate(({BrowserWindow}) => {
