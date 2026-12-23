@@ -7,6 +7,7 @@ import {type DownloadItem, type WebContents, app} from "electron/main";
 import {$t, isolate} from "../shared/i18n.ts";
 import {may_notify, may_play_notification_sounds} from "../shared/settings.ts";
 
+import {BurstLimiter} from "./burst_limiter.ts";
 import {choose_download_path, path_key} from "./download_path.ts";
 import {DownloadQuestionLimiter} from "./download_question_limiter.ts";
 import {folder_test_path} from "./folder_test.ts";
@@ -17,6 +18,11 @@ import {show_system_notification} from "./system_notifications.ts";
 
 // A page could start downloads without end while the user is elsewhere.
 const REFUSAL_INTERVAL_MILLISECONDS = 10_000;
+
+// How many files a page can save in this time without a question.  Otherwise a
+// server could fill the folder with files, and some of them could be programs.
+const MAXIMUM_UNASKED_DOWNLOADS = 10;
+const UNASKED_INTERVAL_MILLISECONDS = 60_000;
 
 // Saves the files that web pages download, and tells the user about them.
 export function handle_downloads(
@@ -32,6 +38,14 @@ export function handle_downloads(
     // When the app last told the user about a refused file, like
     // performance.now().
     const refused_at = new WeakMap<WebContents, number>();
+    const unasked_limiters = new WeakMap<WebContents, BurstLimiter>();
+    function may_save_unasked(contents: WebContents): boolean {
+        const limiter =
+            unasked_limiters.get(contents) ??
+            new BurstLimiter(MAXIMUM_UNASKED_DOWNLOADS, UNASKED_INTERVAL_MILLISECONDS);
+        unasked_limiters.set(contents, limiter);
+        return limiter.try_next();
+    }
 
     // Organizations can share a session, so this must not be done once for
     // each organization.
@@ -57,7 +71,11 @@ export function handle_downloads(
             const directory = download_directory(settings);
             // Chromium has already removed any folder from this name.
             const file_name = item.getFilename();
-            if (is_expected && !settings.current.ask_where_to_save_downloads) {
+            if (
+                is_expected &&
+                !settings.current.ask_where_to_save_downloads &&
+                may_save_unasked(contents)
+            ) {
                 const file_path = choose_download_path(
                     directory,
                     file_name,

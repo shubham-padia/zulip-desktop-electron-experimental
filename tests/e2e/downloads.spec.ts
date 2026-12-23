@@ -305,6 +305,24 @@ test.describe("asks before it saves a file", () => {
         await expect.poll(questions.titles).toEqual(["Select download location"]);
     });
 
+    test("after a page has saved many without a question", async ({
+        app,
+        servers,
+        download_directory,
+    }) => {
+        const [server] = servers;
+        const paths = Array.from({length: 11}, (_, index) => `/user_uploads/${index}/report.txt`);
+        for (const upload_path of paths) {
+            server!.files.set(upload_path, "content");
+        }
+        const page = await wait_for_shown_page(app, server!.url);
+        const questions = await answer_download_questions(app, server!.url);
+        await record_system_notifications(app);
+        await open_uploads(page, paths);
+        await expect.poll(questions.default_paths).toHaveLength(1);
+        await expect.poll(async () => read_files(download_directory)).toHaveLength(11);
+    });
+
     test("but only asks one question at a time", async ({app, servers}) => {
         const server = servers[0]!;
         const {promise: answer, resolve: give_answer} = Promise.withResolvers<undefined>();
