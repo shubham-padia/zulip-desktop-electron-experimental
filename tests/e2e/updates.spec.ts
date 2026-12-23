@@ -66,7 +66,7 @@ test("the settings show what happens with an update", async ({app, shell}) => {
     await show_state(app, shell, {update: {status: "ready", version: "6.0.1"}});
     await expect(result).toHaveText("Zulip 6.0.1 is ready to install.");
     await expect(download_link).toBeHidden();
-    await shell.getByRole("button", {name: "Install and restart"}).click();
+    await shell.getByRole("button", {name: "Install and relaunch"}).click();
     await expect.poll(requests).toEqual(["download_update", "install_update"]);
 });
 

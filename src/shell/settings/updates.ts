@@ -70,7 +70,7 @@ function version_row(state: ShellState): Row {
 function update_button({update, updated_by_package_manager}: ShellState): TemplateResult {
     if (update.status === "ready") {
         return button({
-            label: $t({defaultMessage: "Install and restart"}),
+            label: $t({defaultMessage: "Install and relaunch"}),
             is_primary: true,
             on_click: async () => desktop_app.install_update(),
         });
@@ -131,7 +131,7 @@ function describe_update({update, updated_by_package_manager}: ShellState): stri
         case "checking":
             return $t({defaultMessage: "Checking for updates…"});
         case "up_to_date":
-            return $t({defaultMessage: "You have the latest version."});
+            return $t({defaultMessage: "Zulip is up to date."});
         case "failed":
             // Other failures have a cause that the user cannot change.
             return update.is_offline

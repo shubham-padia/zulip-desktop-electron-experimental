@@ -26,7 +26,7 @@ test("the user can change how organizations look", async ({
         const css_path = path.join(user_data_directory, file_name);
         await fs.writeFile(css_path, `body { background-color: ${color} !important; }`);
         await answer_file_dialogs(app, css_path);
-        await shell.getByRole("button", {name: /^(Choose file|Change the CSS file)$/}).click();
+        await shell.getByRole("button", {name: /^(Select file|Change the CSS file)$/}).click();
     };
     await set_css("first.css", "rgb(1, 2, 3)");
     await expect(body).toHaveCSS("background-color", "rgb(1, 2, 3)");

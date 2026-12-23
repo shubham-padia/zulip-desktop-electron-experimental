@@ -56,7 +56,7 @@ function custom_css_row(state: ShellState): Row {
                     run(check_after_choice(desktop_app.choose_custom_css()));
                 }}
             >
-                ${has_file ? $t({defaultMessage: "Change"}) : $t({defaultMessage: "Choose file"})}</button
+                ${has_file ? $t({defaultMessage: "Change"}) : $t({defaultMessage: "Select file"})}</button
             >${
                 has_file
                     ? html`<button
