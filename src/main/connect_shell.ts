@@ -5,6 +5,7 @@ import type {SaveFailure} from "../shared/save_failure.ts";
 import type {OrganizationFinder} from "./add_organization.ts";
 import {choose_custom_css, choose_download_directory} from "./choose_path.ts";
 import {check_chosen_files} from "./chosen_files.ts";
+import {open_invitation, open_invitation_in_new_page} from "./invitations.ts";
 import {
     confirm_disconnect,
     explain_damaged_managed_configuration,
@@ -14,7 +15,6 @@ import {
 import {find_unusable_field} from "./proxy.ts";
 import {confirm_reset, reset_app, restart_this_app} from "./reset_app.ts";
 import {save_logs} from "./save_logs.ts";
-import {parse_invitation} from "./server_address.ts";
 import {
     handle_shell_requests,
     send_organization_moved,
@@ -69,14 +69,7 @@ export function connect_shell(
         }
         // Saving works again, so an older problem is over.
         changes.dismiss();
-        const {active_page} = pages;
-        if (active_page === undefined) {
-            return null;
-        }
-        const invitation = parse_invitation(address, active_page.url);
-        if (invitation !== undefined) {
-            active_page.open_view(invitation);
-        }
+        open_invitation_in_new_page(address, pages);
         return null;
     }
 
@@ -122,23 +115,7 @@ export function connect_shell(
         get_spelling_languages: () => list_spelling_languages(settings, shell.session),
         find_organization: async (params) => finder.find(params),
         add_organization: ({url, address}) => finish_adding(finder.add({url}), address),
-        open_invitation({address}) {
-            const invited = organizations.organizations.flatMap(({organization_id, url}) => {
-                const invitation = parse_invitation(address, url);
-                const page = pages.get(organization_id);
-                return invitation !== undefined && page?.is_replaceable === true
-                    ? {organization_id, invitation, page}
-                    : [];
-            });
-            // The link in an email belongs to the page that waits for it.
-            const target = invited.find(({page}) => page.is_waiting_for_email) ?? invited[0];
-            if (target === undefined) {
-                return false;
-            }
-            organizations.set_active(target.organization_id);
-            target.page.open_view(target.invitation);
-            return true;
-        },
+        open_invitation: ({address}) => open_invitation(address, organizations, pages),
         add_account: ({organization_id, address}) =>
             finish_adding(finder.add_account({organization_id}), address),
         retry_failed_connections() {
