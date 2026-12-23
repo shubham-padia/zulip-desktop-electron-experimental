@@ -18,6 +18,7 @@ import type {ShellState} from "../../../src/shared/shell_ipc.ts";
 
 import {start_once_if_broken} from "./failed_start.ts";
 import {FakeZulipServer} from "./fake_zulip_server.ts";
+import {shell_report} from "./shell_report.ts";
 
 export const REPOSITORY_ROOT = path.join(import.meta.dirname, "../../..");
 
@@ -121,7 +122,13 @@ export const test = base.extend<Fixtures>({
     async shell({app}, use) {
         const shell = await wait_for_page(app, "app://shell");
         // The page exists before its script runs and listens for the menu.
-        await expect(shell.locator(".rail-tools")).toBeAttached();
+        try {
+            await expect(shell.locator(".rail-tools")).toBeAttached();
+        } catch (error) {
+            throw new Error(`The shell stayed empty. ${await shell_report(app, shell)}`, {
+                cause: error,
+            });
+        }
         await use(shell);
     },
 });
