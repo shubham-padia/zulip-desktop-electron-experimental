@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import {EventEmitter, once} from "node:events";
 import fs from "node:fs";
 import fs_promises from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import {type TestContext, test} from "node:test";
 import {setImmediate} from "node:timers/promises";
@@ -11,6 +10,8 @@ import {handle_missing_css} from "../../src/main/custom_css.ts";
 import {JsonFile} from "../../src/main/json_file.ts";
 import {SettingsStore} from "../../src/main/settings_store.ts";
 import {isolate} from "../../src/shared/i18n.ts";
+
+import {make_temporary_directory} from "./lib/temporary_directory.ts";
 
 class FakePages extends EventEmitter<{custom_css_missing: []}> {
     update_count = 0;
@@ -36,10 +37,7 @@ function start(
     css_path: string;
     dialogs: (string | undefined)[];
 } {
-    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "zulip-custom-css-test-"));
-    t.after(() => {
-        fs.rmSync(directory, {recursive: true});
-    });
+    const directory = make_temporary_directory(t);
     const css_path = path.join(directory, "missing.css");
     const settings = new SettingsStore(
         new JsonFile(path.join(directory, "settings.json")),
