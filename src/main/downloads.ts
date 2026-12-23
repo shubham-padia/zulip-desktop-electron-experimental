@@ -68,20 +68,17 @@ export function handle_downloads(
                 }
                 return;
             }
-            const directory = download_directory(settings);
-            // Chromium has already removed any folder from this name.
-            const file_name = item.getFilename();
+            const file_path = choose_download_path(
+                download_directory(settings),
+                // Chromium has already removed any folder from this name.
+                item.getFilename(),
+                (candidate) => paths_in_use.has(path_key(candidate)) || fs.existsSync(candidate),
+            );
             if (
                 is_expected &&
                 !settings.current.ask_where_to_save_downloads &&
                 may_save_unasked(contents)
             ) {
-                const file_path = choose_download_path(
-                    directory,
-                    file_name,
-                    (candidate) =>
-                        paths_in_use.has(path_key(candidate)) || fs.existsSync(candidate),
-                );
                 item.setSavePath(file_path);
                 paths_in_use.add(path_key(file_path));
                 item.once("done", () => {
@@ -97,7 +94,7 @@ export function handle_downloads(
                     // Otherwise, the title is the address of the file.  That
                     // can contain secrets, such as the key of a bot.
                     title: $t({defaultMessage: "Select download location"}),
-                    defaultPath: path.join(directory, file_name),
+                    defaultPath: file_path,
                 });
                 question_limiter.watch_question(contents, item);
             }

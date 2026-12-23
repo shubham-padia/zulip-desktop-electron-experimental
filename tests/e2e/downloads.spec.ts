@@ -305,6 +305,24 @@ test.describe("asks before it saves a file", () => {
         await expect.poll(questions.titles).toEqual(["Select download location"]);
     });
 
+    test("and suggests a name that is free and not too long", async ({
+        app,
+        servers,
+        download_directory,
+    }) => {
+        await fs.writeFile(path.join(download_directory, `${"a".repeat(251)}.pdf`), "old");
+        const [server] = servers;
+        server!.files.set("/other/long", "content");
+        server!.file_names.set("/other/long", `${"a".repeat(280)}.pdf`);
+        const page = await wait_for_shown_page(app, server!.url);
+        const questions = await answer_download_questions(app, server!.url);
+        await record_system_notifications(app);
+        await click_link(page, "/other/long");
+        await expect.poll(questions.default_paths).toHaveLength(1);
+        const [default_path] = await questions.default_paths();
+        expect(path.basename(default_path!)).toBe(`${"a".repeat(247)} (1).pdf`);
+    });
+
     test("after a page has saved many without a question", async ({
         app,
         servers,
