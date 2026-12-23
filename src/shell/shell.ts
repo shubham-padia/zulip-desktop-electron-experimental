@@ -122,6 +122,16 @@ function draw(): void {
     follow_page(page);
     if (had_focus && document.activeElement === document.body) {
         focus_page();
+    } else {
+        focus_problem();
+    }
+}
+
+// Lets a screen reader say what is wrong with the organization that the user just
+// opened.
+function focus_problem(): void {
+    if (document.hasFocus() && document.activeElement === document.body) {
+        pane.querySelector<HTMLElement>("main.is-problem")?.focus();
     }
 }
 
@@ -277,6 +287,14 @@ document.addEventListener("keydown", (event) => {
         handle_escape();
     } else if (shown_page === "add_organization") {
         close_add_organization_page();
+    }
+});
+window.addEventListener("focus", focus_problem);
+window.addEventListener("blur", () => {
+    // An organization's page takes the keyboard.  Without this, the keyboard would
+    // be on the same button of the rail again when that page has a problem.
+    if (pane.querySelector(".web-area") !== null) {
+        forget_focus();
     }
 });
 window.addEventListener("online", () => {

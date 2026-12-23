@@ -78,11 +78,16 @@ export function loading_page(organization: OrganizationSummary): TemplateResult 
 export function managed_configuration_problem_page(
     organization: OrganizationSummary,
 ): TemplateResult {
-    return html`<main class="page">
+    return html`<main
+        class="page is-problem"
+        tabindex="-1"
+        aria-labelledby="organization-name problem-title"
+        aria-describedby="problem-text"
+    >
         ${page_header(organization)}
         <div class="card">
-            <h1>${managed_configuration_problem_title()}</h1>
-            <p>${managed_configuration_problem_text()}</p>
+            <h1 id="problem-title">${managed_configuration_problem_title()}</h1>
+            <p id="problem-text">${managed_configuration_problem_text()}</p>
             <div class="buttons">
                 <button
                     type="button"
@@ -120,11 +125,16 @@ export function connection_problem_page(
         failure.status === "unreachable" ||
         (failure.status === "login_site_failure" && failure.failure.status === "unreachable") ||
         is_offline;
-    return html`<main class="page">
+    return html`<main
+        class="page is-problem"
+        tabindex="-1"
+        aria-labelledby="organization-name problem-title"
+        aria-describedby="problem-text"
+    >
         ${page_header(organization)}
         <div class="card">
-            <h1>${title}</h1>
-            <p>${text}</p>
+            <h1 id="problem-title">${title}</h1>
+            <p id="problem-text">${text}</p>
             ${reason === undefined ? nothing : html`<p class="soft links">${reason}</p>`}
             <p class="retry soft">${only_user_retries ? nothing : next_try_text(next_try_at)}</p>
             <div class="buttons">
@@ -152,7 +162,8 @@ export function connection_problem_title(organization: OrganizationSummary): str
 
 function page_header(organization: OrganizationSummary): TemplateResult {
     return html`<header class="page-header">
-        ${organization_icon(organization)}<b dir="auto">${organization.name}</b
+        ${organization_icon(organization)}<b id="organization-name" dir="auto"
+            >${organization.name}</b
         ><span class="address" dir="ltr">${display_url(organization.url)}</span>
     </header>`;
 }
