@@ -87,6 +87,21 @@ test("people see the text of a notification as it is", async ({app, servers}) =>
     });
 });
 
+test("a page cannot flood the desktop with notifications", async ({app, servers}) => {
+    const page = await wait_for_page(app, servers[0]!.url);
+    const other_page = await wait_for_page(app, servers[1]!.url);
+    // The app gets the same request for each notification, but this shows
+    // nothing on the screen of the person who runs the tests.
+    const answers = await page.evaluate(async () => {
+        const requests = Array.from({length: 61}, async () => Notification.requestPermission());
+        return Promise.all(requests);
+    });
+    expect(answers.slice(0, 60)).toEqual(Array.from({length: 60}, () => "granted"));
+    expect(answers.at(-1)).toBe("denied");
+    // The other organizations go on as before.
+    expect(await other_page.evaluate(async () => Notification.requestPermission())).toBe("granted");
+});
+
 test("muting affects notification sounds and not videos", async ({app, shell, servers}) => {
     const page = await wait_for_page(app, servers[0]!.url);
     // The fake server has no sounds, so a play() that is not skipped fails.
