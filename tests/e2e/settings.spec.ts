@@ -75,7 +75,7 @@ test("finds a setting", async ({shell}) => {
     await search.fill("SOUNDS");
     await expect(shell.getByRole("checkbox")).toHaveCount(2);
     // This is what a screen reader says.
-    const announcement = shell.locator(".pane > [aria-live=polite]").first();
+    const announcement = shell.locator(".pane > [aria-live]").first();
     await expect(announcement).toHaveText("2 settings found");
     await expect(shell.getByLabel("Mute notification sounds")).toBeVisible();
     // The words can have others between them.

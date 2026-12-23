@@ -1,7 +1,51 @@
+import type {Page} from "@playwright/test";
+
 import {expect, test} from "./lib/fixtures.ts";
 import {wait_for_page, wait_for_shown_page} from "./lib/pages.ts";
+import {show_state} from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["Broken", "Working"]});
+
+// Collects what the shell asks a screen reader to say.
+async function record_announcements(shell: Page): Promise<() => Promise<string[]>> {
+    const announcements = await shell.evaluateHandle(() => {
+        const texts: string[] = [];
+        Object.assign(document, {
+            ariaNotify(text: string) {
+                texts.push(text);
+            },
+        });
+        return texts;
+    });
+    return async () => announcements.jsonValue();
+}
+
+test("a screen reader on Linux says every message of the shell once", async ({
+    app,
+    shell,
+    servers,
+}) => {
+    test.skip(process.platform !== "linux", "other screen readers follow the live regions");
+    await wait_for_shown_page(app, servers[0]!.url);
+    const announcements = await record_announcements(shell);
+    await shell.getByRole("button", {name: "Working"}).focus();
+    await shell.keyboard.press("Alt+ArrowUp");
+    await expect.poll(announcements).toEqual([expect.stringMatching(/Working.: position 1 of 2$/)]);
+    await expect(shell.locator(".rail [aria-live]")).toHaveAttribute("aria-live", "off");
+
+    await show_state(app, shell, {save_failure: {reason: "failed"}});
+    await expect(shell.getByRole("alert")).toBeVisible();
+    await expect.poll(announcements).toHaveLength(2);
+    expect((await announcements())[1]).toMatch(/^Zulip couldn't save your last change\./);
+
+    await show_state(app, shell, {save_failure: null});
+    await shell.getByRole("button", {name: "Add organization"}).click();
+    await shell.getByLabel("Organization URL").fill("iago@example.com");
+    await shell.keyboard.press("Enter");
+    // This belongs to the field that has the focus, and is said with it.
+    await expect(shell.getByRole("alert")).toContainText("This looks like an email address.");
+    expect((await announcements()).slice(2)).toEqual(["Connecting…"]);
+});
 
 test("a screen reader says what is wrong with the organization that opens", async ({
     app,

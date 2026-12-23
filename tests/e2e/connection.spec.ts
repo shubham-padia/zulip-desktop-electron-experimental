@@ -154,7 +154,7 @@ test("explains what is wrong, and when the app tries again", async ({app, shell,
     }
     const page = shell.getByRole("main");
     // A screen reader would say nothing about a new element.
-    const announcement = (await shell.$(".pane > [aria-live=polite]"))!;
+    const announcement = (await shell.$(".pane > [aria-live]"))!;
     const read_announcement = async (): Promise<string | undefined> =>
         (await announcement.textContent())?.trim();
     expect(await read_announcement()).toBe("");

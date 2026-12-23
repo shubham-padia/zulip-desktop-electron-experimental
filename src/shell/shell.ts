@@ -15,6 +15,7 @@ import {
     open_add_organization_page,
     reset_add_organization_page,
 } from "./add_organization_page.ts";
+import {announce_live_regions} from "./announcer.ts";
 import {
     connection_problem_page,
     connection_problem_title,
@@ -25,6 +26,7 @@ import {
 } from "./connection_page.ts";
 import {notice, notice_announcement} from "./notice.ts";
 import {retry_failed_icons} from "./organization.ts";
+import {platform} from "./platform.ts";
 import {initialize_rail, render_rail} from "./rail.ts";
 import {set_draw} from "./redraw.ts";
 import {run, with_pending_settings} from "./requests.ts";
@@ -40,6 +42,9 @@ type Page = "add_organization" | "organization" | "settings" | "welcome";
 const pane = document.createElement("div");
 pane.className = "pane";
 document.body.replaceChildren(initialize_rail(), pane);
+if (platform() === "linux") {
+    announce_live_regions(document.body);
+}
 
 // Only made for the first download, because Chromium starts two more processes
 // for it.

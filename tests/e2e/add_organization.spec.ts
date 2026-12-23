@@ -81,9 +81,7 @@ test("shows an organization before the user connects", async ({app, shell, start
     const preview = shell.locator(".found-org");
     await expect(preview.locator("bdi")).toHaveText("New organization");
     // This is what a screen reader says.
-    await expect(shell.locator(".pane > [aria-live=polite]").first()).toContainText(
-        "New organization",
-    );
+    await expect(shell.locator(".pane > [aria-live]").first()).toContainText("New organization");
     await expect
         .poll(async () =>
             preview

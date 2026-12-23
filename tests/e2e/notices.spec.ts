@@ -56,7 +56,7 @@ test("warns about an old server", async ({app, shell, servers}) => {
     await page.reload();
     const notice = shell.locator(".notice");
     await expect(notice).toContainText("outdated Zulip Server version 3.4");
-    await expect(shell.locator(".pane > [aria-live=polite]").nth(1)).toContainText("outdated");
+    await expect(shell.locator(".pane > [aria-live]").nth(1)).toContainText("outdated");
     await notice.getByRole("button", {name: "Close"}).click();
     await expect(notice).toBeHidden();
 });
