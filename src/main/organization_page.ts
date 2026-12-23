@@ -221,7 +221,9 @@ export class OrganizationPage extends EventEmitter<{
         this.update_custom_css = apply_custom_css(this.view.webContents, settings, () => {
             this.emit("custom_css_missing");
         });
+        this.#watch_page();
         this.#watch_connection();
+        this.#watch_loading();
         this.#watch_full_screen();
     }
 
@@ -438,10 +440,11 @@ export class OrganizationPage extends EventEmitter<{
         }
     }
 
-    #watch_connection(): void {
+    // Forgets what belonged to the last page.  This comes before the connection
+    // tells anybody that there is a new one.
+    #watch_page(): void {
         const contents = this.view.webContents;
-        contents.on("did-navigate", (_event, _url, http_status) => {
-            const previous_return_url = this.#return_url;
+        contents.on("did-navigate", () => {
             this.is_process_gone = false;
             this.#login_abort_controller.abort();
             this.#waiting_login_link = undefined;
@@ -459,6 +462,24 @@ export class OrganizationPage extends EventEmitter<{
             if (search_parameters?.get("state_data") !== "deferred") {
                 this.#known_unread_count = 0;
             }
+        });
+        contents.on("did-finish-load", () => {
+            this.#has_loaded = true;
+        });
+        // A script can close its page like a window.
+        contents.once("destroyed", () => {
+            if (!this.#is_closing) {
+                console.error("The page of an organization has closed itself.");
+                this.emit("closed");
+                this.#stop();
+            }
+        });
+    }
+
+    #watch_connection(): void {
+        const contents = this.view.webContents;
+        contents.on("did-navigate", (_event, _url, http_status) => {
+            const previous_return_url = this.#return_url;
             if (http_status >= 500) {
                 this.#fail({status: "server_error", http_status});
                 if (contents.getURL() === previous_return_url) {
@@ -481,34 +502,13 @@ export class OrganizationPage extends EventEmitter<{
                 this.emit("outdated");
             }
         });
-        contents.on("did-finish-load", () => {
-            this.#has_loaded = true;
-        });
         contents.on("did-navigate-in-page", (_event, _url, is_main_frame) => {
-            if (!is_main_frame) {
-                return;
-            }
-            if (this.connection.status === "loading") {
+            if (is_main_frame && this.connection.status === "loading") {
                 // Only the part after the "#" has changed, so this is still the
                 // error page of the server.
                 contents.reload();
             }
-            // The user can go back from here.
-            this.emit("change");
         });
-        // A script can close its page like a window.
-        contents.once("destroyed", () => {
-            if (!this.#is_closing) {
-                console.error("The page of an organization has closed itself.");
-                this.emit("closed");
-                this.#stop();
-            }
-        });
-        const emit_change = (): void => {
-            this.emit("change");
-        };
-        contents.on("did-start-loading", emit_change);
-        contents.on("did-stop-loading", emit_change);
         contents.on("certificate-error", (_event, _url, _error, certificate) => {
             this.#certificate_starts_at = certificate.validStart * 1000;
         });
@@ -536,6 +536,21 @@ export class OrganizationPage extends EventEmitter<{
         contents.on("responsive", () => {
             if (this.connection.status === "unresponsive") {
                 this.#set_connection({status: "ready"});
+            }
+        });
+    }
+
+    // Tells the shell about is_loading and can_go_back.
+    #watch_loading(): void {
+        const contents = this.view.webContents;
+        const emit_change = (): void => {
+            this.emit("change");
+        };
+        contents.on("did-start-loading", emit_change);
+        contents.on("did-stop-loading", emit_change);
+        contents.on("did-navigate-in-page", (_event, _url, is_main_frame) => {
+            if (is_main_frame) {
+                emit_change();
             }
         });
     }
