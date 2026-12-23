@@ -4,6 +4,7 @@ import {setTimeout} from "node:timers/promises";
 import {
     type BrowserWindow,
     type Rectangle,
+    type Session,
     type WebContents,
     nativeTheme,
     net,
@@ -311,70 +312,7 @@ export class OrganizationPages extends EventEmitter<{
                 this.#remove(organization_id, current_page);
             }
             if (!this.#pages.has(organization_id) && !this.#closed_ids.has(organization_id)) {
-                const page: OrganizationPage = new OrganizationPage({
-                    organization,
-                    settings: this.#settings,
-                    idle_monitor: this.#idle_monitor,
-                    is_in_use: () => this.#is_in_use(page),
-                    is_known_origin: (origin) =>
-                        this.#is_origin_in_session(origin, organization.session_partition),
-                    open_in_app: (url) => this.#open_in_app(url, organization_id),
-                    get_account_name: () => this.#get_account_name(organization_id),
-                });
-                page.view.setVisible(false);
-                page.on("change", () => {
-                    this.#update();
-                    this.emit("change");
-                });
-                page.on("closed", () => {
-                    this.#replace_closed_page(organization_id, page);
-                });
-                const {session} = page.view.webContents;
-                const refresher = this.#refreshers.getOrInsertComputed(
-                    organization_id,
-                    () =>
-                        new OrganizationRefresher({
-                            organization_id,
-                            organizations: this.#organizations,
-                            may_move: () => this.#pages.get(organization_id)?.was_used === false,
-                            fetch: async (url, options) =>
-                                secure_fetch(
-                                    (request_options) => net.request({...request_options, session}),
-                                    url,
-                                    options,
-                                ),
-                        }),
-                );
-                page.on("outdated", () => {
-                    refresher.refresh();
-                });
-                const name_limiter = new RateLimiter(TIME_BETWEEN_NAMES_MILLISECONDS);
-                page.on("user", (user) => {
-                    name_limiter.run(() => {
-                        this.#organizations.set_user(organization_id, user);
-                    });
-                });
-                page.on("new_messages", () => {
-                    this.emit("new_messages");
-                });
-                page.on("custom_css_missing", () => {
-                    this.emit("custom_css_missing");
-                });
-                page.on("recovered", () => {
-                    const recovered_organization = this.#organizations.get(organization_id);
-                    if (recovered_organization !== undefined) {
-                        this.emit("recovered", recovered_organization);
-                    }
-                });
-                page.on("notification_clicked", () => {
-                    this.#organizations.set_active(organization_id);
-                    this.emit("notification_clicked");
-                    // The window did not have the focus before.
-                    page.view.webContents.focus();
-                });
-                show_context_menus(page.view.webContents, this.#window, () =>
-                    page.view.getBounds(),
-                );
+                const page = this.#make_page(organization);
                 this.#pages.set(organization_id, page);
                 this.#load_queue.add(organization_id, async () => page.load_first_page());
             }
@@ -399,6 +337,76 @@ export class OrganizationPages extends EventEmitter<{
         if (load !== undefined) {
             void this.#load_queue.load_first(load);
         }
+    }
+
+    #make_page(organization: Organization): OrganizationPage {
+        const {organization_id} = organization;
+        const page: OrganizationPage = new OrganizationPage({
+            organization,
+            settings: this.#settings,
+            idle_monitor: this.#idle_monitor,
+            is_in_use: () => this.#is_in_use(page),
+            is_known_origin: (origin) =>
+                this.#is_origin_in_session(origin, organization.session_partition),
+            open_in_app: (url) => this.#open_in_app(url, organization_id),
+            get_account_name: () => this.#get_account_name(organization_id),
+        });
+        page.view.setVisible(false);
+        page.on("change", () => {
+            this.#update();
+            this.emit("change");
+        });
+        page.on("closed", () => {
+            this.#replace_closed_page(organization_id, page);
+        });
+        const refresher = this.#get_refresher(organization_id, page.view.webContents.session);
+        page.on("outdated", () => {
+            refresher.refresh();
+        });
+        const name_limiter = new RateLimiter(TIME_BETWEEN_NAMES_MILLISECONDS);
+        page.on("user", (user) => {
+            name_limiter.run(() => {
+                this.#organizations.set_user(organization_id, user);
+            });
+        });
+        page.on("new_messages", () => {
+            this.emit("new_messages");
+        });
+        page.on("custom_css_missing", () => {
+            this.emit("custom_css_missing");
+        });
+        page.on("recovered", () => {
+            const recovered_organization = this.#organizations.get(organization_id);
+            if (recovered_organization !== undefined) {
+                this.emit("recovered", recovered_organization);
+            }
+        });
+        page.on("notification_clicked", () => {
+            this.#organizations.set_active(organization_id);
+            this.emit("notification_clicked");
+            // The window did not have the focus before.
+            page.view.webContents.focus();
+        });
+        show_context_menus(page.view.webContents, this.#window, () => page.view.getBounds());
+        return page;
+    }
+
+    #get_refresher(organization_id: string, session: Session): OrganizationRefresher {
+        return this.#refreshers.getOrInsertComputed(
+            organization_id,
+            () =>
+                new OrganizationRefresher({
+                    organization_id,
+                    organizations: this.#organizations,
+                    may_move: () => this.#pages.get(organization_id)?.was_used === false,
+                    fetch: async (url, options) =>
+                        secure_fetch(
+                            (request_options) => net.request({...request_options, session}),
+                            url,
+                            options,
+                        ),
+                }),
+        );
     }
 
     #remove(organization_id: string, page: OrganizationPage): void {
