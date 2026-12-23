@@ -9,7 +9,8 @@ import {
 import {ask} from "./message_dialog.ts";
 import type {Organization} from "./organization_store.ts";
 
-export function show_organization_menu(
+// Returns once the menu is closed.
+export async function show_organization_menu(
     window: BrowserWindow,
     {
         organization,
@@ -33,8 +34,8 @@ export function show_organization_menu(
         // Down the list, or up if this is negative.
         move_by: (step_count: number) => void;
     },
-): void {
-    Menu.buildFromTemplate([
+): Promise<void> {
+    const menu = Menu.buildFromTemplate([
         {label: $t({defaultMessage: "Disconnect organization"}), click: disconnect},
         {
             label: $t({defaultMessage: "Notification settings"}),
@@ -62,7 +63,10 @@ export function show_organization_menu(
                 move_by(1);
             },
         },
-    ]).popup({window, x: Math.round(x), y: Math.round(y)});
+    ]);
+    await new Promise<void>((resolve) => {
+        menu.popup({window, x: Math.round(x), y: Math.round(y), callback: resolve});
+    });
 }
 
 export async function confirm_disconnect(window: BrowserWindow, name: string): Promise<boolean> {

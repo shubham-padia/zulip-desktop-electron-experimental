@@ -162,6 +162,50 @@ test("organizations have a menu", async ({app, shell, servers}) => {
     await expect(second_page).toHaveTitle("Notification settings");
 });
 
+test("the page gets the keyboard after the menu of an organization", async ({
+    app,
+    shell,
+    servers,
+}) => {
+    await wait_for_shown_page(app, servers[0]!.url);
+    await pretend_window_is_focused(app);
+    const record = await app.evaluateHandle(({Menu, webContents}, url) => {
+        const new_record = {focus_count: 0, close_menu: (): void => undefined, menu_count: 0};
+        webContents
+            .getAllWebContents()
+            .find((contents) => contents.getURL().startsWith(url))!.focus = () => {
+            new_record.focus_count += 1;
+        };
+        Menu.prototype.popup = (options) => {
+            new_record.close_menu = options!.callback!;
+            new_record.menu_count += 1;
+        };
+        return new_record;
+    }, servers[0]!.url);
+    const counts = async (): Promise<{menu_count: number; focus_count: number}> =>
+        record.evaluate(({menu_count, focus_count}) => ({menu_count, focus_count}));
+    const close_menu = async (): Promise<void> =>
+        record.evaluate(({close_menu: close}) => {
+            close();
+        });
+    const first_button = shell.getByRole("button", {name: "First"});
+
+    await first_button.click({button: "right"});
+    await expect.poll(counts).toEqual({menu_count: 1, focus_count: 0});
+    await close_menu();
+    await expect.poll(counts).toEqual({menu_count: 1, focus_count: 1});
+
+    // Somebody who uses the keyboard wants to stay in the rail.
+    await first_button.evaluate((button) => {
+        button.dispatchEvent(new PointerEvent("contextmenu", {bubbles: true, button: -1}));
+    });
+    await expect.poll(counts).toEqual({menu_count: 2, focus_count: 1});
+    await close_menu();
+    // The answer comes after those to all earlier requests.
+    await shell.evaluate(async () => desktop_app.get_state());
+    expect(await counts()).toEqual({menu_count: 2, focus_count: 1});
+});
+
 test("the menu of an organization moves it", async ({app, shell, servers}) => {
     const pages = await Promise.all(servers.map(async ({url}) => wait_for_page(app, url)));
     for (const page of pages) {

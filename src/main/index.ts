@@ -577,13 +577,13 @@ function connect_shell({
         set_organization_shown(is_organization_shown) {
             pages.set_organization_shown(is_organization_shown);
         },
-        open_organization_menu({organization_id, x, y}) {
+        async open_organization_menu({organization_id, x, y}) {
             const organization = organizations.get(organization_id);
             const page = pages.get(organization_id);
             if (organization === undefined || page === undefined) {
                 return;
             }
-            show_organization_menu(window, {
+            await show_organization_menu(window, {
                 organization,
                 position: organizations.organizations.indexOf(organization),
                 organization_count: organizations.organizations.length,

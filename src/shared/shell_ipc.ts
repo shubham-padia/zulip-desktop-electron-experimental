@@ -145,6 +145,7 @@ export type ShellRequests = {
     };
     // Also true if it shows what is wrong with the connection.
     set_organization_shown: {params: boolean; result: undefined};
+    // Answers once the menu is closed.
     open_organization_menu: {
         params: {organization_id: string; x: number; y: number};
         result: undefined;

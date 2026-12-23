@@ -223,11 +223,9 @@ function organization_button(
         }}
         @contextmenu=${(event: MouseEvent) => {
             event.preventDefault();
-            if (is_dragging()) {
-                return;
+            if (!is_dragging()) {
+                run(open_menu(event, organization));
             }
-            const {clientX: x, clientY: y} = event;
-            run(desktop_app.open_organization_menu({organization_id, x, y}));
         }}
     >
         <span class="org-cell"
@@ -237,6 +235,17 @@ function organization_button(
             >${shortcut_digit === undefined ? "" : shown_shortcut(shortcut_digit)}</span
         >
     </button>`;
+}
+
+async function open_menu(
+    {clientX: x, clientY: y, button}: MouseEvent,
+    {organization_id}: OrganizationSummary,
+): Promise<void> {
+    await desktop_app.open_organization_menu({organization_id, x, y});
+    // The menu key has no button.  Whoever uses it is still in the rail.
+    if (button !== -1) {
+        await desktop_app.focus_page();
+    }
 }
 
 function move_with_key(event: KeyboardEvent, organization: OrganizationSummary): void {
