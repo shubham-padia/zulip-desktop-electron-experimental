@@ -45,6 +45,12 @@ export function shortcuts_section(): Section {
                             name: $t({defaultMessage: "Move an organization up or down"}),
                             keys: [is_macos ? "⌥" : "Alt", "↑ ↓"],
                         },
+                        {
+                            name: $t({
+                                defaultMessage: "Move between the organizations and the page",
+                            }),
+                            keys: ["F6"],
+                        },
                     ]),
                 ],
             },
