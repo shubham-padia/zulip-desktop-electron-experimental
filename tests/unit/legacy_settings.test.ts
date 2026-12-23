@@ -67,6 +67,11 @@ test("connects without a proxy where zulip-desktop did", () => {
         );
     }
     assert.deepEqual(convert_legacy_user_settings({useManualProxy: true}), {proxy_mode: "direct"});
+    // Someone has damaged the file, so SettingsStore has to report it.
+    assert.deepEqual(convert_legacy_user_settings({useManualProxy: true, proxyRules: 8080}), {
+        proxy_mode: "manual",
+        proxy_rules: 8080,
+    });
     // The user may have an address for the proxy that an administrator wants.
     assert.deepEqual(convert_legacy_settings({useManualProxy: true}), {proxy_mode: "manual"});
 });
@@ -87,6 +92,7 @@ test("finds the language of the app", () => {
         assert.deepEqual(convert_legacy_settings({appLanguage: old_code}), {language});
     }
     assert.deepEqual(convert_legacy_user_settings({appLanguage: "en"}), {});
+    assert.deepEqual(convert_legacy_user_settings({appLanguage: "de"}), {language: "de"});
 });
 
 test("knows when there is no custom CSS", () => {

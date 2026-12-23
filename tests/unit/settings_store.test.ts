@@ -72,6 +72,23 @@ test("does not drop an invalid proxy in silence", (t) => {
     assert.equal(file.damage, "restored");
 });
 
+test("treats a file with any damaged part of the proxy as damaged", (t) => {
+    t.mock.method(console, "error", () => undefined);
+    for (const damaged_setting of [
+        {proxy_pac_url: 1},
+        {proxy_rules: ["proxy.example.com:8080"]},
+        {proxy_bypass_rules: null},
+    ]) {
+        const file = make_file(t);
+        fs.writeFileSync(
+            file.file_path,
+            JSON.stringify({proxy_mode: "manual", ...damaged_setting}),
+        );
+        assert.deepEqual(new SettingsStore(file, {}).current, default_settings);
+        assert.equal(file.damage, "lost", JSON.stringify(damaged_setting));
+    }
+});
+
 test("uses managed settings instead of the user's", (t) => {
     const file = make_file(t);
     file.write({start_hidden: false, quit_on_close: false});
@@ -96,6 +113,8 @@ test("needs an address for the manual proxy of an administrator", (t) => {
     const settings = new SettingsStore(file, managed_settings);
     assert.equal(settings.current.proxy_mode, "direct");
     assert.deepEqual(settings.locked_names, ["proxy_mode"]);
+    const without_script = {...managed_settings, proxy_pac_url: ""};
+    assert.equal(new SettingsStore(file, without_script).current.proxy_mode, "direct");
 
     for (const address of [{proxy_rules: "a b"}, {proxy_pac_url: "http://example.com/p.pac"}]) {
         assert.equal(
