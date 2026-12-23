@@ -40,7 +40,7 @@ type PageEvents = {
 // The parts of a WebContents that this uses, so that a test can replace it.
 type PageContents = Pick<
     WebContents,
-    "forcefullyCrashRenderer" | "getURL" | "loadURL" | "reload" | "stop"
+    "forcefullyCrashRenderer" | "getOSProcessId" | "getURL" | "loadURL" | "reload" | "stop"
 > & {
     session: Pick<Session, "fetch">;
     on: <Name extends keyof PageEvents>(
@@ -114,7 +114,7 @@ export class PageConnection extends EventEmitter<{
     retry_now(): void {
         if (this.current.status === "unresponsive") {
             // Nothing else stops such a page.  It loads again after the crash.
-            this.#contents.forcefullyCrashRenderer();
+            this.#end_process();
         } else {
             this.retry_failed();
         }
@@ -195,12 +195,18 @@ export class PageConnection extends EventEmitter<{
             if (reason !== "clean-exit") {
                 console.error(`The page of an organization stopped working (${reason}).`);
                 const url = contents.getURL();
+                const was_ended_by_user = this.current.status === "unresponsive";
                 this.#fail({status: "crashed"});
                 if (url === this.#crashed_url) {
                     // Something on this page may cause the crash.
                     this.#return_url = undefined;
                 }
                 this.#crashed_url = url;
+                if (was_ended_by_user && !this.#is_stopped) {
+                    // They know what was wrong, and wait for the page.
+                    this.#set_connection({status: "loading"});
+                    void this.#retry();
+                }
             }
         });
         contents.on("unresponsive", () => {
@@ -211,6 +217,22 @@ export class PageConnection extends EventEmitter<{
                 this.#set_connection({status: "ready"});
             }
         });
+    }
+
+    #end_process(): void {
+        const process_id = this.#contents.getOSProcessId();
+        // Without a process, this is 0, which would end the app itself.
+        if (process_id !== 0) {
+            try {
+                process.kill(process_id, "SIGKILL");
+                return;
+            } catch (error) {
+                console.warn(error);
+            }
+        }
+        // On Linux, this can take minutes, because the system first saves the
+        // memory of the page.
+        this.#contents.forcefullyCrashRenderer();
     }
 
     #is_own_url(url: string): boolean {

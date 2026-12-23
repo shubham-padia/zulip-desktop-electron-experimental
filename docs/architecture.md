@@ -26,6 +26,13 @@ the active organization there. A video in full screen covers the whole window.
 If a page does not load, its view goes away, and the shell explains the problem
 in the same place.
 
+On Linux, the app can miss that a page has crashed. This happens if
+systemd-coredump collects crashes and Chromium's sandbox uses user namespaces,
+because the process then doesn't end. The page stays on the screen and gets no
+messages. About 15 seconds after a click on it, the shell says that it isn't
+responding, and "Reload" ends the process and loads the page again. The `.deb` on
+Ubuntu uses the other kind of sandbox, and doesn't have this problem.
+
 ## State
 
 Each piece of state has one owner in the main process. The main ones are:

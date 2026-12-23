@@ -424,6 +424,29 @@ test("waits for a page that does not respond", async ({app, shell, servers}) => 
     await expect(shell.getByRole("heading", {name: "Not responding"})).toBeHidden();
 });
 
+test("ends a page that does not respond", async ({app, shell, servers, app_errors}) => {
+    app_errors.expect("The page of an organization stopped working (");
+    const {url} = servers[0]!;
+    await wait_for_page(app, url);
+    const web_contents = await get_web_contents(app, url);
+    await web_contents.evaluate(async (contents) => {
+        await contents.executeJavaScript("setTimeout(() => { for (;;); }); undefined");
+        // Chromium notices it only half a minute after a click on the page.
+        contents.emit("unresponsive");
+    });
+    await shell.getByRole("main").getByRole("button", {name: "Reload"}).click();
+    await expect(shell.getByRole("heading", {name: "Not responding"})).toBeHidden();
+    // The app would say this if it waited before it loads the page again.
+    expect(await shell.getByRole("heading", {name: "Stopped working"}).isVisible()).toBe(false);
+    await expect
+        .poll(async () =>
+            web_contents.evaluate(async (contents): Promise<unknown> =>
+                contents.executeJavaScript("document.title"),
+            ),
+        )
+        .not.toBe("");
+});
+
 test("recovers without taking the focus", async ({app, shell, servers}) => {
     const [server] = servers;
     const page = await wait_for_page(app, server!.url);

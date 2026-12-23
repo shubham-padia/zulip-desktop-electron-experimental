@@ -21,10 +21,14 @@ class FakePage extends EventEmitter {
     readonly loaded_urls: string[] = [];
     reload_count = 0;
     crash_count = 0;
+    // 0 if the page has no process.
+    process_id = 1234;
     stop_count = 0;
+    question_count = 0;
     is_server_up = true;
     readonly session = {
         fetch: async (): Promise<Response> => {
+            this.question_count += 1;
             if (!this.is_server_up) {
                 throw new Error("net::ERR_CONNECTION_REFUSED");
             }
@@ -54,6 +58,10 @@ class FakePage extends EventEmitter {
 
     forcefullyCrashRenderer(): void {
         this.crash_count += 1;
+    }
+
+    getOSProcessId(): number {
+        return this.process_id;
     }
 
     arrive(url: string, http_status = 200): void {
@@ -291,12 +299,65 @@ test("leaves a page that does not respond to the user", async (t) => {
     assert.deepEqual(connection.current, {status: "ready"});
 
     page.emit("unresponsive");
+    const kill = t.mock.method(process, "kill", () => true);
     connection.retry_now();
-    assert.equal(page.crash_count, 1);
+    assert.deepEqual(kill.mock.calls[0]!.arguments, [page.process_id, "SIGKILL"]);
+    assert.equal(page.crash_count, 0);
 
     page.fail_to_load();
     page.emit("responsive");
     assert.equal(connection.current.status, "unreachable");
+});
+
+test("ends a page whose process the app cannot reach", (t) => {
+    const {page, connection} = follow_page(t);
+    page.arrive(CONVERSATION_URL);
+    page.emit("unresponsive");
+    const warn = t.mock.method(console, "warn", () => undefined);
+    const kill = t.mock.method(process, "kill", () => {
+        throw new Error("kill ESRCH");
+    });
+    connection.retry_now();
+    assert.equal(warn.mock.callCount(), 1);
+    assert.equal(page.crash_count, 1);
+
+    page.process_id = 0;
+    connection.retry_now();
+    assert.equal(kill.mock.callCount(), 1);
+    assert.equal(page.crash_count, 2);
+});
+
+test("loads a page again at once that the user has ended", async (t) => {
+    t.mock.method(console, "error", () => undefined);
+    t.mock.method(process, "kill", () => true);
+    const {page, connection, wait} = follow_page(t);
+    page.arrive(CONVERSATION_URL);
+    page.emit("unresponsive");
+    connection.retry_now();
+    page.crash("killed");
+    assert.deepEqual(connection.current, {status: "loading"});
+    await wait(0);
+    assert.deepEqual(page.loaded_urls, [CONVERSATION_URL]);
+
+    page.arrive(CONVERSATION_URL);
+    page.emit("unresponsive");
+    page.is_server_up = false;
+    connection.retry_now();
+    page.crash("killed");
+    await wait(0);
+    assert.equal(connection.current.status, "unreachable");
+});
+
+test("does not load a page again that is going away while it hangs", async (t) => {
+    t.mock.method(console, "error", () => undefined);
+    const {page, connection, wait} = follow_page(t);
+    page.arrive(CONVERSATION_URL);
+    page.emit("unresponsive");
+    connection.stop();
+    page.crash("killed");
+    await wait(60_000);
+    assert.equal(page.question_count, 0);
+    assert.deepEqual(page.loaded_urls, []);
 });
 
 test("says when a certificate is not valid yet", (t) => {
