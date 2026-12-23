@@ -17,6 +17,7 @@ const BOUNDS = {x: 300, y: 200, width: 800, height: 500};
 
 class FakeWindow extends EventEmitter {
     bounds: Rectangle = FIRST_BOUNDS;
+    bounds_before_full_screen: Rectangle = FIRST_BOUNDS;
     is_maximized = false;
     is_full_screen = false;
     is_minimized = false;
@@ -28,8 +29,14 @@ class FakeWindow extends EventEmitter {
     }
 
     setBounds(bounds: Rectangle): void {
+        const {x, y, width, height} = this.bounds;
         this.bounds = bounds;
-        this.emit("resize");
+        if (bounds.x !== x || bounds.y !== y) {
+            this.emit("move");
+        }
+        if (bounds.width !== width || bounds.height !== height) {
+            this.emit("resize");
+        }
     }
 
     isMaximized(): boolean {
@@ -52,7 +59,12 @@ class FakeWindow extends EventEmitter {
 
     setFullScreen(is_full_screen: boolean): void {
         this.is_full_screen = is_full_screen;
-        this.setBounds({x: 0, y: 0, width: 1440, height: 900});
+        if (is_full_screen) {
+            this.bounds_before_full_screen = this.bounds;
+            this.setBounds({x: 0, y: 0, width: 1440, height: 900});
+        } else {
+            this.setBounds(this.bounds_before_full_screen);
+        }
     }
 }
 
@@ -174,6 +186,47 @@ test("opens the window where the user can reach it", (t) => {
         is_full_screen: false,
     });
     assert.deepEqual(start_app().bounds, {x: 640, y: 200, width: 800, height: 500});
+});
+
+for (const [name, bounds] of [
+    ["moves", {...FIRST_BOUNDS, x: 300}],
+    ["resizes", {...FIRST_BOUNDS, width: 900}],
+] as const) {
+    test(`saves the window after the user only ${name} it`, (t) => {
+        const {file, start_app} = set_up(t);
+        const window = start_app();
+        window.emit("show");
+        window.setBounds(bounds);
+        t.mock.timers.tick(500);
+        assert.deepEqual(file.read()?.["bounds"], bounds);
+    });
+}
+
+test("writes to the disk only when the state has changed", (t) => {
+    const {file, start_app} = set_up(t);
+    const write = t.mock.method(file, "write");
+    const window = start_app();
+    window.emit("show");
+    window.setBounds(BOUNDS);
+    t.mock.timers.tick(500);
+    window.emit("move");
+    t.mock.timers.tick(500);
+    window.emit("close");
+    assert.equal(write.mock.callCount(), 1);
+});
+
+test("leaves a closed window alone", (t) => {
+    const {start_app} = set_up(t);
+    const window = start_app();
+    window.emit("show");
+    window.emit("close");
+    // Windows can still move a window while it closes.
+    window.emit("move");
+    window.emit("closed");
+    // Electron throws for every use of a window that is gone.
+    const is_minimized = t.mock.method(window, "isMinimized");
+    t.mock.timers.tick(500);
+    assert.equal(is_minimized.mock.callCount(), 0);
 });
 
 test("starts without the state if it cannot be read", (t) => {
