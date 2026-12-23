@@ -37,15 +37,20 @@ export function settings_page(state: ShellState): TemplateResult {
     const active_organization = state.organizations.find(
         ({organization_id}) => organization_id === state.active_organization_id,
     );
+    // The list of shortcuts has nothing that takes the focus, so the keyboard
+    // could not scroll it.
+    const has_tab_stop = is_searching || current.section_id === "shortcuts";
     return html`<div class="settings">
         ${navigation(sections, is_searching ? undefined : current, active_organization)}
         <header>
-            <h2>${is_searching ? $t({defaultMessage: "Search results"}) : current.name}</h2>
+            <h2 id="settings-heading">
+                ${is_searching ? $t({defaultMessage: "Search results"}) : current.name}
+            </h2>
         </header>
         ${keyed(
             // A new element starts at the top.
             is_searching ? "search" : current.section_id,
-            html`<main tabindex="-1">
+            html`<main tabindex=${has_tab_stop ? "0" : "-1"} aria-labelledby="settings-heading">
                 ${is_searching ? search_results(sections, query) : section_content(current)}
             </main>`,
         )}

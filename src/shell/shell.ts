@@ -104,7 +104,9 @@ function focus_page(): void {
         // here can be older than that.
         run(desktop_app.focus_page());
     } else {
-        main.tabIndex = -1;
+        if (!main.hasAttribute("tabindex")) {
+            main.tabIndex = -1;
+        }
         main.focus();
     }
 }

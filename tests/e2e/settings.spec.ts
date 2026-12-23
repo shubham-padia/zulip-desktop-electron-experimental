@@ -102,6 +102,23 @@ test("moves between the sections with the arrow keys", async ({shell}) => {
     await expect(shell.getByRole("heading", {name: "Notifications"})).toBeVisible();
 });
 
+test("scrolls the shortcuts with the keyboard", async ({app, shell}) => {
+    await app.evaluate(({BrowserWindow}) => {
+        BrowserWindow.getAllWindows()[0]!.setContentSize(800, 400);
+    });
+    await expect.poll(async () => shell.evaluate(() => innerHeight)).toBe(400);
+    await shell.getByRole("button", {name: "Settings", exact: true}).click();
+    await shell.getByRole("button", {name: "Shortcuts"}).click();
+    const list = shell.getByRole("main", {name: "Shortcuts"});
+    await shell.getByRole("button", {name: /First.* settings/u}).press("Tab");
+    await expect(list).toBeFocused();
+    // On macOS, Chromium can ignore the key in the first moments of a page.
+    await expect(async () => {
+        await list.press("End");
+        expect(await list.evaluate(({scrollTop}) => scrollTop)).toBeGreaterThan(0);
+    }).toPass();
+});
+
 test("opens the settings of the organization", async ({app, shell, servers}) => {
     const page = await wait_for_page(app, servers[0]!.url);
     await shell.getByRole("button", {name: "Settings", exact: true}).click();
