@@ -20,6 +20,7 @@ import {
 import {show_context_menus} from "./context_menu.ts";
 import {IdleMonitor} from "./idle_monitor.ts";
 import {is_web_app_link} from "./links.ts";
+import {LoadQueue} from "./load_queue.ts";
 import {had_same_address} from "./organization_addresses.ts";
 import {OrganizationPage} from "./organization_page.ts";
 import {OrganizationRefresher} from "./organization_refresher.ts";
@@ -41,6 +42,10 @@ const UNLOAD_LIMIT_MILLISECONDS = 1000;
 // Windows lets an app take five seconds before it offers to end it by force.
 const SAVE_MILLISECONDS = 500;
 
+// How long the other pages wait for the one on screen.  Their notifications wait
+// too.
+const MAXIMUM_WAIT_MILLISECONDS = 5000;
+
 // Keeps one page for each organization in the store, and shows the page of the
 // active one in the area that the shell leaves free.
 // Emits "change" when something changes in one of the pages, and
@@ -59,6 +64,9 @@ export class OrganizationPages extends EventEmitter<{
     readonly #settings: SettingsStore;
     readonly #idle_monitor = new IdleMonitor();
     readonly #pages = new Map<string, OrganizationPage>();
+    readonly #load_queue = new LoadQueue({
+        maximum_wait_milliseconds: MAXIMUM_WAIT_MILLISECONDS,
+    });
     // These stay when a server moves and gets a new page.
     readonly #refreshers = new Map<string, OrganizationRefresher>();
     // When the user stopped using each page, like performance.now().
@@ -268,6 +276,9 @@ export class OrganizationPages extends EventEmitter<{
 
     async #close_all(): Promise<void> {
         const pages = this.#pages.values().toArray();
+        for (const organization_id of this.#pages.keys()) {
+            this.#load_queue.remove(organization_id);
+        }
         this.#pages.clear();
         await Promise.race([
             Promise.all(pages.map(async (page) => page.unload_and_close())),
@@ -355,6 +366,7 @@ export class OrganizationPages extends EventEmitter<{
                     page.view.getBounds(),
                 );
                 this.#pages.set(organization_id, page);
+                this.#load_queue.add(organization_id, async () => page.load_first_page());
             }
         }
         for (const [organization_id, page] of this.#pages) {
@@ -363,14 +375,24 @@ export class OrganizationPages extends EventEmitter<{
                 this.#refreshers.delete(organization_id);
                 this.emit("change");
             } else if (organization_id === active_organization?.organization_id) {
+                this.#load_first(organization_id);
                 this.#show(page);
             } else {
                 this.#hide(page);
             }
         }
+        this.#load_queue.load_others();
+    }
+
+    #load_first(organization_id: string): void {
+        const load = this.#load_queue.remove(organization_id);
+        if (load !== undefined) {
+            void this.#load_queue.load_first(load);
+        }
     }
 
     #remove(organization_id: string, page: OrganizationPage): void {
+        this.#load_queue.remove(organization_id);
         this.#hide(page);
         this.#pages.delete(organization_id);
         page.close();

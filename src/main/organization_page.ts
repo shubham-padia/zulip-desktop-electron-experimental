@@ -85,6 +85,7 @@ export class OrganizationPage extends EventEmitter<{
     // In milliseconds, like Date.now().  Null while no try is planned, or while
     // the app is trying.
     next_try_at: number | null = null;
+    #has_started_loading = false;
     // The web app sends a count while it loads, which is not news.  It sends
     // none if there are no unread messages.
     #has_loaded = false;
@@ -213,7 +214,6 @@ export class OrganizationPage extends EventEmitter<{
         });
         this.#watch_connection();
         this.#watch_full_screen();
-        void this.#load(this.url);
     }
 
     get can_go_back(): boolean {
@@ -352,6 +352,14 @@ export class OrganizationPage extends EventEmitter<{
         }
     }
 
+    // Call this once, unless the user has already opened something in the page.
+    // Returns when the page has loaded, or could not load.
+    async load_first_page(): Promise<void> {
+        if (!this.#has_started_loading) {
+            await this.#load(this.url);
+        }
+    }
+
     close(): void {
         this.#stop();
         this.view.webContents.close();
@@ -413,6 +421,7 @@ export class OrganizationPage extends EventEmitter<{
     }
 
     async #load(url: string): Promise<void> {
+        this.#has_started_loading = true;
         try {
             await this.view.webContents.loadURL(url);
         } catch {
