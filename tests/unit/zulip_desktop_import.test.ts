@@ -242,6 +242,23 @@ test("uses the languages of the computer unless the user chose others", (t) => {
     assert.deepEqual(file.read(), {quit_on_close: true});
 });
 
+test("reports damaged settings until the app has its own", (t) => {
+    t.mock.method(console, "error", () => undefined);
+    // zulip-desktop does not write its files in one step, so a power cut can
+    // leave an empty one.
+    for (const content of ["", "\0\0\0", '{"proxyRules": "proxy.exam', "[]"]) {
+        const {old_directory, file} = make_profile(t, {"settings.json": content});
+        assert.equal(import_settings(old_directory, file).is_damaged, true);
+        assert.equal(import_settings(old_directory, file).is_damaged, true);
+
+        new SettingsStore(file, {}).update({});
+        assert.equal(import_settings(old_directory, file).is_damaged, false);
+        assert.equal(fs.readFileSync(path.join(old_directory, "settings.json"), "utf8"), content);
+    }
+    const {old_directory, file} = make_profile(t, {});
+    assert.equal(import_settings(old_directory, file).is_damaged, false);
+});
+
 test("uses the imported settings even if they cannot be saved", (t) => {
     const log_error = t.mock.method(console, "error", () => undefined);
     const {old_directory, file} = make_profile(t, {
@@ -250,7 +267,8 @@ test("uses the imported settings even if they cannot be saved", (t) => {
     t.mock.method(file, "write", () => {
         throw new Error("The disk is full.");
     });
-    const settings = new SettingsStore(file, {}, import_settings(old_directory, file));
+    const {unsaved_settings} = import_settings(old_directory, file);
+    const settings = new SettingsStore(file, {}, unsaved_settings);
     assert.equal(settings.current.quit_on_close, true);
     assert.equal(log_error.mock.callCount(), 1);
 });

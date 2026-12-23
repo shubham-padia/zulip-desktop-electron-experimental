@@ -60,31 +60,39 @@ const window_mode_schema = z.object({
     isFullScreen: z._default(z.boolean(), false),
 });
 
-const settings_schema = z.catch(z.record(z.string(), z.unknown()), {});
+const settings_schema = z.record(z.string(), z.unknown());
 
 // These copy the user's data when this app replaces zulip-desktop.  That
 // happens once, and never changes the old files, so that people can go back.
 
-// Returns the settings if they could not be saved.  The app needs them anyway,
-// because the user may have to use a proxy.
-export function import_settings(
-    zulip_desktop_directory: string,
-    file: JsonFile,
-): Record<string, unknown> | undefined {
+type SettingsImport = {
+    // The settings, if they could not be saved.  The app needs them anyway,
+    // because the user may have to use a proxy.
+    unsaved_settings?: Record<string, unknown>;
+    // Whether to tell the user that their settings are lost.  Each start says so
+    // until this app has saved its own.
+    is_damaged: boolean;
+};
+
+export function import_settings(zulip_desktop_directory: string, file: JsonFile): SettingsImport {
     if (fs.existsSync(file.file_path)) {
-        return undefined;
+        return {is_damaged: false};
     }
-    const settings = convert_legacy_user_settings(read_settings(zulip_desktop_directory));
+    const old_settings = read_settings(zulip_desktop_directory);
+    if (old_settings === undefined) {
+        return {is_damaged: fs.existsSync(settings_path(zulip_desktop_directory))};
+    }
+    const settings = convert_legacy_user_settings(old_settings);
     if (Object.keys(settings).length === 0) {
-        return undefined;
+        return {is_damaged: false};
     }
     try {
         // SettingsStore checks the values when it reads the file.
         file.write(settings);
-        return undefined;
+        return {is_damaged: false};
     } catch (error) {
         console.error("Could not save the imported settings.", error);
-        return settings;
+        return {unsaved_settings: settings, is_damaged: false};
     }
 }
 
@@ -148,7 +156,7 @@ export function import_organizations({
     }
     const imported = list.data.domains.map((stored) => import_organization(stored));
     // This is a position in the list.
-    const {lastActiveTab: active_index} = read_settings(zulip_desktop_directory);
+    const active_index = read_settings(zulip_desktop_directory)?.["lastActiveTab"];
     const active_url = typeof active_index === "number" ? imported[active_index]?.url : undefined;
     try {
         // The user or the administrator may have added some since the last try.
@@ -210,8 +218,12 @@ function read_url(organization: unknown): string | undefined {
     return z.object({url: z.string()}).safeParse(organization).data?.url;
 }
 
-function read_settings(zulip_desktop_directory: string): Record<string, unknown> {
-    return settings_schema.parse(read_json(path.join(zulip_desktop_directory, "settings.json")));
+function settings_path(zulip_desktop_directory: string): string {
+    return path.join(zulip_desktop_directory, "settings.json");
+}
+
+function read_settings(zulip_desktop_directory: string): Record<string, unknown> | undefined {
+    return settings_schema.safeParse(read_json(settings_path(zulip_desktop_directory))).data;
 }
 
 function import_organization(stored: unknown): Organization | undefined {

@@ -119,11 +119,11 @@ async function run_app(): Promise<void> {
     const managed_configuration = read_managed_configuration(find_managed_configuration());
     const zulip_desktop_directory = path.join(app.getPath("userData"), "config");
     const settings_file = new JsonFile(path.join(state_directory(), "settings.json"));
-    const unsaved_settings = import_settings(zulip_desktop_directory, settings_file);
+    const settings_import = import_settings(zulip_desktop_directory, settings_file);
     const settings = new SettingsStore(
         settings_file,
         managed_configuration.settings,
-        unsaved_settings,
+        settings_import.unsaved_settings,
     );
 
     const app_language = new AppLanguage(settings);
@@ -172,6 +172,16 @@ async function run_app(): Promise<void> {
                       return damaged_settings_problem(settings_damage, state_directory());
                   },
               ]),
+        ...(settings_import.is_damaged
+            ? [
+                  () => {
+                      replace_damaged_file(() => {
+                          settings.update({});
+                      });
+                      return damaged_settings_problem("lost", zulip_desktop_directory);
+                  },
+              ]
+            : []),
         ...(organizations.is_incomplete
             ? [
                   () => {
