@@ -6,11 +6,13 @@ import {
     type Rectangle,
     type Session,
     type WebContents,
+    app,
     nativeTheme,
     net,
 } from "electron/main";
 
 import {is_failure} from "../shared/connection.ts";
+import {text_direction} from "../shared/text_direction.ts";
 
 import {
     account_name,
@@ -387,7 +389,9 @@ export class OrganizationPages extends EventEmitter<{
             // The window did not have the focus before.
             page.view.webContents.focus();
         });
-        show_context_menus(page.view.webContents, this.#window, () => page.view.getBounds());
+        show_context_menus(page.view.webContents, this.#window, () =>
+            this.#mirror(page.view.getBounds()),
+        );
         return page;
     }
 
@@ -531,6 +535,17 @@ export class OrganizationPages extends EventEmitter<{
         return page.view.getVisible();
     }
 
+    // On a system in Arabic or Hebrew, Electron counts the position of a view, but
+    // not of a menu, from the right side of the window.  This doesn't depend on the
+    // language that the user chose for the app.
+    #mirror(bounds: Rectangle): Rectangle {
+        if (text_direction(app.getLocale()) === "ltr") {
+            return bounds;
+        }
+        const {width} = this.#window.getContentBounds();
+        return {...bounds, x: width - bounds.x - bounds.width};
+    }
+
     #show(page: OrganizationPage): void {
         // The shell explains what is wrong when a connection fails.
         if (this.#content_bounds === null || is_failure(page.connection)) {
@@ -538,9 +553,8 @@ export class OrganizationPages extends EventEmitter<{
             return;
         }
         const {width, height} = this.#window.getContentBounds();
-        page.view.setBounds(
-            page.is_full_screen ? {x: 0, y: 0, width, height} : this.#content_bounds,
-        );
+        const bounds = page.is_full_screen ? {x: 0, y: 0, width, height} : this.#content_bounds;
+        page.view.setBounds(this.#mirror(bounds));
         if (!this.#is_shown(page)) {
             // The user can open a page that loads again after a crash.  If it has
             // loaded before the shell hides it, nothing else adds it.
