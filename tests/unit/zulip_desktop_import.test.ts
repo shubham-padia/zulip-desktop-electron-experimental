@@ -14,6 +14,7 @@ import {
     record_import_report,
 } from "../../src/main/zulip_desktop_import.ts";
 
+import {make_server_settings} from "./lib/organizations.ts";
 import {make_temporary_directory} from "./lib/temporary_directory.ts";
 
 const FIRST = {
@@ -182,21 +183,11 @@ test("tries again later if the old file is damaged", (t) => {
 
     // The user or the administrator adds one of them in the meantime.
     const store = start_app();
-    const {organization_id} = store.add({
-        url: SECOND.url,
-        name: "Second",
-        icon_url: `${SECOND.url}/icon.png`,
-        server_version: "12.0",
-        feature_level: 500,
-    });
+    const {organization_id} = store.add(make_server_settings({url: SECOND.url}));
     store.set_active(organization_id);
-    const {organization_id: removed_id} = store.add({
-        url: "https://third.example.com",
-        name: "Third",
-        icon_url: "https://third.example.com/icon.png",
-        server_version: "12.0",
-        feature_level: 500,
-    });
+    const {organization_id: removed_id} = store.add(
+        make_server_settings({url: "https://third.example.com"}),
+    );
     store.remove(removed_id);
     fs.writeFileSync(
         path.join(old_directory, "domain.json"),

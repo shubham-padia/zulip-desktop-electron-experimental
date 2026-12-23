@@ -7,23 +7,11 @@ import {JsonFile} from "../../src/main/json_file.ts";
 import {OrganizationStore} from "../../src/main/organization_store.ts";
 import {delete_removed_data} from "../../src/main/removed_data.ts";
 
+import {make_server_settings} from "./lib/organizations.ts";
 import {make_temporary_directory} from "./lib/temporary_directory.ts";
 
 function make_file(t: TestContext): JsonFile {
     return new JsonFile(path.join(make_temporary_directory(t), "organizations.json"));
-}
-
-function add_organization(organizations: OrganizationStore): {
-    organization_id: string;
-    session_partition: string;
-} {
-    return organizations.add({
-        url: "https://chat.example.com",
-        name: "Example",
-        icon_url: null,
-        server_version: "12.0",
-        feature_level: 400,
-    });
 }
 
 // Stands in for the app.  Returns the sessions that it clears, and how often the
@@ -60,7 +48,7 @@ function run_app(
 test("deletes the data of a removed organization once", async (t) => {
     const file = make_file(t);
     const organizations = new OrganizationStore(file);
-    const {organization_id, session_partition} = add_organization(organizations);
+    const {organization_id, session_partition} = organizations.add(make_server_settings());
     const app = run_app(organizations, async () => undefined);
     organizations.remove(organization_id);
     await setImmediate();
@@ -73,8 +61,8 @@ test("deletes the data of a removed organization once", async (t) => {
 test("keeps the data of an organization that uses the old address of another", async (t) => {
     const file = make_file(t);
     const organizations = new OrganizationStore(file);
-    const {organization_id} = add_organization(organizations);
-    add_organization(organizations);
+    const {organization_id} = organizations.add(make_server_settings());
+    organizations.add(make_server_settings());
     organizations.update(organization_id, {
         url: "https://new.example.com",
         earlier_urls: ["https://chat.example.com"],
@@ -99,14 +87,14 @@ test("says so when deleting fails, and tries again at the next start", async (t)
     t.mock.method(console, "error", () => undefined);
     const file = make_file(t);
     const organizations = new OrganizationStore(file);
-    const {organization_id, session_partition} = add_organization(organizations);
+    const {organization_id, session_partition} = organizations.add(make_server_settings());
     const app = run_app(organizations, async () => {
         throw new Error("The disk does not answer.");
     });
     organizations.remove(organization_id);
     await setImmediate();
     assert.equal(app.failure_count(), 1);
-    add_organization(organizations);
+    organizations.add(make_server_settings());
     await setImmediate();
     assert.deepEqual(app.cleared_partitions, [session_partition]);
 
@@ -119,7 +107,7 @@ test("says so when deleting fails, and tries again at the next start", async (t)
 test("finishes what the app was deleting when it stopped", async (t) => {
     const file = make_file(t);
     const organizations = new OrganizationStore(file);
-    const {organization_id, session_partition} = add_organization(organizations);
+    const {organization_id, session_partition} = organizations.add(make_server_settings());
     // This never ends.
     run_app(organizations, async () => new Promise(() => undefined));
     organizations.remove(organization_id);
@@ -133,7 +121,7 @@ test("deletes the data again if it could not save that it is gone", async (t) =>
     const log_error = t.mock.method(console, "error", () => undefined);
     const file = make_file(t);
     const organizations = new OrganizationStore(file);
-    const {organization_id, session_partition} = add_organization(organizations);
+    const {organization_id, session_partition} = organizations.add(make_server_settings());
     const app = run_app(organizations, async () => undefined);
     organizations.remove(organization_id);
     t.mock.method(file, "write").mock.mockImplementationOnce(() => {

@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
-import path from "node:path";
 import {type TestContext, test} from "node:test";
 
 import {open_invitation, open_invitation_in_new_page} from "../../src/main/invitations.ts";
-import {JsonFile} from "../../src/main/json_file.ts";
-import {OrganizationStore} from "../../src/main/organization_store.ts";
+import type {OrganizationStore} from "../../src/main/organization_store.ts";
 
-import {make_temporary_directory} from "./lib/temporary_directory.ts";
+import {make_organization_store, make_server_settings} from "./lib/organizations.ts";
 
 const ORGANIZATION_URL = "https://chat.example.com";
 const INVITATION = `${ORGANIZATION_URL}/join/abcdefghijklmnopqrstu234/`;
@@ -29,16 +27,10 @@ function set_up(t: TestContext): {
     second: FakePage;
     pages: {active_page: FakePage | undefined; get: (id: string) => FakePage | undefined};
 } {
-    const organizations = new OrganizationStore(
-        new JsonFile(path.join(make_temporary_directory(t), "organizations.json")),
+    const organizations = make_organization_store(t);
+    const {organization_id: first_id} = organizations.add(
+        make_server_settings({url: ORGANIZATION_URL}),
     );
-    const {organization_id: first_id} = organizations.add({
-        url: ORGANIZATION_URL,
-        name: "Example",
-        icon_url: null,
-        server_version: "12.0",
-        feature_level: 400,
-    });
     const {organization_id: second_id} = organizations.add_account(organizations.get(first_id)!);
     organizations.set_active(second_id);
     const first = new FakePage();

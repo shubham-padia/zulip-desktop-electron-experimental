@@ -1,13 +1,11 @@
 import assert from "node:assert/strict";
-import path from "node:path";
 import {type TestContext, test} from "node:test";
 
-import {JsonFile} from "../../src/main/json_file.ts";
 import {OrganizationRefresher} from "../../src/main/organization_refresher.ts";
-import {type Organization, OrganizationStore} from "../../src/main/organization_store.ts";
+import type {Organization, OrganizationStore} from "../../src/main/organization_store.ts";
 import type {Fetch} from "../../src/main/server_settings.ts";
 
-import {make_temporary_directory} from "./lib/temporary_directory.ts";
+import {make_organization_store, make_server_settings} from "./lib/organizations.ts";
 
 const NEW_SETTINGS = {
     realm_uri: "https://chat.example.com",
@@ -32,16 +30,15 @@ function set_up(
     may_move = (): boolean => true,
 ): {store: OrganizationStore; organization: Organization; refresher: OrganizationRefresher} {
     t.mock.timers.enable({apis: ["setTimeout"]});
-    const store = new OrganizationStore(
-        new JsonFile(path.join(make_temporary_directory(t), "organizations.json")),
+    const store = make_organization_store(t);
+    const organization = store.add(
+        make_server_settings({
+            name: "Old name",
+            icon_url: null,
+            server_version: "11.0",
+            feature_level: 1,
+        }),
     );
-    const organization = store.add({
-        url: "https://chat.example.com",
-        name: "Old name",
-        icon_url: null,
-        server_version: "11.0",
-        feature_level: 1,
-    });
     const {organization_id} = organization;
     const refresher = new OrganizationRefresher({
         organization_id,

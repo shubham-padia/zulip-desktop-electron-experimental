@@ -8,6 +8,7 @@ import {JsonFile} from "../../src/main/json_file.ts";
 import {OrganizationIcons} from "../../src/main/organization_icons.ts";
 import {OrganizationStore} from "../../src/main/organization_store.ts";
 
+import {make_server_settings} from "./lib/organizations.ts";
 import {make_temporary_directory} from "./lib/temporary_directory.ts";
 
 const FIRST_ICON = "https://chat.example.com/icon.png?version=1";
@@ -18,13 +19,7 @@ function set_up(t: TestContext): {directory: string; organizations: Organization
     const organizations = new OrganizationStore(
         new JsonFile(path.join(directory, "organizations.json")),
     );
-    organizations.add({
-        url: "https://chat.example.com",
-        name: "Example",
-        icon_url: FIRST_ICON,
-        server_version: "12.0",
-        feature_level: 400,
-    });
+    organizations.add(make_server_settings({icon_url: FIRST_ICON}));
     return {directory: path.join(directory, "icons"), organizations};
 }
 

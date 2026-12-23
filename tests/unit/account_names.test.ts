@@ -4,18 +4,16 @@ import {test} from "node:test";
 import {describe_account, display_name} from "../../src/main/account_names.ts";
 import type {Organization} from "../../src/main/organization_store.ts";
 
+import {make_server_settings} from "./lib/organizations.ts";
+
 function make_organization(
     organization_id: string,
     changes: Partial<Organization> = {},
 ): Organization {
     return {
+        ...make_server_settings(),
         organization_id,
-        url: "https://chat.example.com",
         session_partition: `persist:${organization_id}`,
-        name: "Example",
-        icon_url: null,
-        server_version: "12.0",
-        feature_level: 400,
         ...changes,
     };
 }
