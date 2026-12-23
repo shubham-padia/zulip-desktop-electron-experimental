@@ -54,8 +54,9 @@ test("warns about an old server", async ({app, shell, servers}) => {
     server!.feature_level = 30;
     const page = await wait_for_page(app, server!.url);
     await page.reload();
-    const notice = shell.getByRole("status");
+    const notice = shell.locator(".notice");
     await expect(notice).toContainText("outdated Zulip Server version 3.4");
+    await expect(shell.locator(".pane > [aria-live=polite]").nth(1)).toContainText("outdated");
     await notice.getByRole("button", {name: "Close"}).click();
     await expect(notice).toBeHidden();
 });
@@ -66,14 +67,14 @@ test("says how to leave the full screen, also in the settings", async ({app, she
     server!.feature_level = 30;
     const page = await wait_for_page(app, server!.url);
     await page.reload();
-    const notice = shell.getByRole("status");
+    const notice = shell.locator(".notice");
     await expect(notice).toContainText("outdated");
     // A real full screen would cover the screen of whoever runs the tests.
     const set_full_screen = async (is_full_screen: boolean): Promise<void> =>
         show_state(app, shell, {is_full_screen});
     await show_state(app, shell, {is_full_screen: true, save_failure: {reason: "failed"}});
     await expect(shell.getByRole("alert")).toBeVisible();
-    await expect(notice).toBeHidden();
+    await expect(notice).toHaveCount(1);
     await set_full_screen(true);
     await expect(notice).toContainText("to exit full screen.");
     // It goes away by itself.

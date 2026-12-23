@@ -18,7 +18,7 @@ import {
     loading_page,
     managed_configuration_problem_page,
 } from "./connection_page.ts";
-import {notice} from "./notice.ts";
+import {notice, notice_announcement} from "./notice.ts";
 import {retry_failed_icons} from "./organization.ts";
 import {initialize_rail, render_rail} from "./rail.ts";
 import {set_draw} from "./redraw.ts";
@@ -90,11 +90,14 @@ function draw(): void {
     const page = current_page(active);
     document.title = window_title(page, active);
     render_rail(state);
+    // This also starts and ends the notice about the full screen.
+    const shown_notice = notice(state, active);
     render(
         html`<p class="visually-hidden" aria-live="polite">
                 ${page_announcement(page, state, active)}
             </p>
-            ${notice(state, active)}${page_template(page, state, active)}`,
+            <p class="visually-hidden" aria-live="polite">${notice_announcement(state, active)}</p>
+            ${shown_notice}${page_template(page, state, active)}`,
         pane,
     );
     follow_web_area();
@@ -161,7 +164,7 @@ function page_template(
 }
 
 // What a screen reader says when it changes.  It only notices a change inside an
-// element that was already there, so this one belongs to all pages.
+// element that was already there, so all pages share this one.
 function page_announcement(
     page: Page,
     {is_managed_configuration_damaged}: ShellState,

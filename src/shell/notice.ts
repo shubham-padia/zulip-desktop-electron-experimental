@@ -20,6 +20,8 @@ const FULL_SCREEN_NOTICE_MS = 3000;
 // These come back the next time that the app starts.
 const dismissed_organization_ids = new Set<string>();
 
+type StatusNotice = {text: string; close: () => void};
+
 let was_full_screen = false;
 let is_full_screen_notice_shown = false;
 let full_screen_timer: ReturnType<typeof setTimeout> | undefined;
@@ -32,12 +34,32 @@ export function notice(
     if (save_failure !== null) {
         return save_failure_notice(save_failure);
     }
+    const status = status_notice(active);
+    return status === undefined ? nothing : status_template(status);
+}
+
+// What a screen reader says about a notice that is no alert.
+export function notice_announcement(
+    {save_failure}: ShellState,
+    active: OrganizationSummary | undefined,
+): string {
+    return save_failure === null ? (status_notice(active)?.text ?? "") : "";
+}
+
+function status_notice(active: OrganizationSummary | undefined): StatusNotice | undefined {
     if (is_full_screen_notice_shown) {
         return full_screen_notice();
     }
     return active !== undefined && is_outdated_notice_wanted(active)
         ? outdated_server_notice(active)
-        : nothing;
+        : undefined;
+}
+
+function status_template({text, close}: StatusNotice): TemplateResult {
+    return html`<div class="notice">
+        <p>${text}</p>
+        ${close_button(close)}
+    </div>`;
 }
 
 function save_failure_notice(failure: SaveFailure): TemplateResult {
@@ -73,22 +95,20 @@ function outdated_server_notice({
     organization_id,
     url,
     outdated_version,
-}: OrganizationSummary): TemplateResult {
-    return html`<div class="notice" role="status">
-        <p>
-            ${$t(
-                {
-                    defaultMessage:
-                        "{address} runs an outdated Zulip Server version {version}. It may not fully work in this app.",
-                },
-                {address: isolate(display_url(url)), version: outdated_version!},
-            )}
-        </p>
-        ${close_button(() => {
+}: OrganizationSummary): StatusNotice {
+    return {
+        text: $t(
+            {
+                defaultMessage:
+                    "{address} runs an outdated Zulip Server version {version}. It may not fully work in this app.",
+            },
+            {address: isolate(display_url(url)), version: outdated_version!},
+        ),
+        close() {
             dismissed_organization_ids.add(organization_id);
             redraw();
-        })}
-    </div>`;
+        },
+    };
 }
 
 function follow_full_screen(is_full_screen: boolean): void {
@@ -108,12 +128,15 @@ function hide_full_screen_notice(): void {
     redraw();
 }
 
-function full_screen_notice(): TemplateResult {
-    const shortcut = platform() === "macos" ? "^⌘F" : "F11";
-    return html`<div class="notice" role="status">
-        <p>${$t({defaultMessage: "Press {shortcut} to exit full screen."}, {shortcut})}</p>
-        ${close_button(hide_full_screen_notice)}
-    </div>`;
+function full_screen_notice(): StatusNotice {
+    const shortcut = platform() === "macos" ? "⌃⌘F" : "F11";
+    return {
+        text: $t(
+            {defaultMessage: "Press {shortcut} to exit full screen."},
+            {shortcut: isolate(shortcut)},
+        ),
+        close: hide_full_screen_notice,
+    };
 }
 
 function close_button(on_click: () => void): TemplateResult {
