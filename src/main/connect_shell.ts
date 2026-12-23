@@ -1,128 +1,54 @@
 import {shell as file_manager} from "electron/common";
-import {type BrowserWindow, app} from "electron/main";
 
 import type {SaveFailure} from "../shared/save_failure.ts";
-import type {ShellState} from "../shared/shell_ipc.ts";
 
-import {describe_account} from "./account_names.ts";
 import type {OrganizationFinder} from "./add_organization.ts";
-import type {ChangeSaver} from "./change_saver.ts";
 import {choose_custom_css, choose_download_directory} from "./choose_path.ts";
 import {check_chosen_files} from "./chosen_files.ts";
-import type {AppLanguage} from "./language.ts";
-import type {ManagedOrganizations} from "./managed_organizations.ts";
-import type {OrganizationIcons} from "./organization_icons.ts";
 import {
     confirm_disconnect,
     explain_damaged_managed_configuration,
     explain_managed_organization,
     show_organization_menu,
 } from "./organization_menu.ts";
-import type {OrganizationPages} from "./organization_pages.ts";
-import type {OrganizationStore} from "./organization_store.ts";
 import {find_unusable_field} from "./proxy.ts";
 import {confirm_reset, reset_app, restart_this_app} from "./reset_app.ts";
 import {save_logs} from "./save_logs.ts";
-import {UNKNOWN_VERSION, parse_invitation} from "./server_settings.ts";
-import type {SettingsStore} from "./settings_store.ts";
+import {parse_invitation} from "./server_settings.ts";
 import {
     handle_shell_requests,
     send_organization_moved,
     send_shell_command,
     send_shell_state,
 } from "./shell_ipc.ts";
-import {icon_address} from "./shell_protocol.ts";
+import {type ShellParts, build_shell_state} from "./shell_state.ts";
 import {list_spelling_languages} from "./spelling.ts";
-import type {UnreadTotal} from "./unread_total.ts";
-import {type Updater, make_update_request_handlers} from "./updater.ts";
+import {make_update_request_handlers} from "./updater.ts";
 
-// Servers older than Zulip Server 4.0 do not work well with this app.
-const MINIMUM_FEATURE_LEVEL = 65;
-
-export function connect_shell({
-    window,
-    settings,
-    changes,
-    organizations,
-    finder,
-    managed_organizations,
-    icons,
-    pages,
-    unread_total,
-    app_language,
-    updater,
-    is_managed_configuration_damaged,
-    logs_directory,
-}: {
-    window: BrowserWindow;
-    settings: SettingsStore;
-    changes: ChangeSaver;
-    organizations: OrganizationStore;
-    finder: OrganizationFinder;
-    managed_organizations: ManagedOrganizations;
-    icons: OrganizationIcons;
-    pages: OrganizationPages;
-    unread_total: UnreadTotal;
-    app_language: AppLanguage;
-    updater: Updater | undefined;
-    is_managed_configuration_damaged: boolean;
-    logs_directory: string;
-}): void {
+export function connect_shell(
+    parts: ShellParts,
+    {finder, logs_directory}: {finder: OrganizationFinder; logs_directory: string},
+): void {
+    const {
+        window,
+        settings,
+        changes,
+        organizations,
+        managed_organizations,
+        icons,
+        pages,
+        unread_total,
+        app_language,
+        updater,
+        is_managed_configuration_damaged,
+    } = parts;
     const shell = window.webContents;
     let saved_logs_path: string | null = null;
-
-    function get_state(): ShellState {
-        return {
-            organizations: organizations.organizations.map((organization) => {
-                const {organization_id, url, icon_url, server_version, feature_level} =
-                    organization;
-                const icon_name = icons.file_name(icon_url);
-                const page = pages.get(organization_id);
-                return {
-                    organization_id,
-                    name: pages.display_name(organization),
-                    is_named_as_logged_out: pages.is_named_as_logged_out(organization),
-                    url,
-                    account: describe_account(organization, organizations.organizations),
-                    icon_url: icon_name && icon_address(icon_name),
-                    outdated_version:
-                        feature_level < MINIMUM_FEATURE_LEVEL && server_version !== UNKNOWN_VERSION
-                            ? server_version
-                            : null,
-                    connection: page?.connection ?? {status: "loading"},
-                    next_try_at: page?.next_try_at ?? null,
-                    unread_count: page?.unread_count ?? 0,
-                    is_loading: page?.is_loading ?? false,
-                    is_logged_out: page?.is_logged_out ?? false,
-                    can_go_back: page?.can_go_back ?? false,
-                    can_disconnect: managed_organizations.can_disconnect(organization),
-                };
-            }),
-            active_organization_id: organizations.active_organization?.organization_id ?? null,
-            wanted_unread_image: unread_total.wanted_image,
-            locale: app_language.translation.locale,
-            settings: settings.current,
-            locked_settings: settings.locked_names,
-            is_proxy_left_to_user: settings.is_proxy_left_to_user,
-            is_managed_configuration_damaged,
-            // A damaged file is no mistake in one of these fields.
-            unusable_proxy_field:
-                settings.current.proxy_mode === "manual" && !is_managed_configuration_damaged
-                    ? find_unusable_field(settings.current)
-                    : null,
-            is_full_screen: window.isFullScreen(),
-            is_page_full_screen: pages.active_page?.is_full_screen ?? false,
-            save_failure: changes.failure,
-            app_version: app.getVersion(),
-            update: updater?.status ?? {status: "unavailable"},
-            updated_by_package_manager: updater?.updated_by_package_manager ?? false,
-        };
-    }
 
     function send_state(): void {
         // The answer of a server can arrive while the app quits.
         if (!window.isDestroyed()) {
-            send_shell_state(shell, get_state());
+            send_shell_state(shell, build_shell_state(parts));
         }
     }
 
@@ -190,7 +116,7 @@ export function connect_shell({
     }
 
     handle_shell_requests(shell, {
-        get_state,
+        get_state: () => build_shell_state(parts),
         get_translation: () => app_language.translation,
         get_languages: () => app_language.languages,
         get_spelling_languages: () => list_spelling_languages(settings, shell.session),

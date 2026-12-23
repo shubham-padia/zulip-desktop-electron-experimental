@@ -223,26 +223,30 @@ async function run_app(): Promise<void> {
         managed_configuration.organization_addresses,
     );
     void managed_organizations.add_missing();
-    connect_shell({
-        window,
-        settings,
-        organizations,
-        finder: new OrganizationFinder({
+    connect_shell(
+        {
+            window,
+            settings,
             organizations,
+            managed_organizations,
             icons,
-            fetch: fetch_from_server,
-            last_used: (organization_ids) => pages.last_used(organization_ids),
-        }),
-        managed_organizations,
-        icons,
-        pages,
-        updater: updates?.updater,
-        is_managed_configuration_damaged: managed_configuration.is_damaged,
-        changes,
-        unread_total,
-        app_language,
-        logs_directory: logs_directory(),
-    });
+            pages,
+            updater: updates?.updater,
+            is_managed_configuration_damaged: managed_configuration.is_damaged,
+            changes,
+            unread_total,
+            app_language,
+        },
+        {
+            finder: new OrganizationFinder({
+                organizations,
+                icons,
+                fetch: fetch_from_server,
+                last_used: (organization_ids) => pages.last_used(organization_ids),
+            }),
+            logs_directory: logs_directory(),
+        },
+    );
     if (starts_with_window((name) => app.commandLine.hasSwitch(name), settings.current)) {
         show_when_loaded(window);
     }

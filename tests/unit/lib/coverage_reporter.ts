@@ -45,6 +45,7 @@ const NOT_FULLY_COVERED = new Set([
     "main/save_logs.ts",
     "main/shell_ipc.ts",
     "main/shell_protocol.ts",
+    "main/shell_state.ts",
     "main/shell_window.ts",
     "main/show_when_loaded.ts",
     "main/spelling.ts",
