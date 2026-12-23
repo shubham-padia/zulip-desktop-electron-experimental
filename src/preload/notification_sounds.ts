@@ -11,7 +11,7 @@ export function silence_notification_sounds(may_play: () => boolean): void {
         const address = this.currentSrc || this.src || this.querySelector("source")?.src;
         const url = URL.parse(address ?? "");
         const is_notification_sound =
-            url?.origin === location.origin &&
+            url?.origin === window.location.origin &&
             url.pathname.startsWith("/static/audio/notification_sounds/");
         if (is_notification_sound && !may_play()) {
             return;

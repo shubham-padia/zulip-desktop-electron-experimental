@@ -51,7 +51,7 @@ test("a server can send the user to another site to log in", async ({app, server
     const login_url = `${server!.url.replace("localhost", "127.0.0.1")}/login-site`;
     server!.redirects.set("/start-login", login_url);
     await page.evaluate(() => {
-        location.assign("/start-login");
+        window.location.assign("/start-login");
     });
     await page.waitForURL(login_url);
 });

@@ -48,7 +48,7 @@ test("lets the user try again after the server was down", async ({app, shell, se
     const port = Number(new URL(server!.url).port);
     await server!.stop();
     await page.evaluate(() => {
-        location.reload();
+        window.location.reload();
     });
     await expect(shell.getByRole("heading", {name: "Can't connect"})).toBeVisible();
 
@@ -176,7 +176,7 @@ test("helps with a proxy when a server does not answer", async ({app, shell, ser
     const page = await wait_for_page(app, server!.url);
     await server!.stop();
     await page.evaluate(() => {
-        location.reload();
+        window.location.reload();
     });
     await shell.getByRole("button", {name: "Network settings"}).click();
     await expect(shell.getByRole("combobox", {name: "Proxy", exact: true})).toBeVisible();

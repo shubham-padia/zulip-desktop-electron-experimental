@@ -48,7 +48,7 @@ test("a click on a checkbox changes the right setting after scrolling", async ({
     await app.evaluate(({BrowserWindow}) => {
         BrowserWindow.getAllWindows()[0]!.setContentSize(800, 400);
     });
-    await expect.poll(async () => shell.evaluate(() => innerHeight)).toBe(400);
+    await expect.poll(async () => shell.evaluate(() => window.innerHeight)).toBe(400);
     await shell.getByRole("button", {name: "Settings", exact: true}).click();
     const scroll_position = await shell.getByRole("main").evaluate((main) => {
         main.scrollTop = main.scrollHeight;
@@ -115,7 +115,7 @@ test("scrolls the shortcuts with the keyboard", async ({app, shell}) => {
     await app.evaluate(({BrowserWindow}) => {
         BrowserWindow.getAllWindows()[0]!.setContentSize(800, 400);
     });
-    await expect.poll(async () => shell.evaluate(() => innerHeight)).toBe(400);
+    await expect.poll(async () => shell.evaluate(() => window.innerHeight)).toBe(400);
     await shell.getByRole("button", {name: "Settings", exact: true}).click();
     await shell.getByRole("button", {name: "Shortcuts"}).click();
     const list = shell.getByRole("main", {name: "Shortcuts"});

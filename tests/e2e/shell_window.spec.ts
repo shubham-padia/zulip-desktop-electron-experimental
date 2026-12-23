@@ -20,7 +20,7 @@ test("shell cannot use Node.js or leave its page", async ({app, shell}) => {
     const url = shell.url();
     await shell.evaluate(() => {
         window.open("https://example.com/");
-        location.assign("https://example.com/");
+        window.location.assign("https://example.com/");
     });
     // There is no event for a blocked navigation.  This goes through the
     // main process, so it finishes after the navigation was blocked.

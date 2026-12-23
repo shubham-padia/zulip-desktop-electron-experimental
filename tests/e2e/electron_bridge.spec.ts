@@ -61,7 +61,7 @@ test("another site in the same view has no bridge", async ({app, servers}) => {
     const other_url = `${server!.url.replace("localhost", "127.0.0.1")}/`;
     server!.redirects.set("/start-login", other_url);
     await page.evaluate(() => {
-        location.assign("/start-login");
+        window.location.assign("/start-login");
     });
     await page.waitForURL(other_url);
     expect(await page.evaluate(() => "electron_bridge" in window)).toBe(false);

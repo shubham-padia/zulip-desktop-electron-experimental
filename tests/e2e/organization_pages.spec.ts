@@ -233,7 +233,7 @@ test("the page gets the keyboard after a button of the shell", async ({app, shel
     await expect.poll(async () => (await focus_calls.jsonValue()).count).toBe(3);
 
     await page.evaluate(() => {
-        location.hash = "#recent";
+        window.location.hash = "#recent";
     });
     await shell.getByRole("button", {name: "Go back"}).click();
     await expect.poll(async () => (await focus_calls.jsonValue()).count).toBe(4);
@@ -321,7 +321,7 @@ test("goes back in the history of an organization", async ({app, shell, servers}
         });
     await expect.poll(can_go_back).toEqual([false, false]);
     await page.evaluate(() => {
-        location.hash = "#narrow/is/dm";
+        window.location.hash = "#narrow/is/dm";
     });
     await expect.poll(can_go_back).toEqual([true, false]);
 
@@ -340,7 +340,7 @@ test("knows whether a page is loading", async ({app, shell, servers}) => {
     const answer = Promise.withResolvers<undefined>();
     server!.page_gate = answer.promise;
     await page.evaluate(() => {
-        location.reload();
+        window.location.reload();
     });
     await expect.poll(is_loading).toBe(true);
     answer.resolve(undefined);

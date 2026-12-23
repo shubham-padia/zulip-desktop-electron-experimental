@@ -1,6 +1,7 @@
 // @ts-check
 
 import js from "@eslint/js";
+import confusingBrowserGlobals from "confusing-browser-globals";
 import {defineConfig} from "eslint/config";
 import prettier from "eslint-config-prettier";
 import {createTypeScriptImportResolver} from "eslint-import-resolver-typescript";
@@ -107,6 +108,7 @@ export default defineConfig(
             "no-implicit-coercion": "error",
             "no-new-func": "error",
             "no-plusplus": "error",
+            "no-restricted-globals": ["error", ...confusingBrowserGlobals],
             "no-return-assign": "error",
             "no-script-url": "error",
             "no-self-compare": "error",

@@ -475,7 +475,7 @@ test.describe("ignores a download", () => {
         const ignored_count = await record_ignored_downloads(app, server.url);
         const notifications = await record_system_notifications(app);
         await page.evaluate(() => {
-            location.assign("/advertisement");
+            window.location.assign("/advertisement");
         });
         await expect.poll(ignored_count).toBe(1);
         // The user may have clicked this before they left.

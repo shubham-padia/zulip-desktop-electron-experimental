@@ -11,7 +11,7 @@ test.use({
 async function save_draft_and_login(page: Page): Promise<void> {
     await page.evaluate(async () => {
         localStorage.setItem("draft", "text");
-        await cookieStore.set(`login_${location.port}`, "secret");
+        await cookieStore.set(`login_${window.location.port}`, "secret");
     });
 }
 

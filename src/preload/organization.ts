@@ -40,7 +40,7 @@ const electron_bridge: ElectronBridge = {
 
 // An organization's view can show another site while the user logs in.  That
 // site must not reach the app.
-if (location.origin === switch_value(ORGANIZATION_ORIGIN_SWITCH)) {
+if (window.location.origin === switch_value(ORGANIZATION_ORIGIN_SWITCH)) {
     hide_website_frame();
     // The web app has more urgent questions for the server while it loads.
     window.addEventListener("load", () => {

@@ -498,7 +498,7 @@ test.describe("with more organizations than fit", () => {
                 BrowserWindow.getAllWindows()[0]!.setContentSize(800, new_height);
             }, height);
             await expect(async () => {
-                expect(await shell.evaluate(() => innerHeight)).toBe(height);
+                expect(await shell.evaluate(() => window.innerHeight)).toBe(height);
                 await expect(more_button).toHaveAccessibleName(`${await count_below()} more`);
             }).toPass();
         }
@@ -559,7 +559,7 @@ test.describe("with more organizations than fit", () => {
             await app.evaluate(({BrowserWindow}, new_height) => {
                 BrowserWindow.getAllWindows()[0]!.setContentSize(800, new_height);
             }, height);
-            await expect.poll(async () => shell.evaluate(() => innerHeight)).toBe(height);
+            await expect.poll(async () => shell.evaluate(() => window.innerHeight)).toBe(height);
         }
         const open_button = shell.locator('.org[aria-current="page"]');
         await set_height(480);

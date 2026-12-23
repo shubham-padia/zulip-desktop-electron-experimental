@@ -87,7 +87,7 @@ test("the website's header stays hidden when a login page comes back", async ({
     const port = Number(new URL(server!.url).port);
     await server!.stop();
     await page.evaluate(() => {
-        location.reload();
+        window.location.reload();
     });
     await expect(shell.getByRole("heading", {name: "Can't connect"})).toBeVisible();
     await server!.start(port);
