@@ -18,8 +18,10 @@ import {
 import {
     connection_problem_page,
     connection_problem_title,
+    follow_loading,
     loading_page,
     managed_configuration_problem_page,
+    usual_loading_time_left,
 } from "./connection_page.ts";
 import {notice, notice_announcement} from "./notice.ts";
 import {retry_failed_icons} from "./organization.ts";
@@ -99,6 +101,7 @@ function draw(): void {
     const state = with_pending_settings(saved_state);
     const had_focus = document.activeElement !== document.body;
     show_theme(state);
+    follow_loading(state.organizations);
     const active = state.organizations.find(
         ({organization_id}) => organization_id === state.active_organization_id,
     );
@@ -234,6 +237,10 @@ function organization_page(state: ShellState, organization: OrganizationSummary)
     }
     const {connection, next_try_at} = organization;
     if (connection.status === "loading") {
+        const time_left = usual_loading_time_left(organization);
+        if (time_left > 0) {
+            countdown = setTimeout(draw, time_left);
+        }
         return loading_page(organization);
     }
     if (is_failure(connection)) {

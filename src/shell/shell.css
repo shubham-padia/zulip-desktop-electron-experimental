@@ -79,16 +79,9 @@ html {
     /* "Loading" stays in the middle of the page. */
     height: 0;
     text-align: center;
-    animation: show-slow-loading 0s 15s backwards;
 
     & p {
         margin-bottom: 12px;
-    }
-}
-
-@keyframes show-slow-loading {
-    from {
-        visibility: hidden;
     }
 }
 

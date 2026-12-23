@@ -500,19 +500,17 @@ test("offers to reload a page whose server never answers", async ({app, shell, s
     await expect(page).not.toHaveAttribute("aria-busy");
     const reload_button = page.getByRole("button", {name: "Reload"});
     await expect(reload_button).toBeHidden();
-    // Some time passes.
+    // Almost all of the usual time passes.
     await shell.evaluate(() => {
-        for (const animation of document.getAnimations()) {
-            // The spinner never ends.
-            if (
-                animation instanceof CSSAnimation &&
-                animation.animationName === "show-slow-loading"
-            ) {
-                animation.finish();
-            }
-        }
+        const get_time = performance.now.bind(performance);
+        performance.now = () => get_time() + 14_000;
     });
-    await expect(page.getByRole("status")).toContainText("This is taking longer than usual.");
+    // A look at the settings does not start the time from the beginning.
+    await shell.getByRole("button", {name: "Settings", exact: true}).click();
+    await shell.keyboard.press("Escape");
+    await expect(page.getByRole("status")).toContainText("This is taking longer than usual.", {
+        timeout: 5000,
+    });
     // A request that arrives later would get its answer without the button.
     await expect.poll(() => server.user_agents.has("/")).toBe(true);
     server.page_gate = Promise.resolve();

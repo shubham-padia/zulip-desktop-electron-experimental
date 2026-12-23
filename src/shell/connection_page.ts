@@ -14,6 +14,7 @@ import type {OrganizationSummary, ShellState} from "../shared/shell_ipc.ts";
 
 import {icon} from "./icons.ts";
 import {display_url, organization_icon} from "./organization.ts";
+import {redraw} from "./redraw.ts";
 import {run} from "./requests.ts";
 import {open_settings} from "./settings/state.ts";
 
@@ -23,23 +24,52 @@ type Explanation = {
     reason?: string | undefined;
 };
 
-export function loading_page({organization_id, name}: OrganizationSummary): TemplateResult {
+const LONGEST_USUAL_LOADING_MILLISECONDS = 15_000;
+
+// When the shell first drew each organization that is still loading, from
+// `performance.now`, because the user can change the clock.
+const loading_since = new Map<string, number>();
+
+export function follow_loading(organizations: readonly OrganizationSummary[]): void {
+    for (const {organization_id, connection} of organizations) {
+        if (connection.status !== "loading") {
+            loading_since.delete(organization_id);
+        } else if (!loading_since.has(organization_id)) {
+            loading_since.set(organization_id, performance.now());
+        }
+    }
+}
+
+// How long until the page says that the organization is slow.
+export function usual_loading_time_left({organization_id}: OrganizationSummary): number {
+    const since = loading_since.get(organization_id) ?? performance.now();
+    return Math.max(0, since + LONGEST_USUAL_LOADING_MILLISECONDS - performance.now());
+}
+
+export function loading_page(organization: OrganizationSummary): TemplateResult {
+    const {organization_id, name} = organization;
+    const is_slow = usual_loading_time_left(organization) === 0;
+    const slow_text = is_slow ? $t({defaultMessage: "This is taking longer than usual."}) : nothing;
     return html`<main class="page is-loading">
         ${icon("loader-circle", {is_spinning: true})}
         <p>${$t({defaultMessage: "Loading {name}"}, {name: isolate(name)})}</p>
-        <div role="status">
-            <div class="slow-loading">
-                <p>${$t({defaultMessage: "This is taking longer than usual."})}</p>
-                <button
-                    type="button"
-                    class="button"
-                    @click=${() => {
-                        run(desktop_app.reload({organization_id}));
-                    }}
-                >
-                    ${$t({defaultMessage: "Reload"})}
-                </button>
-            </div>
+        <div class="slow-loading">
+            <p role="status">${slow_text}</p>
+            ${
+                is_slow
+                    ? html`<button
+                          type="button"
+                          class="button"
+                          @click=${() => {
+                              loading_since.delete(organization_id);
+                              run(desktop_app.reload({organization_id}));
+                              redraw();
+                          }}
+                      >
+                          ${$t({defaultMessage: "Reload"})}
+                      </button>`
+                    : nothing
+            }
         </div>
     </main>`;
 }
