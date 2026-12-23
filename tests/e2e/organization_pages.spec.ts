@@ -347,6 +347,31 @@ test("knows whether a page is loading", async ({app, shell, servers}) => {
     await expect.poll(is_loading).toBe(false);
 });
 
+test("a page that closes itself does not affect other organizations", async ({
+    app,
+    shell,
+    servers,
+}) => {
+    const page = await wait_for_shown_page(app, servers[0]!.url);
+    const closed = page.waitForEvent("close");
+    await page.evaluate(() => {
+        setTimeout(() => {
+            window.close();
+        }, 0);
+    });
+    await closed;
+
+    const first_button = shell.getByRole("button", {name: "First"});
+    const second_button = shell.getByRole("button", {name: "Second"});
+    await second_button.click();
+    await expect(second_button).toHaveAttribute("aria-current", "page");
+    await wait_for_shown_page(app, servers[1]!.url);
+
+    await first_button.click();
+    const new_page = await wait_for_shown_page(app, servers[0]!.url);
+    await expect(new_page.getByRole("heading", {name: "Zulip web app"})).toBeVisible();
+});
+
 test("the user can stop a page that opens one dialog after another", async ({app, servers}) => {
     await wait_for_page(app, servers[1]!.url);
     // Playwright answers the dialogs of a page itself, so this tells Electron

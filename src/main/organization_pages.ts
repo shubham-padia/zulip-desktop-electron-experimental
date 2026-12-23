@@ -32,6 +32,9 @@ import type {SettingsStore} from "./settings_store.ts";
 
 const JUST_LEFT_MILLISECONDS = 10_000;
 
+// A page that closed itself may do so again at once.
+const TIME_BEFORE_REOPENING_MILLISECONDS = 5000;
+
 // A page can send its name as often as it likes, and the app shows it in many
 // places.
 const TIME_BETWEEN_NAMES_MILLISECONDS = 3000;
@@ -67,6 +70,9 @@ export class OrganizationPages extends EventEmitter<{
     readonly #load_queue = new LoadQueue({
         maximum_wait_milliseconds: MAXIMUM_WAIT_MILLISECONDS,
     });
+    // The IDs of the organizations whose page has closed itself.  They get a new
+    // one after a while.
+    readonly #closed_ids = new Set<string>();
     // These stay when a server moves and gets a new page.
     readonly #refreshers = new Map<string, OrganizationRefresher>();
     // When the user stopped using each page, like performance.now().
@@ -304,7 +310,7 @@ export class OrganizationPages extends EventEmitter<{
             if (current_page !== undefined && current_page.url !== organization.url) {
                 this.#remove(organization_id, current_page);
             }
-            if (!this.#pages.has(organization_id)) {
+            if (!this.#pages.has(organization_id) && !this.#closed_ids.has(organization_id)) {
                 const page: OrganizationPage = new OrganizationPage({
                     organization,
                     settings: this.#settings,
@@ -318,6 +324,9 @@ export class OrganizationPages extends EventEmitter<{
                 page.on("change", () => {
                     this.#update();
                     this.emit("change");
+                });
+                page.on("closed", () => {
+                    this.#replace_closed_page(organization_id, page);
                 });
                 const {session} = page.view.webContents;
                 const refresher = this.#refreshers.getOrInsertComputed(
@@ -396,6 +405,25 @@ export class OrganizationPages extends EventEmitter<{
         this.#hide(page);
         this.#pages.delete(organization_id);
         page.close();
+    }
+
+    #replace_closed_page(organization_id: string, page: OrganizationPage): void {
+        // The keyboard would do nothing without this.
+        if (this.#is_in_use(page)) {
+            this.#window.webContents.focus();
+        }
+        this.#window.contentView.removeChildView(page.view);
+        this.#pages.delete(organization_id);
+        this.#closed_ids.add(organization_id);
+        this.emit("change");
+        void this.#reopen_page_later(organization_id);
+    }
+
+    async #reopen_page_later(organization_id: string): Promise<void> {
+        await setTimeout(TIME_BEFORE_REOPENING_MILLISECONDS);
+        this.#closed_ids.delete(organization_id);
+        this.#update();
+        this.emit("change");
     }
 
     #get_account_name(organization_id: string): string | null {

@@ -64,6 +64,8 @@ export class OrganizationPage extends EventEmitter<{
     outdated: [];
     // The page loads again after a failure.
     recovered: [];
+    // The page has closed itself, and its view is of no use any more.
+    closed: [];
     // Who is logged in.
     user: [User];
     notification_clicked: [];
@@ -488,6 +490,14 @@ export class OrganizationPage extends EventEmitter<{
             }
             // The user can go back from here.
             this.emit("change");
+        });
+        // A script can close its page like a window.
+        contents.once("destroyed", () => {
+            if (!this.#is_closing) {
+                console.error("The page of an organization has closed itself.");
+                this.emit("closed");
+                this.#stop();
+            }
         });
         const emit_change = (): void => {
             this.emit("change");
