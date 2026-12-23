@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import {BrowserWindow, type WebContents, nativeTheme, session} from "electron/main";
+import {BrowserWindow, type WebContents, app, nativeTheme, session} from "electron/main";
 
 import {background_color} from "./background_color.ts";
 import {open_in_browser} from "./external_browser.ts";
@@ -36,6 +36,9 @@ export function create_shell_window(settings: SettingsStore): BrowserWindow {
     follow_theme(window, settings);
     stay_on_shell_page(window.webContents);
     recover_from_crashes(window.webContents);
+    if (app.commandLine.getSwitchValue("ozone-platform") === "wayland") {
+        repeat_size_when_shown(window);
+    }
     void window.loadURL(SHELL_URL);
     return window;
 }
@@ -46,6 +49,17 @@ function follow_theme(window: BrowserWindow, settings: SettingsStore): void {
     };
     settings.on("change", update);
     nativeTheme.on("updated", update);
+}
+
+// GNOME forgets the size of a hidden window that comes back, and takes it for one
+// pixel: https://github.com/electron/electron/issues/56224
+function repeat_size_when_shown(window: BrowserWindow): void {
+    window.on("show", () => {
+        const {width, height} = window.getBounds();
+        // Electron does nothing if the size stays the same.
+        window.setSize(width, height + 1);
+        window.setSize(width, height);
+    });
 }
 
 function recover_from_crashes(contents: WebContents): void {

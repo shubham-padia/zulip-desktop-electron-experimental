@@ -27,6 +27,31 @@ test("the app shows its window", async ({user_data_directory}) => {
     }
 });
 
+test.describe("when a hidden window comes back", () => {
+    test.use({extra_switches: ["--ozone-platform=wayland"]});
+
+    // Only GNOME forgets the size, so this checks that the app sets it again.
+    test("the app repeats its size", async ({app, shell}) => {
+        await expect(shell.getByRole("main")).toBeAttached();
+        const {size, new_sizes} = await app.evaluate(({BrowserWindow}) => {
+            const window = BrowserWindow.getAllWindows()[0]!;
+            window.show();
+            window.hide();
+            const sizes: number[][] = [];
+            const set_size = window.setSize.bind(window);
+            window.setSize = (width, height) => {
+                sizes.push([width, height]);
+                set_size(width, height);
+            };
+            window.show();
+            return {size: window.getSize(), new_sizes: sizes};
+        });
+        expect(new_sizes.length).toBeGreaterThan(1);
+        expect(new_sizes[0]).not.toEqual(size);
+        expect(new_sizes.at(-1)).toEqual(size);
+    });
+});
+
 async function has_line_with(stream: NodeJS.ReadableStream, text: string): Promise<boolean> {
     for await (const line of readline.createInterface(stream)) {
         if (line.includes(text)) {
