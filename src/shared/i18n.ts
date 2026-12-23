@@ -41,7 +41,7 @@ export function without_isolation(text: string): string {
 
 // Like $t, for a message with tags such as <link>text</link>.  Each function
 // gets the text inside its tag.  Returns the parts of the message in order.
-export function $t_with_tags(
+export function $t_html(
     descriptor: MessageDescriptor & {defaultMessage: string},
     tags: Record<string, (text: string) => object>,
 ): unknown {

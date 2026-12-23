@@ -4,7 +4,7 @@ import {type TemplateResult, html, nothing} from "lit-html";
 import {ifDefined} from "lit-html/directives/if-defined.js";
 import {live} from "lit-html/directives/live.js";
 
-import {$t, $t_with_tags, isolate} from "../shared/i18n.ts";
+import {$t, $t_html, isolate} from "../shared/i18n.ts";
 import {managed_configuration_problem_text} from "../shared/managed_configuration_problem.ts";
 import type {SaveFailure} from "../shared/save_failure.ts";
 import type {
@@ -187,7 +187,7 @@ function explain(
     {organizations, is_managed_configuration_damaged}: ShellState,
 ): TemplateResult | string {
     if (problem.status === "invalid_address" && looks_like_email(address)) {
-        return html`${$t_with_tags(
+        return html`${$t_html(
             {
                 defaultMessage:
                     "This looks like an email address. Enter the address of your organization, or <accounts_link>find your accounts by email</accounts_link>.",
@@ -281,7 +281,7 @@ function already_added_message(
 
 function links(): TemplateResult {
     return html`<p class="links soft">
-            ${$t_with_tags(
+            ${$t_html(
                 {
                     defaultMessage:
                         "<accounts_link>Find your accounts by email</accounts_link> or <new_organization_link>create an organization</new_organization_link>",
