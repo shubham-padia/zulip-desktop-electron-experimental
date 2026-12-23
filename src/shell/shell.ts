@@ -45,6 +45,7 @@ desktop_app.on_command((command) => {
             show_view("add_organization");
             break;
         case "open_settings":
+            forget_focus();
             open_settings();
             break;
         case "play_download_sound":
@@ -142,6 +143,16 @@ function switch_area(): void {
     const button =
         area.querySelector<HTMLElement>('[aria-current="page"]') ?? area.querySelector("button");
     button?.focus({focusVisible: true});
+}
+
+// What had the focus before the user went to an organization's page still has it
+// here.  Without this, the settings would open with the focus on that button in
+// the rail.
+function forget_focus(): void {
+    const {activeElement: focused} = document;
+    if (current_view() !== "settings" && focused instanceof HTMLElement) {
+        focused.blur();
+    }
 }
 
 function show_theme({settings: {theme}}: ShellState): void {

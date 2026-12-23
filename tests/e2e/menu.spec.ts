@@ -118,6 +118,26 @@ test("F6 moves the keyboard between the rail and the page", async ({app, shell, 
     await expect(shell.getByRole("button", {name: "Settings", exact: true})).toBeFocused();
 });
 
+test("the settings get the focus after the user worked in an organization", async ({
+    app,
+    shell,
+}) => {
+    await record_window_shown(app);
+    await wait_for_open_page(app);
+    const first_button = shell.getByRole("button", {name: "First"});
+    // The button keeps the focus of the shell while the page has the keyboard.
+    await first_button.click();
+    await expect(first_button).toBeFocused();
+    await click_menu_item(app, "App settings");
+    await expect(shell.getByRole("main", {name: "General"})).toBeFocused();
+
+    // The user may be typing there.
+    const search = shell.getByLabel("Search settings");
+    await search.focus();
+    await click_menu_item(app, "App settings");
+    await expect(search).toBeFocused();
+});
+
 test("opens the form to add an organization, and leaves it", async ({app, shell}) => {
     await record_window_shown(app);
     await wait_for_open_page(app);
