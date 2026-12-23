@@ -51,8 +51,8 @@ test("adds the organization that an administrator chose, and keeps it", async ({
         return desktop_app.get_state();
     });
     expect(await questions()).toEqual([
-        expect.stringMatching(/^Disconnect .Own.\?$/),
-        expect.stringMatching(/^.Managed. can't be disconnected\.$/),
+        expect.stringMatching(/^Disconnect .?Own.?\?$/),
+        expect.stringMatching(/^.?Managed.? can't be disconnected\.$/),
     ]);
     expect(state.organizations).toEqual([
         expect.objectContaining({name: "Managed", can_disconnect: false}),

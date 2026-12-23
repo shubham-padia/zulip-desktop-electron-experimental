@@ -2,10 +2,10 @@ import fs from "node:fs/promises";
 
 import type {MessageBoxOptions, WebContents} from "electron/main";
 
-import {$t, isolate} from "../shared/i18n.ts";
+import {$t} from "../shared/i18n.ts";
 
 import {is_file_missing} from "./json_file.ts";
-import {wait_for_focus} from "./message_dialog.ts";
+import {isolate_in_dialog, wait_for_focus} from "./message_dialog.ts";
 import type {SettingsStore} from "./settings_store.ts";
 
 // Changes how a page looks with the CSS file that the user chose.  Returns a
@@ -104,7 +104,10 @@ export function handle_missing_css(
         await show_dialog({
             type: "warning",
             message: $t({defaultMessage: "Custom CSS file not found."}),
-            detail: $t({defaultMessage: "Zulip stopped using {path}."}, {path: isolate(css_path)}),
+            detail: $t(
+                {defaultMessage: "Zulip stopped using {path}."},
+                {path: isolate_in_dialog(css_path)},
+            ),
             buttons: [$t({defaultMessage: "OK"})],
         });
     }

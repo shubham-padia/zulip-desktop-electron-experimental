@@ -2,6 +2,8 @@ import {once} from "node:events";
 
 import type {MessageBoxOptions, MessageBoxReturnValue} from "electron/main";
 
+import {isolate, without_isolation} from "../shared/i18n.ts";
+
 import type {ShowDialog} from "./update_messages.ts";
 
 // This part of Electron has a fake in the tests.
@@ -18,6 +20,12 @@ type Question = Omit<MessageBoxOptions, "buttons" | "cancelId" | "defaultId" | "
     buttons: string[];
     default_button: number;
 };
+
+// Use this instead of isolate() for a name in a dialog.  The dialogs of Windows draw
+// the invisible characters around it as boxes.
+export function isolate_in_dialog(name: string, platform = process.platform): string {
+    return platform === "win32" ? without_isolation(name) : isolate(name);
+}
 
 // Shows a dialog and returns the position of the button that the user pressed.
 export async function ask(

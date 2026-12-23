@@ -2,7 +2,7 @@ import path from "node:path";
 
 import {type BrowserWindow, app, dialog, net, powerMonitor, screen, session} from "electron/main";
 
-import {$t, isolate} from "../shared/i18n.ts";
+import {$t} from "../shared/i18n.ts";
 
 import {OrganizationFinder} from "./add_organization.ts";
 import {show_unread_badge} from "./badge.ts";
@@ -19,7 +19,7 @@ import {log_shell_problems, write_log_file} from "./log_file.ts";
 import {managed_configuration_path, read_managed_configuration} from "./managed_configuration.ts";
 import {ManagedOrganizations} from "./managed_organizations.ts";
 import {show_application_menu} from "./menu.ts";
-import {wait_for_focus} from "./message_dialog.ts";
+import {isolate_in_dialog, wait_for_focus} from "./message_dialog.ts";
 import {OrganizationIcons} from "./organization_icons.ts";
 import {OrganizationPages} from "./organization_pages.ts";
 import {OrganizationStore} from "./organization_store.ts";
@@ -82,7 +82,7 @@ function report_incomplete_reset(errors: unknown[]): void {
                     defaultMessage:
                         "Some logins may still be on this computer. To remove them, quit Zulip and delete this folder: {folder}",
                 },
-                {folder: isolate(app.getPath("userData"))},
+                {folder: isolate_in_dialog(app.getPath("userData"))},
             ),
         );
     }

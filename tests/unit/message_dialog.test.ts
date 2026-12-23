@@ -2,7 +2,13 @@ import assert from "node:assert/strict";
 import {EventEmitter} from "node:events";
 import {test} from "node:test";
 
-import {ask, make_message_dialog, wait_for_focus} from "../../src/main/message_dialog.ts";
+import {
+    ask,
+    isolate_in_dialog,
+    make_message_dialog,
+    wait_for_focus,
+} from "../../src/main/message_dialog.ts";
+import {isolate} from "../../src/shared/i18n.ts";
 
 class FakeWindow extends EventEmitter {
     is_focused = false;
@@ -68,4 +74,10 @@ test("waits until the user is in the window", async () => {
     await focused;
     window.is_focused = true;
     await wait_for_focus(window);
+});
+
+test("a name in a dialog has no boxes around it on Windows", () => {
+    const name = `${isolate("זוליפ")} (${isolate("Ada")})`;
+    assert.equal(isolate_in_dialog(name, "win32"), "זוליפ (Ada)");
+    assert.equal(isolate_in_dialog(name, "darwin"), isolate(name));
 });

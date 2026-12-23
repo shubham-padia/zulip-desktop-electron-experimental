@@ -1,8 +1,9 @@
 import {type BrowserWindow, dialog} from "electron/main";
 
-import {$t, isolate} from "../shared/i18n.ts";
+import {$t} from "../shared/i18n.ts";
 
 import type {JsonFile} from "./json_file.ts";
+import {isolate_in_dialog} from "./message_dialog.ts";
 import type {OrganizationStore} from "./organization_store.ts";
 import type {SettingsStore} from "./settings_store.ts";
 import {record_import_report} from "./zulip_desktop_import.ts";
@@ -116,7 +117,7 @@ function damaged_settings_problem(damage: "restored" | "lost", directory: string
                     defaultMessage:
                         "Your settings are damaged, so Zulip uses the last ones that it saved. Check them, above all the proxy. The damaged settings are still in {directory}.",
                 },
-                {directory: isolate(directory)},
+                {directory: isolate_in_dialog(directory)},
             ),
         };
     }
@@ -127,7 +128,7 @@ function damaged_settings_problem(damage: "restored" | "lost", directory: string
                 defaultMessage:
                     "Your settings are damaged, so Zulip uses the default for those that it can't read. Check them, above all the proxy. The damaged settings are still in {directory}.",
             },
-            {directory: isolate(directory)},
+            {directory: isolate_in_dialog(directory)},
         ),
     };
 }
@@ -140,7 +141,7 @@ function lost_list_problem(directory: string): StartProblem {
                 defaultMessage:
                     "The list of your organizations is damaged. You may have to add your previous organizations again. The damaged list is still in {directory}.",
             },
-            {directory: isolate(directory)},
+            {directory: isolate_in_dialog(directory)},
         ),
     };
 }
@@ -153,7 +154,7 @@ function import_problem(zulip_desktop_directory: string): StartProblem {
                 defaultMessage:
                     "Zulip couldn't import everything from its previous version. You can add the missing organizations again. The old list is still in {directory}.",
             },
-            {directory: isolate(zulip_desktop_directory)},
+            {directory: isolate_in_dialog(zulip_desktop_directory)},
         ),
     };
 }

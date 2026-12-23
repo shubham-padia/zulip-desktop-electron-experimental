@@ -148,7 +148,7 @@ test.describe("with two accounts on one server", () => {
             await desktop_app.disconnect_organization({organization_id});
         }, SECOND_ACCOUNT_ID);
         expect(await questions()).toEqual([
-            expect.stringMatching(/^Disconnect .+Example.+Grace.+\?$/),
+            expect.stringMatching(/^Disconnect .*Example.+Grace.+\?$/),
         ]);
         await expect(rows).toHaveCount(1);
         await expect(rows.nth(0)).toHaveAttribute("title", "Example");

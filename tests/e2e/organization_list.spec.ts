@@ -29,7 +29,7 @@ test("disconnecting an organization deletes its data", async ({app, shell, serve
     await shell.evaluate(async () =>
         desktop_app.disconnect_organization({organization_id: "id-of-First"}),
     );
-    expect(await questions()).toEqual([expect.stringMatching(/^Disconnect .First.\?$/)]);
+    expect(await questions()).toEqual([expect.stringMatching(/^Disconnect .?First.?\?$/)]);
     await closed;
     await expect(shell.getByRole("button", {name: "First"})).toBeHidden();
     await expect(shell.getByRole("button", {name: "Second"})).toHaveAttribute(

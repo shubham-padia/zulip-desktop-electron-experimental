@@ -58,7 +58,6 @@ const NOT_FULLY_COVERED = new Set([
     "main/update_messages.ts",
     "main/updates.ts",
     "main/window_visibility.ts",
-    "shared/i18n.ts",
     "shared/managed_configuration_problem.ts",
     "shared/organization_ipc.ts",
     "shared/save_failure.ts",

@@ -3,7 +3,7 @@ import path from "node:path";
 
 import type {ElectronApplication, Page} from "@playwright/test";
 
-import {isolate} from "../../src/shared/i18n.ts";
+import {isolate_in_dialog} from "../../src/main/message_dialog.ts";
 
 import type {FakeZulipServer} from "./lib/fake_zulip_server.ts";
 import {expect, test} from "./lib/fixtures.ts";
@@ -165,7 +165,10 @@ test.describe("when the CSS file is gone", () => {
         await pretend_window_gets_focus(app);
         await expect
             .poll(dialogs)
-            .toEqual(["Custom CSS file not found.", `Zulip stopped using ${isolate(css_path)}.`]);
+            .toEqual([
+                "Custom CSS file not found.",
+                `Zulip stopped using ${isolate_in_dialog(css_path)}.`,
+            ]);
         expect(await current_css_path(shell)).toBeNull();
     });
 

@@ -1,12 +1,12 @@
 import {type BrowserWindow, Menu, clipboard, dialog} from "electron/main";
 
-import {$t, isolate} from "../shared/i18n.ts";
+import {$t} from "../shared/i18n.ts";
 import {
     managed_configuration_problem_text,
     managed_configuration_problem_title,
 } from "../shared/managed_configuration_problem.ts";
 
-import {ask} from "./message_dialog.ts";
+import {ask, isolate_in_dialog} from "./message_dialog.ts";
 import type {Organization} from "./organization_store.ts";
 
 // Returns once the menu is closed.
@@ -72,7 +72,7 @@ export async function show_organization_menu(
 export async function confirm_disconnect(window: BrowserWindow, name: string): Promise<boolean> {
     const answer = await ask(async (options) => dialog.showMessageBox(window, options), {
         type: "warning",
-        message: $t({defaultMessage: "Disconnect {name}?"}, {name: isolate(name)}),
+        message: $t({defaultMessage: "Disconnect {name}?"}, {name: isolate_in_dialog(name)}),
         detail: $t({
             defaultMessage:
                 "You'll be logged out on this computer, and any unsent drafts here will be lost. You can add it again later.",
@@ -99,7 +99,10 @@ export async function explain_managed_organization(
 ): Promise<void> {
     await dialog.showMessageBox(window, {
         type: "info",
-        message: $t({defaultMessage: "{name} can't be disconnected."}, {name: isolate(name)}),
+        message: $t(
+            {defaultMessage: "{name} can't be disconnected."},
+            {name: isolate_in_dialog(name)},
+        ),
         detail: $t({
             defaultMessage: "Your administrator added it. Contact them to have it removed.",
         }),
