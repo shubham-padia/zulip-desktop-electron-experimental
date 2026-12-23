@@ -39,7 +39,7 @@ import {zoom_with_mouse_wheel} from "./page_zoom.ts";
 import {organization_page_may_use, set_permission_policy} from "./permissions.ts";
 import {PRESS_EVENT_TYPES} from "./press_events.ts";
 import {retry_delay} from "./retry_delay.ts";
-import {fetch_server_settings} from "./server_settings.ts";
+import {fetch_server_settings, parse_invitation} from "./server_settings.ts";
 import type {SettingsStore} from "./settings_store.ts";
 
 // Chromium reports this when something else replaces a navigation, such as a
@@ -217,7 +217,7 @@ export class OrganizationPage extends EventEmitter<{
     }
 
     get can_go_back(): boolean {
-        return this.view.webContents.navigationHistory.canGoBack();
+        return this.#is_at_invitation || this.view.webContents.navigationHistory.canGoBack();
     }
 
     // Also true while a page that the user can see loads again.
@@ -242,6 +242,10 @@ export class OrganizationPage extends EventEmitter<{
             organization_url: this.url,
             page_url: this.view.webContents.getURL(),
         });
+    }
+
+    get #is_at_invitation(): boolean {
+        return parse_invitation(this.view.webContents.getURL(), this.url) !== undefined;
     }
 
     // What the user sees until the page has something to show.
@@ -270,8 +274,14 @@ export class OrganizationPage extends EventEmitter<{
         send_web_app_command(this.view.webContents, command);
     }
 
+    // An invitation can be the first page.  If it has expired, it has no link to
+    // the login page.
     go_back(): void {
-        this.view.webContents.navigationHistory.goBack();
+        if (this.#is_at_invitation) {
+            this.#open_login_page();
+        } else {
+            this.view.webContents.navigationHistory.goBack();
+        }
     }
 
     go_forward(): void {
@@ -328,7 +338,7 @@ export class OrganizationPage extends EventEmitter<{
         this.#may_open_login_link = true;
         if (is_failure(this.connection)) {
             this.retry_now();
-        } else {
+        } else if (!this.#leave_finished_sign_up()) {
             this.view.webContents.reload();
         }
     }
@@ -337,7 +347,7 @@ export class OrganizationPage extends EventEmitter<{
         this.#may_open_login_link = true;
         if (is_failure(this.connection)) {
             this.retry_now();
-        } else {
+        } else if (!this.#leave_finished_sign_up()) {
             this.view.webContents.reloadIgnoringCache();
         }
     }
@@ -386,6 +396,20 @@ export class OrganizationPage extends EventEmitter<{
         this.#login_abort_controller.abort();
         this.#stop_retrying();
         this.removeAllListeners();
+    }
+
+    // The link in Zulip's email opens in the browser, and the user signs up there.
+    // This page doesn't notice that, and has no way to the login page.
+    #leave_finished_sign_up(): boolean {
+        const {is_waiting_for_email: must_leave} = this;
+        if (must_leave) {
+            this.#open_login_page();
+        }
+        return must_leave;
+    }
+
+    #open_login_page(): void {
+        void this.#load(new URL("/login/", this.url).href);
     }
 
     async #load(url: string): Promise<void> {

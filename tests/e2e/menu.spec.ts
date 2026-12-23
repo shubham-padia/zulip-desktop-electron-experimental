@@ -59,6 +59,14 @@ async function active_organization_id(shell: Page): Promise<string | null> {
     return shell.evaluate(async () => (await desktop_app.get_state()).active_organization_id);
 }
 
+test("a hard reload leaves the page of a finished sign-up", async ({app, servers}) => {
+    const {url} = servers[0]!;
+    const page = await wait_for_page(app, url);
+    await page.goto(`${url}/accounts/send_confirm/?email=new@example.com`);
+    await click_menu_item(app, "Hard reload");
+    await page.waitForURL(`${url}/login/`);
+});
+
 test("switches between organizations, in both directions", async ({app, shell}) => {
     const is_window_shown = await record_window_shown(app);
     await click_menu_item(app, "Switch to previous organization");

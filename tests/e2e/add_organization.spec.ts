@@ -122,6 +122,19 @@ test("opens an invitation once", async ({app, shell}) => {
     await server.stop();
 });
 
+test("goes back from an invitation to the login page", async ({app, shell}) => {
+    const server = new FakeZulipServer("New organization");
+    await server.start();
+    const invitation = `${server.url}/join/abcdefghijklmnopqrstu234/`;
+    await shell.getByRole("button", {name: "Add organization"}).click();
+    await submit(shell, invitation);
+    // Zulip's page for an expired invitation has no links.
+    const page = await wait_for_page(app, invitation);
+    await shell.getByRole("button", {name: "Go back"}).click();
+    await page.waitForURL(`${server.url}/login/`);
+    await server.stop();
+});
+
 test("opens an invitation to an organization where nobody is logged in", async ({
     app,
     shell,
@@ -201,6 +214,27 @@ test("opens the link from Zulip's email where the user signed up", async ({
     await submit(shell, link);
     await second_page.waitForURL(link);
     expect(first_page.url()).toBe(`${url}/login/`);
+});
+
+test("opens the login page for somebody who signed up in the browser", async ({
+    app,
+    shell,
+    servers,
+}) => {
+    const {url} = servers[0]!;
+    const page = await wait_for_page(app, url);
+    const reload_button = shell.getByRole("button", {name: "Reload"});
+    await page.goto(`${url}/accounts/send_confirm/?email=new@example.com`);
+    await reload_button.click();
+    await page.waitForURL(`${url}/login/`);
+
+    // Every other page stays.
+    const register_url = `${url}/accounts/register/`;
+    await page.goto(register_url);
+    const reloaded = page.waitForEvent("load");
+    await reload_button.click();
+    await reloaded;
+    expect(page.url()).toBe(register_url);
 });
 
 test("opens an invitation for another account", async ({app, shell, servers}) => {
