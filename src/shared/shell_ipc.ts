@@ -244,6 +244,10 @@ export const shell_request_schemas: {
     check_chosen_files: z.undefined(),
 };
 
+export const shell_request_names = Object.keys(shell_request_schemas).filter(
+    (name): name is ShellRequestName => Object.hasOwn(shell_request_schemas, name),
+);
+
 export function shell_request_channel(name: ShellRequestName): string {
     return `shell-request:${name}`;
 }

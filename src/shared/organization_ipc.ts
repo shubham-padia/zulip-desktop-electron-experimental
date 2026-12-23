@@ -50,6 +50,10 @@ export const page_message_schemas: {
     preload_started: z.undefined(),
 };
 
+export const page_message_names = Object.keys(page_message_schemas).filter(
+    (name): name is PageMessageName => Object.hasOwn(page_message_schemas, name),
+);
+
 export function page_message_channel(name: PageMessageName): string {
     return `page-message:${name}`;
 }

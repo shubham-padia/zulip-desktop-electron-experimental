@@ -10,6 +10,7 @@ import {
     type WebAppCommand,
     login_token_key_schema,
     page_message_channel,
+    page_message_names,
     page_message_schemas,
 } from "../shared/organization_ipc.ts";
 
@@ -39,11 +40,9 @@ export function handle_page_messages(
         });
     }
 
-    handle("unread_count", handlers.unread_count);
-    handle("organization_changed", handlers.organization_changed);
-    handle("user", handlers.user);
-    handle("notification_clicked", handlers.notification_clicked);
-    handle("preload_started", handlers.preload_started);
+    for (const name of page_message_names) {
+        handle(name, handlers[name]);
+    }
 }
 
 export function handle_login_token_requests(
