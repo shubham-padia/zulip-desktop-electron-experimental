@@ -494,7 +494,10 @@ function connect_shell({
     }
 
     function send_state(): void {
-        send_shell_state(shell, get_state());
+        // The answer of a server can arrive while the app quits.
+        if (!window.isDestroyed()) {
+            send_shell_state(shell, get_state());
+        }
     }
 
     function move_organization(organization_id: string, step_count: number): void {

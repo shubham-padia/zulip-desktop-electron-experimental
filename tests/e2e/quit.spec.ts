@@ -1,4 +1,5 @@
 import {execFile} from "node:child_process";
+import fs from "node:fs/promises";
 import path from "node:path";
 import {promisify} from "node:util";
 
@@ -191,6 +192,37 @@ test("goes on as before if something stops the app from quitting", async ({serve
     });
     expect(is_window_kept).toBe(true);
     await quit(app, quit_app);
+});
+
+test("saves an answer that arrives after the window is gone", async ({
+    app,
+    servers,
+    user_data_directory,
+}) => {
+    const server = servers[0]!;
+    const page = await wait_for_page(app, server.url);
+    const {promise: gate, resolve: open_gate} = Promise.withResolvers<undefined>();
+    server.settings_gate = gate;
+    server.zulip_version = "12.34";
+    server.user_agents.clear();
+    await page.reload();
+    await expect.poll(() => server.user_agents.has("/api/v1/server_settings")).toBe(true);
+
+    await app.evaluate(({app: electron_app}) => {
+        electron_app.on("will-quit", (event) => {
+            event.preventDefault();
+        });
+        electron_app.quit();
+    });
+    await expect
+        .poll(async () => app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows().length))
+        .toBe(0);
+    open_gate(undefined);
+    await expect
+        .poll(async () =>
+            fs.readFile(path.join(user_data_directory, "state/organizations.json"), "utf8"),
+        )
+        .toContain("12.34");
 });
 
 test("keeps the zoom of each organization after a restart", async ({
