@@ -40,6 +40,19 @@ test("writes a log file, and starts a new one when it is large", (t) => {
     assert.match(read("zulip.log"), /In a new file\n\S+Z WARN After a restart\n$/);
 });
 
+test("starts a new file also if an earlier run filled the last one", (t) => {
+    const directory = make_temporary_directory(t);
+    fs.writeFileSync(path.join(directory, "zulip.log"), "earlier run\n".repeat(100_000));
+    const log_console = make_console();
+    write_log_file(directory, log_console);
+    log_console.warn("First");
+    log_console.warn("Second");
+    assert.match(
+        fs.readFileSync(path.join(directory, "zulip.log"), "utf8"),
+        /^\S+Z WARN First\n\S+Z WARN Second\n$/,
+    );
+});
+
 test("leaves out messages while there are too many", (t) => {
     const directory = make_temporary_directory(t);
     const log_console = make_console();
@@ -47,15 +60,20 @@ test("leaves out messages while there are too many", (t) => {
     let now = 1000;
     t.mock.method(performance, "now", () => now);
     write_log_file(directory, log_console);
-    for (let count = 0; count < 10_000; count += 1) {
-        log_console.error("Again");
+    function log_too_much(): void {
+        for (let count = 0; count < 10_000; count += 1) {
+            log_console.error("Again");
+        }
     }
+    log_too_much();
     now += 60_000;
     // Someone has set the clock back.
     t.mock.timers.setTime(0);
     log_console.error("Later");
+    log_too_much();
     const lines = fs.readFileSync(path.join(directory, "zulip.log"), "utf8").trim().split("\n");
-    assert.equal(lines.length, 102);
+    assert.equal(lines.length, 202);
     assert.match(lines[100]!, /Leaving out/);
     assert.match(lines[101]!, /Later/);
+    assert.match(lines[201]!, /Leaving out/);
 });
