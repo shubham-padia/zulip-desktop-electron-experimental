@@ -356,6 +356,21 @@ test("leaves an address that keeps crashing", async ({app, shell, servers, app_e
     await expect.poll(current_url).toBe(`${url}/`);
 });
 
+test("sends nothing to a page that crashed", async ({app, shell, servers, app_errors}) => {
+    app_errors.expect("The page of an organization stopped working (");
+    const {url} = servers[0]!;
+    await wait_for_page(app, url);
+    const web_contents = await get_web_contents(app, url);
+    await web_contents.evaluate((contents) => {
+        contents.forcefullyCrashRenderer();
+    });
+    await expect(shell.getByRole("heading", {name: "Stopped working"})).toBeVisible();
+    // The app would log a problem if it told that page.
+    const quiet_button = shell.getByRole("button", {name: "Do not disturb"});
+    await quiet_button.click();
+    await expect(quiet_button).toHaveAttribute("aria-pressed", "true");
+});
+
 test("waits longer each time a page crashes", async ({app, shell, servers, app_errors}) => {
     app_errors.expect("The page of an organization stopped working (");
     const {url} = servers[0]!;

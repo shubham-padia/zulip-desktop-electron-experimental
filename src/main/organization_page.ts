@@ -253,6 +253,10 @@ export class OrganizationPage extends EventEmitter<{
     }
 
     send_state(): void {
+        if (this.view.webContents.isCrashed()) {
+            // The page asks for the state when it loads again.
+            return;
+        }
         const account_name = this.#get_account_name();
         this.#sent_account_name = account_name;
         send_page_state(this.view.webContents, {
