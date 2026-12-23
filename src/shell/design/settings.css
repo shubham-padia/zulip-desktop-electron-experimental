@@ -338,10 +338,6 @@
     background: var(--danger-hover);
 }
 
-.settings .button:not(:disabled, .is-primary, .is-danger):hover {
-    background: color-mix(in srgb, var(--p-ink) 18%, transparent);
-}
-
 .settings :is(.field, .picker) {
     width: 325px;
     max-width: 100%;

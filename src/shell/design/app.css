@@ -527,6 +527,10 @@
         }
     }
 
+    .app &:not(:disabled, .is-primary, .is-danger):hover {
+        background: color-mix(in srgb, var(--p-ink) 18%, transparent);
+    }
+
     .app &:disabled {
         opacity: 0.6;
         cursor: default;
