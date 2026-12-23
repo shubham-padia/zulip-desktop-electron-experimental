@@ -3,8 +3,8 @@ import path from "node:path";
 
 import {WebContentsView, session} from "electron/main";
 
-import type {Connection, PageFailure} from "../shared/connection.ts";
-import {failure_from_error, is_failure} from "../shared/connection.ts";
+import type {Connection} from "../shared/connection.ts";
+import {is_failure} from "../shared/connection.ts";
 import {$t} from "../shared/i18n.ts";
 import {
     ORGANIZATION_ID_SWITCH,
@@ -35,19 +35,12 @@ import {
     send_web_app_command,
 } from "./organization_ipc.ts";
 import type {Organization} from "./organization_store.ts";
+import {PageConnection} from "./page_connection.ts";
 import {zoom_with_mouse_wheel} from "./page_zoom.ts";
 import {organization_page_may_use, set_permission_policy} from "./permissions.ts";
 import {PRESS_EVENT_TYPES} from "./press_events.ts";
-import {retry_delay} from "./retry_delay.ts";
-import {fetch_server_settings, parse_invitation} from "./server_settings.ts";
+import {parse_invitation} from "./server_settings.ts";
 import type {SettingsStore} from "./settings_store.ts";
-
-// Chromium reports this when something else replaces a navigation, such as a
-// download.
-const ERR_ABORTED = -3;
-
-// A page that has run for this long works.
-const STABLE_AFTER_MILLISECONDS = 60_000;
 
 // How many links a page can open in this time.
 const MAXIMUM_LINKS = 5;
@@ -79,17 +72,12 @@ export class OrganizationPage extends EventEmitter<{
     was_used = false;
     // Reads the file again.
     readonly update_custom_css: () => void;
-    connection: Connection = {status: "loading"};
     unread_count = 0;
     is_logged_out = false;
     // Whether the user watches a video of the page in full screen.
     is_full_screen = false;
     // From a crash until the page has loaded again.
     is_process_gone = false;
-    // In milliseconds, like Date.now().  Null while no try is planned, or while
-    // the app is trying.
-    next_try_at: number | null = null;
-    #has_started_loading = false;
     // The web app sends a count while it loads, which is not news.  It sends
     // none if there are no unread messages.
     #has_loaded = false;
@@ -103,24 +91,13 @@ export class OrganizationPage extends EventEmitter<{
     readonly #get_account_name: () => string | null;
     #sent_account_name: string | null = null;
     readonly #link_limiter = new BurstLimiter(MAXIMUM_LINKS, LINK_INTERVAL_MILLISECONDS);
+    readonly #connection: PageConnection;
     // Ends the wait for a login token when the page no longer needs it.
     #login_abort_controller = new AbortController();
     // What the login page wanted to open while the user was elsewhere.
     #waiting_login_link: string | undefined;
     // Whether the user has done anything since the page last opened such a link.
     #may_open_login_link = true;
-    #failed_attempts = 0;
-    #has_failed = false;
-    #retry_timer: NodeJS.Timeout | undefined;
-    // Aborted when it is too late for the answer of a server check to matter.
-    #check_abort_controller = new AbortController();
-    // Where to go when the connection works again.
-    #return_url: string | undefined;
-    // The address of the last crash, until a page has worked for some time.
-    #crashed_url: string | undefined;
-    // In milliseconds, from the last certificate that Chromium did not accept.
-    #certificate_starts_at = 0;
-    #stable_timer: NodeJS.Timeout | undefined;
     #is_closing = false;
 
     constructor({
@@ -222,9 +199,29 @@ export class OrganizationPage extends EventEmitter<{
             this.emit("custom_css_missing");
         });
         this.#watch_page();
-        this.#watch_connection();
+        this.#connection = new PageConnection(this.view.webContents, organization.url);
+        this.#connection.on("change", () => {
+            this.emit("change");
+        });
+        this.#connection.on("recovered", () => {
+            this.emit("recovered");
+        });
+        // Also on another site, which can be the new address of the server.
+        this.#connection.on("loaded", () => {
+            this.emit("outdated");
+        });
         this.#watch_loading();
         this.#watch_full_screen();
+    }
+
+    get connection(): Connection {
+        return this.#connection.current;
+    }
+
+    // In milliseconds, like Date.now().  Null while no try is planned, or while
+    // the app is trying.
+    get next_try_at(): number | null {
+        return this.#connection.next_try_at;
     }
 
     get can_go_back(): boolean {
@@ -316,33 +313,16 @@ export class OrganizationPage extends EventEmitter<{
     // Shows a view of the web app.  If the web app is already there, this does
     // not load it again.
     open_view(url: string): void {
-        if (this.connection.status === "unresponsive") {
-            // The page may still recover, with the user's work.
-            return;
-        }
-        if (is_failure(this.connection)) {
-            this.#stop_retrying();
-            this.#set_connection({status: "loading"});
-        }
-        void this.#load(url);
+        this.#connection.open(url);
     }
 
     // For a user who does not want to wait any longer.
     retry_now(): void {
-        if (this.connection.status === "unresponsive") {
-            // Nothing else stops such a page.  It loads again after the crash.
-            this.view.webContents.forcefullyCrashRenderer();
-        } else {
-            this.retry_failed_connection();
-        }
+        this.#connection.retry_now();
     }
 
     retry_failed_connection(): void {
-        // An unresponsive page may still recover, with the user's work.
-        if (is_failure(this.connection) && this.connection.status !== "unresponsive") {
-            this.#failed_attempts = 0;
-            void this.#retry();
-        }
+        this.#connection.retry_failed();
     }
 
     reload(): void {
@@ -366,9 +346,7 @@ export class OrganizationPage extends EventEmitter<{
     // Call this once, unless the user has already opened something in the page.
     // Returns when the page has loaded, or could not load.
     async load_first_page(): Promise<void> {
-        if (!this.#has_started_loading) {
-            await this.#load(this.url);
-        }
+        await this.#connection.load_first_page();
     }
 
     close(): void {
@@ -413,7 +391,7 @@ export class OrganizationPage extends EventEmitter<{
     #stop(): void {
         this.#is_closing = true;
         this.#login_abort_controller.abort();
-        this.#stop_retrying();
+        this.#connection.stop();
         this.removeAllListeners();
     }
 
@@ -428,16 +406,7 @@ export class OrganizationPage extends EventEmitter<{
     }
 
     #open_login_page(): void {
-        void this.#load(new URL("/login/", this.url).href);
-    }
-
-    async #load(url: string): Promise<void> {
-        this.#has_started_loading = true;
-        try {
-            await this.view.webContents.loadURL(url);
-        } catch {
-            // The "did-fail-load" event has the details.
-        }
+        void this.#connection.load(new URL("/login/", this.url).href);
     }
 
     // Forgets what belonged to the last page.  This comes before the connection
@@ -466,76 +435,15 @@ export class OrganizationPage extends EventEmitter<{
         contents.on("did-finish-load", () => {
             this.#has_loaded = true;
         });
+        contents.on("render-process-gone", () => {
+            this.is_process_gone = true;
+        });
         // A script can close its page like a window.
         contents.once("destroyed", () => {
             if (!this.#is_closing) {
                 console.error("The page of an organization has closed itself.");
                 this.emit("closed");
                 this.#stop();
-            }
-        });
-    }
-
-    #watch_connection(): void {
-        const contents = this.view.webContents;
-        contents.on("did-navigate", (_event, _url, http_status) => {
-            const previous_return_url = this.#return_url;
-            if (http_status >= 500) {
-                this.#fail({status: "server_error", http_status});
-                if (contents.getURL() === previous_return_url) {
-                    // Only this page may be broken, so do not insist on it.
-                    this.#return_url = undefined;
-                }
-            } else {
-                this.#return_url = undefined;
-                this.#stop_retrying();
-                this.#stable_timer = setTimeout(() => {
-                    this.#failed_attempts = 0;
-                    this.#crashed_url = undefined;
-                }, STABLE_AFTER_MILLISECONDS);
-                this.#set_connection({status: "ready"});
-                if (this.#has_failed) {
-                    this.#has_failed = false;
-                    this.emit("recovered");
-                }
-                // Also on another site, which can be the new address of the server.
-                this.emit("outdated");
-            }
-        });
-        contents.on("did-navigate-in-page", (_event, _url, is_main_frame) => {
-            if (is_main_frame && this.connection.status === "loading") {
-                // Only the part after the "#" has changed, so this is still the
-                // error page of the server.
-                contents.reload();
-            }
-        });
-        contents.on("certificate-error", (_event, _url, _error, certificate) => {
-            this.#certificate_starts_at = certificate.validStart * 1000;
-        });
-        contents.on("did-fail-load", (_event, error_code, error, _url, is_main_frame) => {
-            if (is_main_frame && error_code !== ERR_ABORTED) {
-                this.#fail(failure_from_error(error));
-            }
-        });
-        contents.on("render-process-gone", (_event, {reason}) => {
-            this.is_process_gone = true;
-            if (reason !== "clean-exit") {
-                console.error(`The page of an organization stopped working (${reason}).`);
-                const url = contents.getURL();
-                this.#fail({status: "crashed"});
-                if (url === this.#crashed_url) {
-                    // Something on this page may cause the crash.
-                    this.#return_url = undefined;
-                }
-                this.#crashed_url = url;
-            }
-        });
-        contents.on("unresponsive", () => {
-            this.#set_connection({status: "unresponsive"});
-        });
-        contents.on("responsive", () => {
-            if (this.connection.status === "unresponsive") {
-                this.#set_connection({status: "ready"});
             }
         });
     }
@@ -569,69 +477,8 @@ export class OrganizationPage extends EventEmitter<{
         });
     }
 
-    #fail(failure: PageFailure): void {
-        if (this.#is_closing) {
-            // Nothing is left to load again.
-            return;
-        }
-        this.#stop_retrying();
-        this.#has_failed = true;
-        this.#failed_attempts += 1;
-        const delay = retry_delay(this.#failed_attempts);
-        this.next_try_at = Date.now() + delay;
-        this.#retry_timer = setTimeout(() => {
-            void this.#retry();
-        }, delay);
-        // Go back to the conversation that the user was reading.
-        const failed_url = this.view.webContents.getURL();
-        if (URL.parse(failed_url)?.origin === new URL(this.url).origin) {
-            this.#return_url = failed_url;
-        }
-        this.#set_connection(
-            failure.status === "untrusted_certificate"
-                ? {...failure, is_not_yet_valid: Date.now() < this.#certificate_starts_at}
-                : failure,
-        );
-    }
-
-    #stop_retrying(): void {
-        clearTimeout(this.#retry_timer);
-        clearTimeout(this.#stable_timer);
-        this.next_try_at = null;
-        this.#check_abort_controller.abort();
-    }
-
-    // Asks the server first, because loading the page again would hide the
-    // explanation of what is wrong.
-    async #retry(): Promise<void> {
-        this.#stop_retrying();
-        this.#check_abort_controller = new AbortController();
-        const {signal} = this.#check_abort_controller;
-        this.emit("change");
-        const {session: page_session} = this.view.webContents;
-        const result = await fetch_server_settings(
-            async (url, options) => page_session.fetch(url, options),
-            this.url,
-            signal,
-        );
-        if (signal.aborted) {
-            return;
-        }
-        if (result.status !== "ok" && result.status !== "not_zulip") {
-            this.#fail(result);
-            return;
-        }
-        this.#set_connection({status: "loading"});
-        await this.#load(this.#return_url ?? this.url);
-    }
-
     #set_unread_count(unread_count: number): void {
         this.unread_count = unread_count;
-        this.emit("change");
-    }
-
-    #set_connection(connection: Connection): void {
-        this.connection = connection;
         this.emit("change");
     }
 
