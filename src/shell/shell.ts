@@ -81,6 +81,14 @@ async function load_translation(): Promise<void> {
     shown_locale = locale;
 }
 
+async function follow_locale(): Promise<void> {
+    await load_translation();
+    draw();
+    // The other direction moves the area without a change of its size, which the
+    // observer does not notice.
+    report_content_bounds();
+}
+
 function send_unread_image(): void {
     const unread_count = saved_state.wanted_unread_image;
     if (unread_count !== null) {
@@ -298,12 +306,7 @@ desktop_app.on_state((new_state) => {
     if (saved_state.locale === shown_locale) {
         draw();
     } else {
-        void load_translation().then(() => {
-            draw();
-            // The other direction moves the area without a change of its size,
-            // which the observer does not notice.
-            report_content_bounds();
-        });
+        void follow_locale();
     }
     send_unread_image();
 });

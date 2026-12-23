@@ -7,6 +7,8 @@ import prettier from "eslint-config-prettier";
 import {createTypeScriptImportResolver} from "eslint-import-resolver-typescript";
 import formatjs from "eslint-plugin-formatjs";
 import * as importX from "eslint-plugin-import-x";
+// @ts-expect-error This package has no types.
+import promise from "eslint-plugin-promise";
 import unicorn from "eslint-plugin-unicorn";
 import globals from "globals";
 import {configs as tseslint_configs} from "typescript-eslint";
@@ -21,6 +23,7 @@ export default defineConfig(
     importX.flatConfigs.recommended,
     importX.flatConfigs.typescript,
     unicorn.configs.recommended,
+    promise.configs["flat/recommended"],
     prettier,
     tseslint_configs.strictTypeChecked,
     tseslint_configs.stylisticTypeChecked,
@@ -120,6 +123,10 @@ export default defineConfig(
             "one-var": ["error", "never"],
             "prefer-arrow-callback": "error",
             "prefer-const": ["error", {ignoreReadBeforeAssign: true}],
+            "promise/no-promise-in-callback": "off",
+            "promise/prefer-await-to-then": ["error", {strict: true}],
+            // This takes z.catch() for Promise.catch().  TypeScript checks both.
+            "promise/valid-params": "off",
             radix: "error",
             "sort-imports": ["error", {ignoreDeclarationSort: true}],
             "spaced-comment": ["error", "always", {markers: ["/"]}],
