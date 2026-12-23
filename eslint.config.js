@@ -162,4 +162,11 @@ export default defineConfig(
         languageOptions: {globals: globals.browser},
         rules: {"unicorn/isolated-functions": "off"},
     },
+    {
+        files: ["**/*.js"],
+        extends: [tseslint_configs.disableTypeChecked],
+        rules: {
+            "@typescript-eslint/explicit-function-return-type": "off",
+        },
+    },
 );
