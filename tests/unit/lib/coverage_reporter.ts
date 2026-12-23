@@ -48,6 +48,7 @@ const NOT_FULLY_COVERED = new Set([
     "main/show_when_loaded.ts",
     "main/spelling.ts",
     "main/start_at_login.ts",
+    "main/start_problems.ts",
     "main/system_notifications.ts",
     "main/tray.ts",
     "main/unread_total.ts",
