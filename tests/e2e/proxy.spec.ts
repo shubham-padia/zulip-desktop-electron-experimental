@@ -199,6 +199,21 @@ test.describe("the settings for the proxy", () => {
     });
 });
 
+test.describe("a proxy that does not answer", () => {
+    test.use({
+        saved_settings: {
+            proxy_mode: "manual",
+            proxy_rules: "127.0.0.1:1",
+            proxy_bypass_rules: NO_BYPASS,
+        },
+    });
+
+    test("can be the reason why the app cannot connect", async ({shell}) => {
+        await expect(shell.getByRole("heading", {name: "Can't connect"})).toBeVisible();
+        await expect(shell.getByRole("main")).toContainText("your proxy settings may be wrong");
+    });
+});
+
 test.describe("a proxy from zulip-desktop with a space at its end", () => {
     test.use({saved_settings: {proxy_mode: "manual", proxy_rules: "127.0.0.1:1 "}});
 

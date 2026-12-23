@@ -9,7 +9,8 @@ import {
     managed_configuration_problem_text,
     managed_configuration_problem_title,
 } from "../shared/managed_configuration_problem.ts";
-import type {OrganizationSummary} from "../shared/shell_ipc.ts";
+import type {Settings} from "../shared/settings.ts";
+import type {OrganizationSummary, ShellState} from "../shared/shell_ipc.ts";
 
 import {icon} from "./icons.ts";
 import {display_url, organization_icon} from "./organization.ts";
@@ -70,9 +71,10 @@ export function managed_configuration_problem_page(
 export function connection_problem_page(
     organization: OrganizationSummary,
     failure: PageFailure,
+    {settings: {proxy_mode}}: ShellState,
 ): TemplateResult {
     const {organization_id, next_try_at} = organization;
-    const {title, text, reason} = explain(organization, failure);
+    const {title, text, reason} = explain(organization, failure, proxy_mode);
     const is_offline = is_about_connection(failure) && !navigator.onLine;
     // The app never gives up such a page by itself, because the user could
     // lose what they were writing.
@@ -133,7 +135,11 @@ function is_about_connection({status}: PageFailure): boolean {
     return status !== "crashed" && status !== "unresponsive";
 }
 
-function explain({name, url}: OrganizationSummary, failure: PageFailure): Explanation {
+function explain(
+    {name, url}: OrganizationSummary,
+    failure: PageFailure,
+    proxy_mode?: Settings["proxy_mode"],
+): Explanation {
     if (is_about_connection(failure) && !navigator.onLine) {
         return {
             title: $t({defaultMessage: "You're offline"}),
@@ -147,10 +153,16 @@ function explain({name, url}: OrganizationSummary, failure: PageFailure): Explan
         case "unreachable":
             return {
                 title: $t({defaultMessage: "Can't connect"}),
-                text: $t({
-                    defaultMessage:
-                        "The server may be down for a short time, it may have moved, or your network may need a proxy.",
-                }),
+                text:
+                    proxy_mode === "manual"
+                        ? $t({
+                              defaultMessage:
+                                  "The server may be down for a short time, it may have moved, or your proxy settings may be wrong.",
+                          })
+                        : $t({
+                              defaultMessage:
+                                  "The server may be down for a short time, it may have moved, or your network may need a proxy.",
+                          }),
             };
         case "server_error":
             return {

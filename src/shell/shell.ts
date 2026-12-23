@@ -217,11 +217,8 @@ function page_announcement(
     }
 }
 
-function organization_page(
-    {is_managed_configuration_damaged}: ShellState,
-    organization: OrganizationSummary,
-): TemplateResult {
-    if (is_managed_configuration_damaged) {
+function organization_page(state: ShellState, organization: OrganizationSummary): TemplateResult {
+    if (state.is_managed_configuration_damaged) {
         return managed_configuration_problem_page(organization);
     }
     const {connection, next_try_at} = organization;
@@ -232,7 +229,7 @@ function organization_page(
         if (next_try_at !== null) {
             countdown = setTimeout(draw, 1000);
         }
-        return connection_problem_page(organization, connection);
+        return connection_problem_page(organization, connection, state);
     }
     return html`<div class="web-area"></div>`;
 }
