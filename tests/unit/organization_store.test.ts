@@ -111,6 +111,26 @@ test("opens the next organization after removing the active one", (t) => {
     assert.deepEqual(store.active_organization, first);
 });
 
+test("stays at the active organization after removing another one", (t) => {
+    const store = new OrganizationStore(make_file(t));
+    const [first, , third] = ["first", "second", "third"].map((name) =>
+        store.add(make_server_settings(name)),
+    );
+    store.set_active(third!.organization_id);
+    store.remove(first!.organization_id);
+    assert.deepEqual(store.active_organization, third);
+});
+
+test("stays at the active organization if the new one is unknown", (t) => {
+    const store = new OrganizationStore(make_file(t));
+    store.add(make_server_settings("first"));
+    const second = store.add(make_server_settings("second"));
+    store.set_active(second.organization_id);
+    // The user can click on an organization while the app removes it.
+    store.set_active("unknown");
+    assert.deepEqual(store.active_organization, second);
+});
+
 test("keeps what it cannot read in the file until the user knows", (t) => {
     const log_error = t.mock.method(console, "error", () => undefined);
     const file = make_file(t);
@@ -131,9 +151,23 @@ test("keeps what it cannot read in the file until the user knows", (t) => {
     store.set_active(good_organization.organization_id);
     assert.deepEqual(file.read()?.["organizations"], [good_organization, ...damaged_organizations]);
 
+    const write = t.mock.method(file, "write", () => {
+        throw new Error("The disk is full.");
+    });
+    assert.throws(() => {
+        store.forget_unreadable();
+    }, /disk is full/);
+    write.mock.restore();
+    // The next change must not drop them.
+    store.update(good_organization.organization_id, {name: "still good"});
+    assert.deepEqual(file.read()?.["organizations"], [
+        {...good_organization, name: "still good"},
+        ...damaged_organizations,
+    ]);
+
     store.forget_unreadable();
     const next_store = new OrganizationStore(file);
-    assert.deepEqual(next_store.organizations, [good_organization]);
+    assert.deepEqual(next_store.organizations, [{...good_organization, name: "still good"}]);
     assert.equal(next_store.is_incomplete, false);
 });
 
@@ -245,8 +279,12 @@ test("opens another organization even when that cannot be saved", (t) => {
     t.mock.method(file, "write", () => {
         throw new Error("The disk is full.");
     });
+    const on_change = t.mock.fn();
+    store.on("change", on_change);
     store.set_active(second.organization_id);
     assert.equal(store.active_organization, second);
+    // The window has to show it.
+    assert.equal(on_change.mock.callCount(), 1);
 });
 
 test("goes back to the last good file if the list is damaged", (t) => {
