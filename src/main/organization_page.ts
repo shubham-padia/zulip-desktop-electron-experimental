@@ -84,6 +84,8 @@ export class OrganizationPage extends EventEmitter<{
     is_logged_out = false;
     // Whether the user watches a video of the page in full screen.
     is_full_screen = false;
+    // From a crash until the page has loaded again.
+    is_process_gone = false;
     // In milliseconds, like Date.now().  Null while no try is planned, or while
     // the app is trying.
     next_try_at: number | null = null;
@@ -166,6 +168,8 @@ export class OrganizationPage extends EventEmitter<{
                 // from the second time that it loads them.
                 v8CacheOptions: "bypassHeatCheck",
                 preload: path.join(import.meta.dirname, "../preload/organization.cjs"),
+                // Another organization that loads must not take the keyboard away.
+                focusOnNavigation: false,
                 // A dialog of a page covers the window, also while another
                 // organization is on screen.  With this, the user can stop a page
                 // that opens one after another.
@@ -438,6 +442,7 @@ export class OrganizationPage extends EventEmitter<{
         const contents = this.view.webContents;
         contents.on("did-navigate", (_event, _url, http_status) => {
             const previous_return_url = this.#return_url;
+            this.is_process_gone = false;
             this.#login_abort_controller.abort();
             this.#waiting_login_link = undefined;
             // The new page may be a login page, which has no unread messages.
@@ -513,6 +518,7 @@ export class OrganizationPage extends EventEmitter<{
             }
         });
         contents.on("render-process-gone", (_event, {reason}) => {
+            this.is_process_gone = true;
             if (reason !== "clean-exit") {
                 console.error(`The page of an organization stopped working (${reason}).`);
                 const url = contents.getURL();

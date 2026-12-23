@@ -321,6 +321,7 @@ export class OrganizationPages extends EventEmitter<{
                     open_in_app: (url) => this.#open_in_app(url, organization_id),
                     get_account_name: () => this.#get_account_name(organization_id),
                 });
+                page.view.setVisible(false);
                 page.on("change", () => {
                     this.#update();
                     this.emit("change");
@@ -403,13 +404,15 @@ export class OrganizationPages extends EventEmitter<{
     #remove(organization_id: string, page: OrganizationPage): void {
         this.#load_queue.remove(organization_id);
         this.#hide(page);
+        this.#window.contentView.removeChildView(page.view);
         this.#pages.delete(organization_id);
         page.close();
     }
 
     #replace_closed_page(organization_id: string, page: OrganizationPage): void {
-        // The keyboard would do nothing without this.
-        if (this.#is_in_use(page)) {
+        // The keyboard would do nothing without this.  Electron already calls the
+        // view of such a page hidden.
+        if (this.#window.isFocused() && page === this.active_page) {
             this.#window.webContents.focus();
         }
         this.#window.contentView.removeChildView(page.view);
@@ -486,17 +489,38 @@ export class OrganizationPages extends EventEmitter<{
         if (this.#is_in_use(page)) {
             this.#left_at.set(page, performance.now());
         }
-        // Without this, the keyboard would do nothing after the page goes away.
         // A page that crashed has lost the focus already.
         const {webContents: contents} = page.view;
-        if (contents.isFocused() || (contents.isCrashed() && this.#is_in_use(page))) {
-            this.#window.webContents.focus();
+        const has_keyboard =
+            contents.isFocused() || (contents.isCrashed() && this.#is_in_use(page));
+        page.view.setVisible(false);
+        // On Linux, a page that prints ends the whole app if it is in no window.
+        // But Chromium gives the keyboard to a page in a window that loads again
+        // after a crash, even if the user is typing in another program.
+        if (page.is_process_gone) {
+            this.#window.contentView.removeChildView(page.view);
+        } else {
+            this.#add_to_window(page);
         }
-        this.#window.contentView.removeChildView(page.view);
+        // The keyboard would do nothing without this.  On macOS, Electron also says
+        // that a hidden page has the focus when it loads again after a crash, so
+        // the page on screen must keep it.
+        if (has_keyboard) {
+            const {active_page} = this;
+            const is_page_shown = active_page !== undefined && this.#is_shown(active_page);
+            (is_page_shown ? active_page.view : this.#window).webContents.focus();
+        }
+    }
+
+    #add_to_window({view}: OrganizationPage): void {
+        const {contentView: content_view} = this.#window;
+        if (!content_view.children.includes(view)) {
+            content_view.addChildView(view);
+        }
     }
 
     #is_shown(page: OrganizationPage): boolean {
-        return this.#window.contentView.children.includes(page.view);
+        return page.view.getVisible();
     }
 
     #show(page: OrganizationPage): void {
@@ -510,7 +534,8 @@ export class OrganizationPages extends EventEmitter<{
             page.is_full_screen ? {x: 0, y: 0, width, height} : this.#content_bounds,
         );
         if (!this.#is_shown(page)) {
-            this.#window.contentView.addChildView(page.view);
+            this.#add_to_window(page);
+            page.view.setVisible(true);
             // This would also bring the window to the front.
             if (this.#window.isFocused()) {
                 page.view.webContents.focus();

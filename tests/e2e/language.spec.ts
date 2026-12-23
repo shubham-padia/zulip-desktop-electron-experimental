@@ -40,7 +40,9 @@ test.describe("with an organization", () => {
         const page_x = async (): Promise<number> =>
             app.evaluate(
                 ({BrowserWindow}) =>
-                    BrowserWindow.getAllWindows()[0]!.contentView.children[0]!.getBounds().x,
+                    BrowserWindow.getAllWindows()[0]!
+                        .contentView.children.find((view) => view.getVisible())!
+                        .getBounds().x,
             );
         expect(await page_x()).toBeGreaterThan(0);
         await shell.evaluate(async () => desktop_app.update_settings({language: "ar"}));

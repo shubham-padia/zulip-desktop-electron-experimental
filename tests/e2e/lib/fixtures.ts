@@ -457,6 +457,7 @@ export async function wait_for_shown_page(app: ElectronApplication, origin: stri
                 ({BrowserWindow, WebContentsView}, page_origin) =>
                     BrowserWindow.getAllWindows()[0]!.contentView.children.some(
                         (view) =>
+                            view.getVisible() &&
                             view instanceof WebContentsView &&
                             view.webContents.getURL().startsWith(page_origin),
                     ),
