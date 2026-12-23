@@ -36,7 +36,7 @@ export function is_web_app_link(organization_url: string, target_url: string): b
 }
 
 // Zulip sends everyone who is not logged in to a page below one of these.
-const LOGIN_PATHS = ["/login/", "/accounts/"];
+const LOGIN_PATHS = ["/login/", "/accounts/", "/join/"];
 
 // Also a page on another site, because an organization can log people in there.
 export function is_login_page({

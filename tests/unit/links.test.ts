@@ -107,6 +107,7 @@ test("knows the pages where people log in", () => {
         "/login/": true,
         "/accounts/login/?next=/": true,
         "/accounts/password/reset/": true,
+        "/join/abcdefghijklmnopqrstu234/": true,
         // An organization can log people in on another site.
         "https://login.example.org/": true,
     };
