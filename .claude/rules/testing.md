@@ -19,6 +19,9 @@ paths:
 - A unit test fails if the app logs an error, or if nothing calls a
   function that the test replaced with `t.mock.method()`. A test that
   expects an error replaces `console.error()`.
+- The unit tests run every line of `src/main/` and `src/shared/`, except in
+  the files that `tests/unit/lib/coverage_reporter.ts` lists. Check it with
+  `node --run test-coverage`. Remove a file from the list when you can.
 - Tests never touch the internet. Run a fake Zulip server on localhost.
 - Tests never use the developer's profile, keychain or running app.
 - Never wait for a fixed time. Wait for a condition, or use a fake clock.

@@ -19,6 +19,7 @@
     "package": "node --run build && electron-builder --dir --publish=never --config.mac.identity=null",
     "start": "node --run build && electron .",
     "test": "node --import ./tests/unit/lib/strict.ts --test \"tests/unit/**/*.test.ts\"",
+    "test-coverage": "node --import ./tests/unit/lib/strict.ts --test --experimental-test-coverage --test-coverage-include=\"src/**/*.ts\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./tests/unit/lib/coverage_reporter.ts --test-reporter-destination=stderr \"tests/unit/**/*.test.ts\"",
     "test-e2e": "node --run build && playwright test --project=source",
     "test-wayland": "node --run build && tools/with-wayland playwright test --project=wayland",
     "test-keyboard": "node --run build && playwright test --project=keyboard",

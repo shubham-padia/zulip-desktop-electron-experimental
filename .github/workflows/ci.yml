@@ -38,7 +38,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: node --run lint
-      - run: node --run test
+      # Some lines only run on one system, so the list of files is for Linux.
+      - run: node --run ${{ runner.os == 'Linux' && 'test-coverage' || 'test' }}
       # Otherwise, the first tests would all try to download it.
       - run: pnpm exec install-electron
       # Ubuntu blocks the user namespaces that Chromium's sandbox needs.

@@ -79,6 +79,7 @@ node --run start        # build and run the app
 node --run lint         # types, lint and formatting
 node --run lint-fix     # fix lint and formatting; run this before each commit
 node --run test         # unit tests
+node --run test-coverage # unit tests; on Linux, fails if they miss a line
 node --run test-e2e     # end-to-end tests of the built app
 node --run test-wayland # start the app on a hidden Wayland screen; needs weston
 node --run test-keyboard # a real key reaches a page; takes the focus
