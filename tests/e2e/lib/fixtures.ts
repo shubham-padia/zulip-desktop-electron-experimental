@@ -2,7 +2,7 @@ import {execFile} from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import {promisify} from "node:util";
+import {inspect, promisify} from "node:util";
 
 import {
     type ElectronApplication,
@@ -177,7 +177,15 @@ const process_ids = new WeakMap<ElectronApplication, number>();
 export async function start_app(switches: string[]): Promise<ElectronApplication> {
     const args = [...switches, ...(await internet_trap.switches()), REPOSITORY_ROOT];
     const app = await start_once_if_broken(async () => _electron.launch({args}));
-    process_ids.set(app, await app.evaluate(() => process.pid));
+    const child = app.process();
+    try {
+        process_ids.set(app, await app.evaluate(() => process.pid));
+    } catch (error) {
+        const {exitCode: exit_code, signalCode: signal} = child;
+        throw new Error(`The app stopped at its start: ${inspect({exit_code, signal})}`, {
+            cause: error,
+        });
+    }
     return app;
 }
 
