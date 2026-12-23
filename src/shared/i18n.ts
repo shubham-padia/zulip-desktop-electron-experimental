@@ -39,7 +39,7 @@ export function without_isolation(text: string): string {
     return text.replaceAll(START_OF_NAME, "").replaceAll(END_OF_NAME, "");
 }
 
-// Like $t, for a message with tags such as <link>text</link>.  Each function
+// Like $t, for a message with tags such as <z-link>text</z-link>.  Each function
 // gets the text inside its tag.  Returns the parts of the message in order.
 export function $t_html(
     descriptor: MessageDescriptor & {defaultMessage: string},

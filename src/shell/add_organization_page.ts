@@ -190,9 +190,9 @@ function explain(
         return html`${$t_html(
             {
                 defaultMessage:
-                    "This looks like an email address. Enter the address of your organization, or <accounts_link>find your accounts by email</accounts_link>.",
+                    "This looks like an email address. Enter the address of your organization, or <z-accounts-link>find your accounts by email</z-accounts-link>.",
             },
-            {accounts_link: (text) => external_link(accounts_url(), text)},
+            {"z-accounts-link": (text) => external_link(accounts_url(), text)},
         )}`;
     }
     if (is_managed_configuration_damaged && problem.status === "unreachable") {
@@ -284,11 +284,11 @@ function links(): TemplateResult {
             ${$t_html(
                 {
                     defaultMessage:
-                        "<accounts_link>Find your accounts by email</accounts_link> or <new_organization_link>create an organization</new_organization_link>",
+                        "<z-accounts-link>Find your accounts by email</z-accounts-link> or <z-new-organization-link>create an organization</z-new-organization-link>",
                 },
                 {
-                    accounts_link: (text) => external_link(accounts_url(), text),
-                    new_organization_link: (text) => external_link(NEW_ORGANIZATION_URL, text),
+                    "z-accounts-link": (text) => external_link(accounts_url(), text),
+                    "z-new-organization-link": (text) => external_link(NEW_ORGANIZATION_URL, text),
                 },
             )}
         </p>
