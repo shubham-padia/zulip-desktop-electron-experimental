@@ -37,7 +37,9 @@ const pane = document.createElement("div");
 pane.className = "pane";
 document.body.replaceChildren(initialize_rail(), pane);
 
-const download_sound = new Audio(new URL("sounds/ding.ogg", import.meta.url).href);
+// Only made for the first download, because Chromium starts two more processes
+// for it.
+let download_sound: HTMLAudioElement | undefined;
 // The user can use the menu before the first drawing, which then shows the
 // result.
 desktop_app.on_command((command) => {
@@ -50,6 +52,7 @@ desktop_app.on_command((command) => {
             open_settings();
             break;
         case "play_download_sound":
+            download_sound ??= new Audio(new URL("sounds/ding.ogg", import.meta.url).href);
             void download_sound.play();
             break;
         case "show_organization":
