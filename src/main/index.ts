@@ -211,6 +211,10 @@ async function run_app(): Promise<void> {
     });
     const pages = new OrganizationPages(window, organizations, settings);
     handle_closing(window, pages, settings);
+    // A shell that loads again takes the focus from the page.
+    window.webContents.on("dom-ready", () => {
+        pages.focus_active_page();
+    });
     app.on("will-quit", () => {
         organizations.save_users();
     });

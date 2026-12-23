@@ -138,6 +138,22 @@ test("the settings get the focus after the user worked in an organization", asyn
     await expect(search).toBeFocused();
 });
 
+test("the page gets the keyboard after a hard reload", async ({app, servers}) => {
+    await wait_for_shown_page(app, servers[0]!.url);
+    await pretend_window_is_focused(app);
+    const focus_calls = await app.evaluateHandle(({webContents}, url) => {
+        const record = {count: 0};
+        webContents
+            .getAllWebContents()
+            .find((contents) => contents.getURL().startsWith(url))!.focus = () => {
+            record.count += 1;
+        };
+        return record;
+    }, servers[0]!.url);
+    await click_menu_item(app, "Hard reload");
+    await expect.poll(async () => (await focus_calls.jsonValue()).count).toBeGreaterThan(0);
+});
+
 test("opens the form to add an organization, and leaves it", async ({app, shell}) => {
     await record_window_shown(app);
     await wait_for_open_page(app);
