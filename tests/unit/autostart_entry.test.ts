@@ -49,8 +49,6 @@ test("follows an AppImage that an update has renamed", (t) => {
     // Some desktops turn an entry off in this way.
     const old_entry = `${autostart_entry("/home/me/Zulip-6.0.0.AppImage")}Hidden=true\n`;
     fs.writeFileSync(file_path, old_entry);
-    update_autostart_entry(file_path, {...APP_IMAGE, executable_path: "/opt/Zulip/zulip"});
-    assert.equal(fs.readFileSync(file_path, "utf8"), old_entry);
     update_autostart_entry(file_path, APP_IMAGE);
     assert.equal(fs.readFileSync(file_path, "utf8"), old_entry.replace("6.0.0", "6.0.1"));
 });
@@ -72,6 +70,23 @@ Terminal=false`;
         fs.readFileSync(file_path, "utf8"),
         old_entry.replace("/tmp/.mount_ZulipXyz/zulip", '"/home/me/Zulip-6.0.1.AppImage"'),
     );
+});
+
+test("starts the package that has replaced an AppImage", (t) => {
+    const file_path = path.join(make_temporary_directory(t), "zulip.desktop");
+    const program = {...APP_IMAGE, executable_path: "/opt/Zulip/zulip"};
+    const new_entry = `[Desktop Entry]\nExec="/opt/Zulip/zulip"\nHidden=true\n`;
+    for (const command of ['"/home/me/Zulip-6.0.0.AppImage"', "/tmp/.mount_ZulipXyz/zulip"]) {
+        fs.writeFileSync(file_path, `[Desktop Entry]\nExec=${command}\nHidden=true\n`);
+        update_autostart_entry(file_path, program);
+        assert.equal(fs.readFileSync(file_path, "utf8"), new_entry);
+    }
+
+    // The user may have changed the entry of a package by hand.
+    const own_entry = "[Desktop Entry]\nExec=/opt/Zulip/zulip --hidden\n";
+    fs.writeFileSync(file_path, own_entry);
+    update_autostart_entry(file_path, program);
+    assert.equal(fs.readFileSync(file_path, "utf8"), own_entry);
 });
 
 test("reports an entry that it cannot read", (t) => {

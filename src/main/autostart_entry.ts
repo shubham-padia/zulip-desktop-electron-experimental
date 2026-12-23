@@ -4,6 +4,9 @@ import path from "node:path";
 import {find_app_image} from "./app_image.ts";
 import {is_file_missing} from "./json_file.ts";
 
+// An AppImage runs from a folder with the second name.  zulip-desktop saved that.
+const APP_IMAGE_LINE = /^Exec=.*(?:\.AppImage|\/\.mount_)/im;
+
 type Program = {environment: NodeJS.ProcessEnv; executable_path: string};
 
 export async function write_autostart_entry(file_path: string, program: Program): Promise<void> {
@@ -16,10 +19,10 @@ export async function write_autostart_entry(file_path: string, program: Program)
 // that the user has turned it off.  Users can delete the entry too, so this does
 // not create one.  It does not return before the file is written, because the
 // app may be about to exit.
+//
+// The entry of an AppImage also changes when the user has installed a package
+// instead.  The user may have written any other entry of a package.
 export function update_autostart_entry(file_path: string, program: Program): void {
-    if (find_app_image(program) === undefined) {
-        return;
-    }
     let content;
     try {
         content = fs.readFileSync(file_path, "utf8");
@@ -28,6 +31,9 @@ export function update_autostart_entry(file_path: string, program: Program): voi
             return;
         }
         throw error;
+    }
+    if (find_app_image(program) === undefined && !APP_IMAGE_LINE.test(content)) {
+        return;
     }
     const new_content = content.replace(/^Exec=.*$/m, () => exec_line(program_path(program)));
     if (new_content !== content) {
