@@ -2,6 +2,7 @@ import {randomUUID} from "node:crypto";
 import {EventEmitter} from "node:events";
 import {isDeepStrictEqual} from "node:util";
 
+import assert from "minimalistic-assert";
 import * as z from "zod/mini";
 
 import type {User} from "../shared/organization_ipc.ts";
@@ -190,7 +191,8 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
         if (new_position === old_position) {
             return;
         }
-        const moved = this.#organizations[old_position]!;
+        const moved = this.#organizations[old_position];
+        assert(moved !== undefined);
         this.#save(
             this.#organizations.toSpliced(old_position, 1).toSpliced(new_position, 0, moved),
             // Without a choice, the first one is active.
@@ -209,13 +211,14 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
         const index = this.#organizations.findIndex(
             (organization) => organization.organization_id === organization_id,
         );
-        if (index === -1) {
+        const removed = this.#organizations[index];
+        if (removed === undefined) {
             return;
         }
         const others = this.#organizations.toSpliced(index, 1);
         const is_active = this.active_organization?.organization_id === organization_id;
         const new_active = is_active ? (others[index] ?? others.at(-1)) : this.active_organization;
-        const {url, earlier_urls = [], session_partition} = this.#organizations[index]!;
+        const {url, earlier_urls = [], session_partition} = removed;
         this.#save(others, new_active?.organization_id ?? null, [
             ...this.#removed_organizations,
             ...[url, ...earlier_urls].map((old_url) => ({url: old_url, session_partition})),

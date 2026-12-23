@@ -1,5 +1,7 @@
 import path from "node:path";
 
+import assert from "minimalistic-assert";
+
 import {find_app_image} from "./app_image.ts";
 import {first_line} from "./first_line.ts";
 import {wait_for_squirrel} from "./squirrel_download.ts";
@@ -119,7 +121,8 @@ export function make_update_source({
         },
         async download() {
             if (platform === "linux" && !can_replace_app()) {
-                throw new Error(`${path.dirname(app_image_path!)} is read-only.`);
+                assert(app_image_path !== undefined);
+                throw new Error(`${path.dirname(app_image_path)} is read-only.`);
             }
             auto_updater.autoInstallOnAppQuit = true;
             const limit =

@@ -4,6 +4,8 @@
 // dragged one never leaves the rail, and this does not use the drag and drop of
 // HTML, because the page of the organization would accept the drop.
 
+import assert from "minimalistic-assert";
+
 import type {OrganizationSummary} from "../shared/shell_ipc.ts";
 
 import {redraw} from "./redraw.ts";
@@ -100,7 +102,7 @@ export function is_dragging(): boolean {
 }
 
 export function is_dragged({organization_id}: OrganizationSummary): boolean {
-    return is_dragging() && drag!.organization.organization_id === organization_id;
+    return is_dragging() && drag?.organization.organization_id === organization_id;
 }
 
 // A click of the keyboard has no detail.
@@ -114,7 +116,7 @@ export function check_drag(organizations: readonly OrganizationSummary[]): void 
     const is_same_list =
         drag?.organization_ids.length === organizations.length &&
         organizations.every(
-            ({organization_id}, index) => organization_id === drag!.organization_ids[index],
+            ({organization_id}, index) => organization_id === drag?.organization_ids[index],
         );
     if (!is_same_list) {
         forget_drag();
@@ -122,7 +124,8 @@ export function check_drag(organizations: readonly OrganizationSummary[]): void 
 }
 
 function follow_pointer(event: PointerEvent): void {
-    const {step, pointer_y} = drag!;
+    assert(drag !== undefined);
+    const {step, pointer_y} = drag;
     const is_main_button_pressed = event.buttons % 2 === 1;
     if (!is_main_button_pressed) {
         // The system did not tell when the user released the button.
@@ -133,10 +136,10 @@ function follow_pointer(event: PointerEvent): void {
         if (Math.abs(event.clientY - pointer_y) <= START_DISTANCE) {
             return;
         }
-        drag!.step = "dragging";
+        drag.step = "dragging";
         is_click_from_drag = true;
         // Not every system does this after a press, and Escape has to arrive.
-        drag!.rows[drag!.index]!.focus({preventScroll: true});
+        drag.rows[drag.index]!.focus({preventScroll: true});
         run(desktop_app.focus_shell());
         redraw();
         scroll_near_edge(performance.now());
@@ -145,7 +148,7 @@ function follow_pointer(event: PointerEvent): void {
             return;
         }
     }
-    drag!.pointer_y = event.clientY;
+    drag.pointer_y = event.clientY;
     place_rows();
 }
 
@@ -177,7 +180,8 @@ function handle_key(event: KeyboardEvent): void {
 }
 
 function drop(): void {
-    const dropped = drag!;
+    assert(drag !== undefined);
+    const dropped = drag;
     dropped.listeners.abort();
     const step_count = moved_steps(dropped);
     if (dropped.step === "pressed" || step_count === 0) {
@@ -212,7 +216,7 @@ function end_drag(): void {
 function forget_drag(): void {
     drag?.listeners.abort();
     const rows = drag?.rows ?? [];
-    if (is_dragging() && drag!.was_page_focused) {
+    if (is_dragging() && drag?.was_page_focused === true) {
         run(desktop_app.focus_page());
     }
     drag = undefined;

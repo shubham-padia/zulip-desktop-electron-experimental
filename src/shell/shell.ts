@@ -1,5 +1,6 @@
 import {type TemplateResult, html, render} from "lit-html";
 import {keyed} from "lit-html/directives/keyed.js";
+import assert from "minimalistic-assert";
 
 import {is_failure} from "../shared/connection.ts";
 import {$t, set_language} from "../shared/i18n.ts";
@@ -202,9 +203,10 @@ function page_template(
         case "welcome":
             return add_organization_page(state);
         case "organization":
+            assert(active !== undefined);
             // Another organization gets new elements, so that its loading page
             // also appears only after a moment.
-            return keyed(active!.organization_id, organization_page(state, active!));
+            return keyed(active.organization_id, organization_page(state, active));
     }
 }
 
@@ -222,9 +224,10 @@ function page_announcement(
         case "welcome":
             return add_organization_announcement();
         case "organization":
+            assert(active !== undefined);
             return state.is_managed_configuration_damaged
                 ? managed_configuration_problem_title()
-                : connection_problem_title(active!);
+                : connection_problem_title(active);
     }
 }
 

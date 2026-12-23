@@ -2,6 +2,7 @@ import {type TemplateResult, html, nothing} from "lit-html";
 import {ifDefined} from "lit-html/directives/if-defined.js";
 import {keyed} from "lit-html/directives/keyed.js";
 import {live} from "lit-html/directives/live.js";
+import assert from "minimalistic-assert";
 
 import {$t, isolate, without_isolation} from "../../shared/i18n.ts";
 import type {OrganizationSummary, ShellState} from "../../shared/shell_ipc.ts";
@@ -37,7 +38,8 @@ export function settings_page(state: ShellState): TemplateResult {
     const sections = all_sections(state);
     const query = current_query().trim();
     const is_searching = query !== "";
-    const current = sections.find(({section_id}) => section_id === current_section_id())!;
+    const current = sections.find(({section_id}) => section_id === current_section_id());
+    assert(current !== undefined);
     const active_organization = state.organizations.find(
         ({organization_id}) => organization_id === state.active_organization_id,
     );

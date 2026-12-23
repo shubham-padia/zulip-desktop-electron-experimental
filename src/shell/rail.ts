@@ -3,6 +3,7 @@
 import {type TemplateResult, html, nothing, render} from "lit-html";
 import {ifDefined} from "lit-html/directives/if-defined.js";
 import {repeat} from "lit-html/directives/repeat.js";
+import assert from "minimalistic-assert";
 
 import {is_failure} from "../shared/connection.ts";
 import {$t, isolate} from "../shared/i18n.ts";
@@ -205,7 +206,8 @@ function tools(
             is_spinning: is_loading,
             is_disabled: active === undefined,
             on_click() {
-                run(desktop_app.reload({organization_id: active!.organization_id}));
+                assert(active !== undefined);
+                run(desktop_app.reload({organization_id: active.organization_id}));
             },
             is_page_next: true,
         })}
@@ -215,7 +217,8 @@ function tools(
             // While the shell draws the page, there is nothing to go back in.
             is_disabled: !(active?.can_go_back === true && active.connection.status === "ready"),
             on_click() {
-                run(desktop_app.go_back({organization_id: active!.organization_id}));
+                assert(active !== undefined);
+                run(desktop_app.go_back({organization_id: active.organization_id}));
             },
             is_page_next: true,
         })}
@@ -311,14 +314,17 @@ async function move({organization_id}: OrganizationSummary, step_count: number):
 
 // The new state arrives before this.
 function announce_move(moved_organization_id: string): void {
-    const {organizations} = last_state!;
+    assert(last_state !== undefined);
+    const {organizations} = last_state;
     const index = organizations.findIndex(
         ({organization_id}) => organization_id === moved_organization_id,
     );
+    const organization = organizations[index];
+    assert(organization !== undefined);
     announcement = $t(
         {defaultMessage: "{name}: position {position, number} of {total, number}"},
         {
-            name: isolate(organizations[index]!.name),
+            name: isolate(organization.name),
             position: index + 1,
             total: organizations.length,
         },
