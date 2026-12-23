@@ -41,7 +41,7 @@ function custom_css_row(state: ShellState): Row {
         id,
         label: $t({defaultMessage: "CSS file for all organizations"}),
         is_locked,
-        control: html`<span class="path"
+        control: html`<span class="path" id="${id}-path"
                 ><bdi>${custom_css_path ?? $t({defaultMessage: "No file"})}</bdi></span
             ><button
                 type="button"
@@ -50,7 +50,7 @@ function custom_css_row(state: ShellState): Row {
                 aria-label=${ifDefined(
                     has_file ? $t({defaultMessage: "Change the CSS file"}) : undefined,
                 )}
-                aria-describedby=${ifDefined(description_ids(id, {error, is_locked}))}
+                aria-describedby=${ifDefined(description_ids(id, {error, has_path: true, is_locked}))}
                 ?disabled=${is_locked}
                 @click=${() => {
                     run(check_after_choice(desktop_app.choose_custom_css()));

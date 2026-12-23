@@ -62,7 +62,7 @@ function download_directory_row(state: ShellState): Row {
         id,
         label: $t({defaultMessage: "Save files to"}),
         is_locked,
-        control: html`<span class="path"
+        control: html`<span class="path" id="${id}-path"
                 ><bdi
                     >${settings.download_directory ?? files?.system_download_directory ?? ""}</bdi
                 ></span
@@ -70,7 +70,7 @@ function download_directory_row(state: ShellState): Row {
                 type="button"
                 class="button"
                 aria-label=${$t({defaultMessage: "Change the downloads folder"})}
-                aria-describedby=${ifDefined(description_ids(id, {error, is_locked}))}
+                aria-describedby=${ifDefined(description_ids(id, {error, has_path: true, is_locked}))}
                 ?disabled=${is_locked}
                 @click=${() => {
                     run(check_after_choice(desktop_app.choose_download_directory()));

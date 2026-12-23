@@ -50,11 +50,17 @@ export function locked_line(id: string): TemplateResult {
 // The ids of the lines that explain a control, for screen readers.
 export function description_ids(
     id: string,
-    {hint, error, is_locked}: {hint?: unknown; error?: unknown; is_locked: boolean},
+    {
+        hint,
+        error,
+        has_path = false,
+        is_locked,
+    }: {hint?: unknown; error?: unknown; has_path?: boolean; is_locked: boolean},
 ): string | undefined {
     const ids = [
         ...(hint === undefined ? [] : [`${id}-hint`]),
         ...(error === undefined ? [] : [`${id}-error`]),
+        ...(has_path ? [`${id}-path`] : []),
         ...(is_locked ? [`${id}-lock`] : []),
     ];
     return ids.length === 0 ? undefined : ids.join(" ");

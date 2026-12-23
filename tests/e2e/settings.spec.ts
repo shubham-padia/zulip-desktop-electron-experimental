@@ -182,6 +182,10 @@ test("notices when it cannot save to the folder for downloads", async ({
     await shell.getByRole("button", {name: "Files"}).click();
     await shell.getByRole("button", {name: "Change the downloads folder"}).click();
     await expect(shell.getByText(directory)).toBeVisible();
+    // A screen reader says the folder with the button.
+    await expect(
+        shell.getByRole("button", {name: "Change the downloads folder"}),
+    ).toHaveAccessibleDescription(directory);
 
     const problem = shell.getByText("Zulip can't save to this folder.");
     await expect(problem).toBeHidden();
