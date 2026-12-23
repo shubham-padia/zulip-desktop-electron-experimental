@@ -174,11 +174,20 @@ export const test = base.extend<Fixtures>({
 
 const process_ids = new WeakMap<ElectronApplication, number>();
 
-export async function start_app(switches: string[]): Promise<ElectronApplication> {
+export async function start_app(
+    switches: string[],
+    environment: Record<string, string> = {},
+): Promise<ElectronApplication> {
     const args = [...switches, ...(await internet_trap.switches()), REPOSITORY_ROOT];
+    // Playwright replaces the whole environment.
+    const env = Object.fromEntries(
+        Object.entries({...process.env, ...environment}).filter(
+            (entry): entry is [string, string] => entry[1] !== undefined,
+        ),
+    );
     const app = await start_once_if_broken(async () =>
         // Playwright turns the sandbox off on Linux by default.
-        _electron.launch({args, chromiumSandbox: true}),
+        _electron.launch({args, env, chromiumSandbox: true}),
     );
     run_between_events(app);
     const child = app.process();

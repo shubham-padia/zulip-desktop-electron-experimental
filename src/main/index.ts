@@ -5,6 +5,7 @@ import {type BrowserWindow, app, dialog, net, powerMonitor, screen, session} fro
 import {$t} from "../shared/i18n.ts";
 
 import {OrganizationFinder} from "./add_organization.ts";
+import {find_app_image} from "./app_image.ts";
 import {show_unread_badge} from "./badge.ts";
 import {ChangeSaver} from "./change_saver.ts";
 import {connect_shell} from "./connect_shell.ts";
@@ -29,6 +30,7 @@ import {OrganizationStore} from "./organization_store.ts";
 import {ProxySwitch} from "./proxy.ts";
 import {delete_removed_data} from "./removed_data.ts";
 import {is_other_copy_running} from "./running_copy.ts";
+import {SandboxReport} from "./sandbox_report.ts";
 import {save_and_show_logs} from "./save_logs.ts";
 import {secure_fetch} from "./secure_fetch.ts";
 import type {Fetch} from "./server_settings.ts";
@@ -162,6 +164,10 @@ async function run_app(): Promise<void> {
         organizations,
         is_something_missing,
         import_file,
+        is_sandbox_missing: is_sandbox_missing(),
+        sandbox_report: new SandboxReport(
+            new JsonFile(path.join(get_state_directory(), "sandbox.json")),
+        ),
         state_directory: get_state_directory(),
         zulip_desktop_directory,
     });
@@ -282,6 +288,16 @@ async function run_app(): Promise<void> {
     app.on("window-all-closed", () => {
         app.quit();
     });
+}
+
+// Ubuntu only lets installed programs use the sandbox of Chromium. Then the
+// script that starts an AppImage turns it off, because the app would not start.
+function is_sandbox_missing(): boolean {
+    const {env: environment, execPath: executable_path} = process;
+    return (
+        app.commandLine.hasSwitch("no-sandbox") &&
+        find_app_image({environment, executable_path}) !== undefined
+    );
 }
 
 function find_managed_configuration(): string {

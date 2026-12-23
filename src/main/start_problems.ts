@@ -1,10 +1,12 @@
 import {type BrowserWindow, dialog} from "electron/main";
 
 import {$t} from "../shared/i18n.ts";
+import {DOWNLOAD_URL} from "../shared/update.ts";
 
 import type {JsonFile} from "./json_file.ts";
 import * as message_dialog from "./message_dialog.ts";
 import type {OrganizationStore} from "./organization_store.ts";
+import type {SandboxReport} from "./sandbox_report.ts";
 import type {SettingsStore} from "./settings_store.ts";
 import * as zulip_desktop_import from "./zulip_desktop_import.ts";
 
@@ -21,6 +23,9 @@ type StartResults = {
     // Whether some organizations of zulip-desktop could not be imported.
     is_something_missing: boolean;
     import_file: JsonFile;
+    // Whether the system does not let this AppImage use the sandbox of Chromium.
+    is_sandbox_missing: boolean;
+    sandbox_report: SandboxReport;
     state_directory: string;
     zulip_desktop_directory: string;
 };
@@ -49,6 +54,8 @@ function find_start_problems({
     organizations,
     is_something_missing,
     import_file,
+    is_sandbox_missing,
+    sandbox_report,
     state_directory,
     zulip_desktop_directory,
 }: StartResults): (() => StartProblem)[] {
@@ -84,6 +91,12 @@ function find_start_problems({
         problems.push(() => {
             zulip_desktop_import.record_import_report(import_file);
             return get_import_problem(zulip_desktop_directory);
+        });
+    }
+    if (is_sandbox_missing && !sandbox_report.was_shown()) {
+        problems.push(() => {
+            sandbox_report.record();
+            return get_missing_sandbox_problem();
         });
     }
     return problems;
@@ -158,6 +171,19 @@ function get_import_problem(zulip_desktop_directory: string): StartProblem {
                     "Zulip couldn't import everything from its previous version. You can add the missing organizations again. The old list is still in {directory}.",
             },
             {directory: message_dialog.isolate_in_dialog(zulip_desktop_directory)},
+        ),
+    };
+}
+
+function get_missing_sandbox_problem(): StartProblem {
+    return {
+        message: $t({defaultMessage: "Zulip is running without a sandbox"}),
+        detail: $t(
+            {
+                defaultMessage:
+                    "The sandbox protects your files if a server attacks the app, but this computer doesn't let an AppImage use it. On Ubuntu or Debian, install the .deb file from {url} instead. You will keep your organizations and settings.",
+            },
+            {url: message_dialog.isolate_in_dialog(DOWNLOAD_URL)},
         ),
     };
 }
