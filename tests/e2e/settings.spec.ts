@@ -86,6 +86,8 @@ test("finds a setting", async ({shell}) => {
     // The words can have others between them.
     await search.fill("mute sounds");
     await expect(announcement).toHaveText("1 setting found");
+    await search.fill("download folder");
+    await expect(shell.getByRole("button", {name: "Change the downloads folder"})).toBeVisible();
     await search.fill("hard reload");
     await expect(shell.getByRole("table", {name: "App shortcuts"})).toBeVisible();
     await search.fill("nothing like this");
