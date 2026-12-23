@@ -3,6 +3,7 @@ import type {OrganizationSummary} from "../../src/shared/shell_ipc.ts";
 import {expect, test} from "./lib/fixtures.ts";
 import {
     add_organization,
+    crash_page,
     get_web_contents,
     wait_for_page,
     wait_for_shown_page,
@@ -325,9 +326,7 @@ test("the shell gets the keyboard when a page crashes", async ({
     await pretend_window_is_focused(app);
     const focus_calls = await record_focus_calls(app, "app://shell");
     const web_contents = await get_web_contents(app, url);
-    await web_contents.evaluate((contents) => {
-        contents.forcefullyCrashRenderer();
-    });
+    await crash_page(web_contents);
     await expect(shell.getByRole("heading", {name: "Stopped working"})).toBeVisible();
     await expect.poll(focus_calls).toBeGreaterThan(0);
 });
@@ -339,9 +338,7 @@ test("leaves an address that keeps crashing", async ({app, shell, servers, app_e
     const web_contents = await get_web_contents(app, url);
     const problem = shell.getByRole("heading", {name: "Stopped working"});
     async function crash(): Promise<void> {
-        await web_contents.evaluate((contents) => {
-            contents.forcefullyCrashRenderer();
-        });
+        await crash_page(web_contents);
         await expect(problem).toBeVisible();
     }
     const current_url = async (): Promise<string> =>
@@ -364,9 +361,7 @@ test("sends nothing to a page that crashed", async ({app, shell, servers, app_er
     const {url} = servers[0]!;
     await wait_for_page(app, url);
     const web_contents = await get_web_contents(app, url);
-    await web_contents.evaluate((contents) => {
-        contents.forcefullyCrashRenderer();
-    });
+    await crash_page(web_contents);
     await expect(shell.getByRole("heading", {name: "Stopped working"})).toBeVisible();
     // The app would log a problem if it told that page.
     const quiet_button = shell.getByRole("button", {name: "Do not disturb"});
@@ -384,7 +379,7 @@ test("waits longer each time a page crashes", async ({app, shell, servers, app_e
         const record: number[] = [];
         const original_set_timeout = setTimeout;
         contents.on("did-finish-load", () => {
-            contents.forcefullyCrashRenderer();
+            process.kill(contents.getOSProcessId(), "SIGKILL");
         });
         Object.defineProperty(globalThis, "setTimeout", {
             value(callback: () => void, delay: number) {
@@ -400,7 +395,7 @@ test("waits longer each time a page crashes", async ({app, shell, servers, app_e
                 return original_set_timeout(callback, 0);
             },
         });
-        contents.forcefullyCrashRenderer();
+        process.kill(contents.getOSProcessId(), "SIGKILL");
         return record;
     });
     await expect

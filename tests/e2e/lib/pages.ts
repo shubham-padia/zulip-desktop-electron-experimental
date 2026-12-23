@@ -35,6 +35,14 @@ export async function get_web_contents(
     );
 }
 
+// Ends the process of a page.  Unlike after forcefullyCrashRenderer(), Linux does
+// not save its memory first, which can take minutes.
+export async function crash_page(web_contents: JSHandle<Electron.WebContents>): Promise<void> {
+    await web_contents.evaluate((contents) => {
+        process.kill(contents.getOSProcessId(), "SIGKILL");
+    });
+}
+
 // Does what the web app does when the user logs in with their browser.  The key
 // is for the server, and the token appears once the app finds it.
 export async function start_browser_login(

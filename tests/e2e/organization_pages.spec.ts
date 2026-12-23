@@ -1,7 +1,7 @@
 import type {ShellState} from "../../src/shared/shell_ipc.ts";
 
 import {expect, start_app, stop_app, test, test_switches} from "./lib/fixtures.ts";
-import {get_web_contents, wait_for_page, wait_for_shown_page} from "./lib/pages.ts";
+import {crash_page, get_web_contents, wait_for_page, wait_for_shown_page} from "./lib/pages.ts";
 import {pretend_window_is_focused, record_focus_calls} from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["First", "Second"]});
@@ -375,9 +375,7 @@ test("a page that is not on screen stays in the window", async ({
     // Only a crash takes the page out of the window, until it has loaded again.
     server.status = 200;
     const web_contents = await get_web_contents(app, server.url);
-    await web_contents.evaluate((contents) => {
-        contents.forcefullyCrashRenderer();
-    });
+    await crash_page(web_contents);
     await expect.poll(get_status).toBe("crashed");
     expect(await hidden_urls()).toEqual([]);
     await expect.poll(get_status, {timeout: 20_000}).toBe("ready");
@@ -399,9 +397,7 @@ test("shows a page that loads again after a crash before the shell answers", asy
         const {organizations} = await shell.evaluate(async () => desktop_app.get_state());
         return organizations[1]!.connection.status;
     };
-    await web_contents.evaluate((contents) => {
-        contents.forcefullyCrashRenderer();
-    });
+    await crash_page(web_contents);
     await expect.poll(get_status).toBe("crashed");
     const {promise: page_gate, resolve: open_gate} = Promise.withResolvers<undefined>();
     server.page_gate = page_gate;
