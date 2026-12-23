@@ -155,6 +155,8 @@ export function connect_shell(
                     organizations.set_active(organization_id);
                     send_shell_command(shell, "show_organization");
                     page.send_command("show-notification-settings");
+                    // After a key, the list still has the keyboard.
+                    pages.focus_active_page();
                 },
                 disconnect() {
                     void disconnect_organization(organization_id);

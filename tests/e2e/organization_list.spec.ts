@@ -2,7 +2,12 @@ import type {Page} from "@playwright/test";
 
 import {expect, test} from "./lib/fixtures.ts";
 import {get_web_contents, wait_for_page, wait_for_shown_page} from "./lib/pages.ts";
-import {answer_questions, pretend_window_is_focused, record_menus} from "./lib/stand_ins.ts";
+import {
+    answer_questions,
+    pretend_window_is_focused,
+    record_focus_calls,
+    record_menus,
+} from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["First", "Second"]});
 
@@ -149,6 +154,21 @@ test("the page gets the keyboard after the menu of an organization", async ({
     // The answer comes after those to all earlier requests.
     await shell.evaluate(async () => desktop_app.get_state());
     expect(await counts()).toEqual({menu_count: 2, focus_count: 1});
+});
+
+test("the page gets the keyboard for its notification settings", async ({app, shell, servers}) => {
+    await wait_for_shown_page(app, servers[0]!.url);
+    await pretend_window_is_focused(app);
+    const focus_count = await record_focus_calls(app, servers[0]!.url);
+    const menus = await record_menus(app);
+    // A key opens the menu, so the list keeps the keyboard until then.
+    await shell.getByRole("button", {name: "First"}).evaluate((button) => {
+        button.dispatchEvent(new PointerEvent("contextmenu", {bubbles: true, button: -1}));
+    });
+    await expect.poll(menus.count).toBe(1);
+    expect(await focus_count()).toBe(0);
+    await menus.click("Notification settings");
+    await expect.poll(focus_count).toBe(1);
 });
 
 test("a page that cannot load has no notification settings", async ({app, shell, servers}) => {
