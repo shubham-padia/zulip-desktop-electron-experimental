@@ -149,6 +149,7 @@ async function run_app(): Promise<void> {
         window,
         window_file,
         (point) => screen.getDisplayNearestPoint(point).workArea,
+        () => pages.is_any_full_screen,
     );
     show_context_menus(window.webContents, window, () => ({x: 0, y: 0}));
     const organizations_file = new JsonFile(path.join(state_directory(), "organizations.json"));
@@ -478,6 +479,7 @@ function connect_shell({
                     ? find_unusable_field(settings.current)
                     : null,
             is_full_screen: window.isFullScreen(),
+            is_page_full_screen: pages.active_page?.is_full_screen ?? false,
             save_failure: changes.failure,
             app_version: app.getVersion(),
             update: updater?.status ?? {status: "unavailable"},
@@ -689,7 +691,10 @@ function connect_shell({
     settings.on("change", send_state);
     changes.on("change", send_state);
     updater?.on("change", send_state);
-    window.on("enter-full-screen", send_state);
+    window.on("enter-full-screen", () => {
+        // On Linux, a page says only just after this that it shows a video.
+        setImmediate(send_state);
+    });
     window.on("leave-full-screen", send_state);
 }
 

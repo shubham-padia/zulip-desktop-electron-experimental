@@ -22,8 +22,9 @@ releases.
 
 An organization page is a view that lies on top of the shell. The shell leaves
 an area free and reports its position, and `OrganizationPages` puts the page of
-the active organization there. If a page does not load, its view goes away, and
-the shell explains the problem in the same place.
+the active organization there. A video in full screen covers the whole window.
+If a page does not load, its view goes away, and the shell explains the problem
+in the same place.
 
 ## State
 

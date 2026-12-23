@@ -78,6 +78,8 @@ export class OrganizationPage extends EventEmitter<{
     connection: Connection = {status: "loading"};
     unread_count = 0;
     is_logged_out = false;
+    // Whether the user watches a video of the page in full screen.
+    is_full_screen = false;
     // In milliseconds, like Date.now().  Null while no try is planned, or while
     // the app is trying.
     next_try_at: number | null = null;
@@ -208,6 +210,7 @@ export class OrganizationPage extends EventEmitter<{
             this.emit("custom_css_missing");
         });
         this.#watch_connection();
+        this.#watch_full_screen();
         void this.#load(this.url);
     }
 
@@ -321,6 +324,22 @@ export class OrganizationPage extends EventEmitter<{
     close(): void {
         this.#stop();
         this.view.webContents.close();
+    }
+
+    // Call this when the window has left the full screen.  Electron does not tell
+    // the page, which would go on to show only its video.
+    async leave_full_screen(): Promise<void> {
+        if (!this.is_full_screen) {
+            return;
+        }
+        // The page may not answer, and it must not go on covering the window.
+        this.is_full_screen = false;
+        this.emit("change");
+        try {
+            await this.view.webContents.executeJavaScript("document.exitFullscreen()");
+        } catch (error) {
+            console.error("Could not end the full screen of a page.", error);
+        }
     }
 
     // Lets the web app save what the user is typing before it goes away.
@@ -445,6 +464,20 @@ export class OrganizationPage extends EventEmitter<{
             if (this.connection.status === "unresponsive") {
                 this.#set_connection({status: "ready"});
             }
+        });
+    }
+
+    // Electron makes the window go to full screen, but not the view in it.
+    #watch_full_screen(): void {
+        const set_full_screen = (is_full_screen: boolean): void => {
+            this.is_full_screen = is_full_screen;
+            this.emit("change");
+        };
+        this.view.webContents.on("enter-html-full-screen", () => {
+            set_full_screen(true);
+        });
+        this.view.webContents.on("leave-html-full-screen", () => {
+            set_full_screen(false);
         });
     }
 

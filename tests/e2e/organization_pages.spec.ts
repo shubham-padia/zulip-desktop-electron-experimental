@@ -1,3 +1,5 @@
+import type {ShellState} from "../../src/shared/shell_ipc.ts";
+
 import {FakeZulipServer} from "./lib/fake_zulip_server.ts";
 import {
     expect,
@@ -38,6 +40,111 @@ test("switches between organizations that all stay open", async ({app, shell, se
     await first_button.click();
     await expect.poll(visible_url).toEqual([first_page!.url()]);
     expect(await first_page!.title()).toBe("Not loaded again");
+});
+
+test("a video in full screen covers the list of organizations", async ({app, servers}) => {
+    const {url} = servers[0]!;
+    await wait_for_shown_page(app, url);
+    // A real full screen would cover the screen of whoever runs the tests.
+    const space_after = async (event: string): Promise<number[]> =>
+        app.evaluate(
+            ({BrowserWindow, WebContentsView}, {page_url, event_name}) => {
+                const window = BrowserWindow.getAllWindows()[0]!;
+                const view = window.contentView.children
+                    .filter((child) => child instanceof WebContentsView)
+                    .find(({webContents}) => webContents.getURL().startsWith(page_url))!;
+                view.webContents.emit(event_name);
+                const {x, y, width, height} = view.getBounds();
+                const room = window.getContentBounds();
+                return [x, y, room.width - width, room.height - height];
+            },
+            {page_url: url, event_name: event},
+        );
+    expect(await space_after("enter-html-full-screen")).toEqual([0, 0, 0, 0]);
+    const [left] = await space_after("leave-html-full-screen");
+    expect(left).toBeGreaterThan(0);
+});
+
+test("a video ends when the window leaves the full screen", async ({app, shell, servers}) => {
+    const {url} = servers[0]!;
+    const page = await wait_for_shown_page(app, url);
+    await page.evaluate(() => {
+        document.exitFullscreen = async () => {
+            document.title = "Left the full screen";
+        };
+    });
+    const emit_on_page = async (event: string): Promise<void> =>
+        app.evaluate(
+            ({webContents}, {page_url, event_name}) => {
+                webContents
+                    .getAllWebContents()
+                    .find((contents) => contents.getURL().startsWith(page_url))!
+                    .emit(event_name);
+            },
+            {page_url: url, event_name: event},
+        );
+    const leave_with_window = async (): Promise<void> =>
+        app.evaluate(({BrowserWindow}) => {
+            BrowserWindow.getAllWindows()[0]!.emit("leave-full-screen");
+        });
+    const is_page_full_screen = async (): Promise<boolean> =>
+        shell.evaluate(async () => (await desktop_app.get_state()).is_page_full_screen);
+    // Esc ends the video first.
+    await emit_on_page("enter-html-full-screen");
+    await emit_on_page("leave-html-full-screen");
+    await leave_with_window();
+    expect(await page.title()).not.toBe("Left the full screen");
+
+    await emit_on_page("enter-html-full-screen");
+    expect(await is_page_full_screen()).toBe(true);
+    await leave_with_window();
+    await expect(page).toHaveTitle("Left the full screen");
+    // This page does not really end its video.
+    expect(await is_page_full_screen()).toBe(false);
+});
+
+test("a video in full screen brings no notice about F11", async ({app, shell, servers}) => {
+    const {url} = servers[0]!;
+    await wait_for_shown_page(app, url);
+    // Linux sends the event of the window first, both for entering and leaving.
+    const set_full_screen = async (
+        is_full_screen: boolean,
+        {is_video}: {is_video: boolean},
+    ): Promise<void> =>
+        app.evaluate(
+            ({BrowserWindow, webContents}, options) => {
+                const window = BrowserWindow.getAllWindows()[0]!;
+                const verb = options.is_full_screen ? "enter" : "leave";
+                window.isFullScreen = () => options.is_full_screen;
+                window.emit(`${verb}-full-screen`);
+                if (options.is_video) {
+                    webContents
+                        .getAllWebContents()
+                        .find((contents) => contents.getURL().startsWith(options.page_url))!
+                        .emit(`${verb}-html-full-screen`);
+                }
+            },
+            {page_url: url, is_full_screen, is_video},
+        );
+    // The notice goes away by itself, so remember whether it was ever there.
+    const record = await shell.evaluateHandle(() => {
+        const new_record = {had_notice: false};
+        new MutationObserver(() => {
+            new_record.had_notice ||= document.querySelector(".notice") !== null;
+        }).observe(document.body, {childList: true, subtree: true});
+        return new_record;
+    });
+    const get_state = async (): Promise<ShellState> =>
+        shell.evaluate(async () => desktop_app.get_state());
+
+    await set_full_screen(true, {is_video: true});
+    await expect.poll(get_state).toMatchObject({is_full_screen: true, is_page_full_screen: true});
+    await set_full_screen(false, {is_video: true});
+    await expect.poll(get_state).toMatchObject({is_full_screen: false, is_page_full_screen: false});
+    expect(await record.jsonValue()).toEqual({had_notice: false});
+
+    await set_full_screen(true, {is_video: false});
+    await expect.poll(async () => record.jsonValue()).toEqual({had_notice: true});
 });
 
 test("organizations cannot read each other's data", async ({app, servers}) => {

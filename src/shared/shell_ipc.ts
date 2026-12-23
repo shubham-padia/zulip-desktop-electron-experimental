@@ -113,6 +113,8 @@ export type ShellState = {
     // Why the app blocks all traffic, if the reason is in the saved settings.
     unusable_proxy_field: UnusableProxyField | null;
     is_full_screen: boolean;
+    // The user watches a video of the page then, and leaves it with Esc.
+    is_page_full_screen: boolean;
     save_failure: SaveFailure | null;
     app_version: string;
     update: UpdateStatus;

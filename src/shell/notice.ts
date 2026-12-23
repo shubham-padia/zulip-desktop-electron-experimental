@@ -17,20 +17,26 @@ import {current_view} from "./view.ts";
 
 const FULL_SCREEN_NOTICE_MS = 3000;
 
+// The window can take this long to leave the full screen after a video.
+const LEAVING_FULL_SCREEN_MS = 1000;
+
 // These come back the next time that the app starts.
 const dismissed_organization_ids = new Set<string>();
 
 type StatusNotice = {text: string; close: () => void};
 
 let was_full_screen = false;
+let was_page_full_screen = false;
 let is_full_screen_notice_shown = false;
+// Whether the user has seen the notice since the window went to full screen.
+let is_full_screen_explained = false;
 let full_screen_timer: ReturnType<typeof setTimeout> | undefined;
 
 export function notice(
-    {save_failure, is_full_screen}: ShellState,
+    {save_failure, is_full_screen, is_page_full_screen}: ShellState,
     active: OrganizationSummary | undefined,
 ): TemplateResult | typeof nothing {
-    follow_full_screen(is_full_screen);
+    follow_full_screen(is_full_screen, is_page_full_screen);
     if (save_failure !== null) {
         return save_failure_notice(save_failure);
     }
@@ -111,16 +117,36 @@ function outdated_server_notice({
     };
 }
 
-function follow_full_screen(is_full_screen: boolean): void {
-    if (is_full_screen === was_full_screen) {
+function follow_full_screen(is_full_screen: boolean, is_page_full_screen: boolean): void {
+    if (is_full_screen === was_full_screen && is_page_full_screen === was_page_full_screen) {
         return;
     }
+    const has_video_ended = was_full_screen && was_page_full_screen;
     was_full_screen = is_full_screen;
-    is_full_screen_notice_shown = is_full_screen;
+    was_page_full_screen = is_page_full_screen;
     clearTimeout(full_screen_timer);
-    if (is_full_screen) {
-        full_screen_timer = setTimeout(hide_full_screen_notice, FULL_SCREEN_NOTICE_MS);
+    is_full_screen_notice_shown = false;
+    if (!is_full_screen) {
+        is_full_screen_explained = false;
+        return;
     }
+    if (is_page_full_screen || is_full_screen_explained) {
+        return;
+    }
+    if (has_video_ended) {
+        full_screen_timer = setTimeout(() => {
+            show_full_screen_notice();
+            redraw();
+        }, LEAVING_FULL_SCREEN_MS);
+    } else {
+        show_full_screen_notice();
+    }
+}
+
+function show_full_screen_notice(): void {
+    is_full_screen_notice_shown = true;
+    is_full_screen_explained = true;
+    full_screen_timer = setTimeout(hide_full_screen_notice, FULL_SCREEN_NOTICE_MS);
 }
 
 function hide_full_screen_notice(): void {

@@ -89,3 +89,39 @@ test("says how to leave the full screen, also in the settings", async ({app, she
     // The keyboard goes on from the page.
     await expect(shell.getByRole("main")).toBeFocused();
 });
+
+test("says how to leave the full screen after a video", async ({app, shell}) => {
+    await show_state(app, shell, {is_full_screen: true, is_page_full_screen: true});
+    // The window stays in full screen if the user goes to another organization.
+    await show_state(app, shell, {is_full_screen: true, is_page_full_screen: false});
+    await expect(shell.locator(".notice")).toContainText("to exit full screen.");
+});
+
+test("a video brings back no notice about a full screen that the user chose", async ({
+    app,
+    shell,
+}) => {
+    const notice = shell.locator(".notice");
+    // Only runFor() lets the time pass after this.
+    await shell.clock.install({time: 0});
+    await shell.clock.pauseAt(1000);
+    await show_state(app, shell, {is_full_screen: true, is_page_full_screen: false});
+    await expect(notice).toContainText("to exit full screen.");
+    await show_state(app, shell, {is_full_screen: true, is_page_full_screen: true});
+    await expect(notice).toBeHidden();
+    // The other notice shows that the video has ended for the shell.
+    await show_state(app, shell, {
+        is_full_screen: true,
+        is_page_full_screen: false,
+        save_failure: {reason: "failed"},
+    });
+    await expect(shell.getByRole("alert")).toBeVisible();
+    // A notice would wait, because the window could still leave the full screen.
+    await shell.clock.runFor(1500);
+    await show_state(app, shell, {is_full_screen: true, is_page_full_screen: false});
+    await expect(notice).toBeHidden();
+
+    await show_state(app, shell, {is_full_screen: false, is_page_full_screen: false});
+    await show_state(app, shell, {is_full_screen: true, is_page_full_screen: false});
+    await expect(notice).toContainText("to exit full screen.");
+});

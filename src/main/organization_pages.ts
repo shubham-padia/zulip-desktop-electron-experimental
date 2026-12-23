@@ -91,6 +91,11 @@ export class OrganizationPages extends EventEmitter<{
                 this.#left_at.set(page, performance.now());
             }
         });
+        window.on("leave-full-screen", () => {
+            for (const page of this.#pages.values()) {
+                void page.leave_full_screen();
+            }
+        });
         const send_state = (): void => {
             for (const page of this.#pages.values()) {
                 page.send_state();
@@ -116,6 +121,10 @@ export class OrganizationPages extends EventEmitter<{
     get active_page(): OrganizationPage | undefined {
         const {active_organization} = this.#organizations;
         return active_organization && this.#pages.get(active_organization.organization_id);
+    }
+
+    get is_any_full_screen(): boolean {
+        return this.#pages.values().some((page) => page.is_full_screen);
     }
 
     // The page that the user is working with.  There is none while the shell needs
@@ -444,7 +453,10 @@ export class OrganizationPages extends EventEmitter<{
             this.#hide(page);
             return;
         }
-        page.view.setBounds(this.#content_bounds);
+        const {width, height} = this.#window.getContentBounds();
+        page.view.setBounds(
+            page.is_full_screen ? {x: 0, y: 0, width, height} : this.#content_bounds,
+        );
         if (!this.#is_shown(page)) {
             this.#window.contentView.addChildView(page.view);
             // This would also bring the window to the front.

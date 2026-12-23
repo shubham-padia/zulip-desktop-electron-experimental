@@ -20,6 +20,8 @@ class FakeWindow extends EventEmitter {
     is_maximized = false;
     is_full_screen = false;
     is_minimized = false;
+    // Whether a page in the window shows a video.
+    is_page_full_screen = false;
 
     getBounds(): Rectangle {
         return this.bounds;
@@ -61,7 +63,12 @@ function set_up(t: TestContext): {file: JsonFile; start_app: () => FakeWindow} {
         file,
         start_app() {
             const window = new FakeWindow();
-            remember_window_state(window, file, () => WORK_AREA);
+            remember_window_state(
+                window,
+                file,
+                () => WORK_AREA,
+                () => window.is_page_full_screen,
+            );
             return window;
         },
     };
@@ -127,6 +134,36 @@ test("keeps the state from before the window was minimized", (t) => {
     window.is_minimized = true;
     window.emit("close");
     assert.deepEqual(file.read(), {bounds: BOUNDS, is_maximized: true, is_full_screen: false});
+});
+
+test("forgets the full screen of a video", (t) => {
+    const {file, start_app} = set_up(t);
+    const window = start_app();
+    window.emit("show");
+    window.setBounds(BOUNDS);
+    t.mock.timers.tick(500);
+    window.maximize();
+    t.mock.timers.tick(500);
+    const state = {bounds: BOUNDS, is_maximized: true, is_full_screen: false};
+
+    window.is_page_full_screen = true;
+    window.setFullScreen(true);
+    t.mock.timers.tick(500);
+    assert.deepEqual(file.read(), state);
+    // The pages close before the window.
+    window.is_page_full_screen = false;
+    window.emit("close");
+    assert.deepEqual(file.read(), state);
+
+    window.setFullScreen(false);
+    t.mock.timers.tick(500);
+    window.setFullScreen(true);
+    t.mock.timers.tick(500);
+    assert.deepEqual(file.read(), {...state, is_full_screen: true});
+    // This video does not change what the user chose.
+    window.is_page_full_screen = true;
+    window.emit("close");
+    assert.deepEqual(file.read(), {...state, is_full_screen: true});
 });
 
 test("opens the window where the user can reach it", (t) => {

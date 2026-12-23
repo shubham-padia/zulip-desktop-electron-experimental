@@ -49,6 +49,8 @@ export function remember_window_state(
     file: JsonFile,
     // Returns the part of the nearest display that windows can use.
     find_work_area: (point: Point) => Rectangle,
+    // Returns whether a page shows something in full screen, such as a video.
+    is_page_full_screen: () => boolean,
 ): void {
     let saved_state = read_state(file);
     if (saved_state !== undefined) {
@@ -58,6 +60,8 @@ export function remember_window_state(
     // On macOS, getNormalBounds() does not know where the user moved the window
     // before maximizing it.
     let normal_bounds = saved_state?.bounds ?? window.getBounds();
+    // Whether the window is in full screen only because of a page.
+    let is_full_screen_for_page = false;
     let timer: NodeJS.Timeout | undefined;
 
     function save(): void {
@@ -68,6 +72,16 @@ export function remember_window_state(
         }
         const is_maximized = window.isMaximized();
         const is_full_screen = window.isFullScreen();
+        if (!is_full_screen) {
+            is_full_screen_for_page = false;
+        } else if (is_page_full_screen() && saved_state?.is_full_screen !== true) {
+            // Quitting the app closes the pages before the window.
+            is_full_screen_for_page = true;
+        }
+        if (is_full_screen_for_page) {
+            // The next start has no video to show.
+            return;
+        }
         if (!is_maximized && !is_full_screen) {
             normal_bounds = window.getBounds();
         }
