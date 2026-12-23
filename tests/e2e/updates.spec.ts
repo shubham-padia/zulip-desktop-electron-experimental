@@ -3,7 +3,8 @@ import type {ElectronApplication} from "@playwright/test";
 import type {ShellRequestName} from "../../src/shared/shell_ipc.ts";
 import type {UpdateStatus} from "../../src/shared/update.ts";
 
-import {expect, show_state, test} from "./lib/fixtures.ts";
+import {expect, test} from "./lib/fixtures.ts";
+import {show_state} from "./lib/stand_ins.ts";
 
 // A build from source has no updates, so the tests tell the shell about them.
 

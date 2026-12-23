@@ -8,12 +8,12 @@ import type {ElectronApplication} from "@playwright/test";
 
 import {
     REPOSITORY_ROOT,
-    answer_questions,
     test as base,
     expect,
     make_read_only,
     test_switches,
 } from "./lib/fixtures.ts";
+import {answer_questions} from "./lib/stand_ins.ts";
 
 const test = base.extend<{is_reset_requested: boolean}>({
     is_reset_requested: [false, {option: true}],

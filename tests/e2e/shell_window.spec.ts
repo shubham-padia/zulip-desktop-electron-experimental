@@ -3,14 +3,8 @@ import fs from "node:fs/promises";
 import {createRequire} from "node:module";
 import path from "node:path";
 
-import {
-    REPOSITORY_ROOT,
-    expect,
-    record_opened_links,
-    record_window_shown,
-    test,
-    test_switches,
-} from "./lib/fixtures.ts";
+import {REPOSITORY_ROOT, expect, test, test_switches} from "./lib/fixtures.ts";
+import {record_opened_links, record_window_shown} from "./lib/stand_ins.ts";
 
 test("shell cannot use Node.js or leave its page", async ({app, shell}) => {
     await expect(shell.getByRole("main")).toBeAttached();

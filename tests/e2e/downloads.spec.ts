@@ -7,15 +7,13 @@ import type {ElectronApplication, Page} from "@playwright/test";
 
 import {isolate} from "../../src/shared/i18n.ts";
 
+import {test as base, delete_directory, expect} from "./lib/fixtures.ts";
+import {get_web_contents, wait_for_page, wait_for_shown_page} from "./lib/pages.ts";
 import {
     answer_file_dialogs,
-    test as base,
-    delete_directory,
-    expect,
     pretend_window_is_focused,
     record_system_notifications,
-} from "./lib/fixtures.ts";
-import {get_web_contents, wait_for_page, wait_for_shown_page} from "./lib/pages.ts";
+} from "./lib/stand_ins.ts";
 
 const test = base.extend<{download_directory: string}>({
     // eslint-disable-next-line no-empty-pattern -- Playwright needs this.

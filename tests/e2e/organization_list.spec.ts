@@ -1,13 +1,8 @@
 import type {Page} from "@playwright/test";
 
-import {
-    answer_questions,
-    expect,
-    pretend_window_is_focused,
-    record_menus,
-    test,
-} from "./lib/fixtures.ts";
+import {expect, test} from "./lib/fixtures.ts";
 import {get_web_contents, wait_for_page, wait_for_shown_page} from "./lib/pages.ts";
+import {answer_questions, pretend_window_is_focused, record_menus} from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["First", "Second"]});
 

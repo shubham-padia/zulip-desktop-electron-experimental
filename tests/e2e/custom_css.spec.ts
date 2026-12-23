@@ -6,8 +6,9 @@ import type {ElectronApplication, Page} from "@playwright/test";
 import {isolate} from "../../src/shared/i18n.ts";
 
 import type {FakeZulipServer} from "./lib/fake_zulip_server.ts";
-import {answer_file_dialogs, expect, pretend_window_is_focused, test} from "./lib/fixtures.ts";
+import {expect, test} from "./lib/fixtures.ts";
 import {wait_for_page} from "./lib/pages.ts";
+import {answer_file_dialogs, pretend_window_is_focused} from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["Example"]});
 

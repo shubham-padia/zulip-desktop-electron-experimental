@@ -3,7 +3,8 @@ import path from "node:path";
 
 import type {ElectronApplication} from "@playwright/test";
 
-import {test as base, expect, record_window_shown} from "./lib/fixtures.ts";
+import {test as base, expect} from "./lib/fixtures.ts";
+import {record_window_shown} from "./lib/stand_ins.ts";
 
 const saved_state = {
     bounds: {x: 120, y: 90, width: 800, height: 500},

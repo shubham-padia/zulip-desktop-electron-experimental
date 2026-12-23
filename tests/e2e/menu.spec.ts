@@ -5,19 +5,17 @@ import type {ElectronApplication, Page} from "@playwright/test";
 
 import type {Settings} from "../../src/shared/settings.ts";
 
+import {expect, make_read_only, test} from "./lib/fixtures.ts";
+import {PAGE_WITH_DRAFT} from "./lib/page_with_draft.ts";
+import {get_web_contents, wait_for_page, wait_for_shown_page} from "./lib/pages.ts";
 import {
-    expect,
-    make_read_only,
     pretend_shell_is_focused,
     pretend_window_is_focused,
     record_focus_calls,
     record_focus_order,
     record_opened_links,
     record_window_shown,
-    test,
-} from "./lib/fixtures.ts";
-import {PAGE_WITH_DRAFT} from "./lib/page_with_draft.ts";
-import {get_web_contents, wait_for_page, wait_for_shown_page} from "./lib/pages.ts";
+} from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["First", "Second", "Third"]});
 

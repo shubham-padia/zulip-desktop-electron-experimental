@@ -3,16 +3,15 @@ import path from "node:path";
 
 import type {Locator} from "@playwright/test";
 
+import {expect, test} from "./lib/fixtures.ts";
+import {wait_for_page, wait_for_shown_page} from "./lib/pages.ts";
 import {
     answer_questions,
-    expect,
     pretend_shell_is_focused,
     pretend_window_is_focused,
     record_focus_order,
     record_menus,
-    test,
-} from "./lib/fixtures.ts";
-import {wait_for_page, wait_for_shown_page} from "./lib/pages.ts";
+} from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["First", "Second"]});
 

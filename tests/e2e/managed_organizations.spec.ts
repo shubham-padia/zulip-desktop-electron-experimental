@@ -1,8 +1,9 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
-import {answer_questions, test as base, expect, read_start_messages} from "./lib/fixtures.ts";
+import {test as base, expect} from "./lib/fixtures.ts";
 import {wait_for_page} from "./lib/pages.ts";
+import {answer_questions, read_start_messages} from "./lib/stand_ins.ts";
 
 // Starts the app with the file of an administrator who chose the last server.
 const test = base.extend<{

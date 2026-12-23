@@ -1,7 +1,8 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
-import {test as base, expect, read_start_messages} from "./lib/fixtures.ts";
+import {test as base, expect} from "./lib/fixtures.ts";
+import {read_start_messages} from "./lib/stand_ins.ts";
 
 const test = base.extend<{damaged_file: string; damage: string; has_backup: boolean}>({
     damaged_file: ["organizations.json", {option: true}],

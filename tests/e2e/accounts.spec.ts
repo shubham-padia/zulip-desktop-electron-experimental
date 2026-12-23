@@ -6,7 +6,7 @@ import type {Page} from "@playwright/test";
 import {encrypt_token} from "../lib/encrypt_token.ts";
 
 import {replace_notifications} from "./lib/fake_notifications.ts";
-import {answer_questions, expect, test} from "./lib/fixtures.ts";
+import {expect, test} from "./lib/fixtures.ts";
 import {
     SECOND_ACCOUNT_ID,
     get_web_contents,
@@ -14,6 +14,7 @@ import {
     wait_for_accounts,
     wait_for_page,
 } from "./lib/pages.ts";
+import {answer_questions} from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["Example"]});
 
