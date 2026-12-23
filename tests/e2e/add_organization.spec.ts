@@ -46,13 +46,18 @@ test("explains why an address does not work", async ({shell}) => {
     await server.start();
     server.status = 502;
     await submit(shell, server.url);
+    await expect(message).toContainText(`${isolate(server.url)} has a problem right now.`);
+
+    server.status = 200;
+    server.files.set("/api/v1/server_settings", "This is a blog.");
+    await submit(shell, server.url);
     await expect(message).toContainText(`No Zulip organization found at ${isolate(server.url)}`);
 
     await address_input.fill("");
     await expect(message).toBeHidden();
     await server.stop();
     await submit(shell, server.url);
-    await expect(message).toContainText(`No Zulip organization found at ${isolate(server.url)}`);
+    await expect(message).toContainText(`Can't reach ${isolate(server.url)}.`);
 });
 
 test("shows an organization before the user connects", async ({app, shell}) => {

@@ -199,12 +199,26 @@ function explain(
         case "invalid_address":
             return $t({defaultMessage: "Enter an address such as your-org.zulipchat.com."});
         case "not_zulip":
-        case "server_error":
-        case "unreachable":
             return $t(
                 {
                     defaultMessage:
                         "No Zulip organization found at {address}. Check the address and try again.",
+                },
+                {address: isolate(display_url(problem.url))},
+            );
+        case "server_error":
+            return $t(
+                {
+                    defaultMessage:
+                        "{address} has a problem right now. Try again in a few minutes.",
+                },
+                {address: isolate(display_url(problem.url))},
+            );
+        case "unreachable":
+            return $t(
+                {
+                    defaultMessage:
+                        "Can't reach {address}. Check the address and your internet connection, and try again.",
                 },
                 {address: isolate(display_url(problem.url))},
             );
