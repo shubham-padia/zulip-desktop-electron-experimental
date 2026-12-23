@@ -239,3 +239,33 @@ test("knows whether a page is loading", async ({app, shell, servers}) => {
     answer.resolve(undefined);
     await expect.poll(is_loading).toBe(false);
 });
+
+test("the user can stop a page that opens one dialog after another", async ({app, servers}) => {
+    await wait_for_page(app, servers[1]!.url);
+    // Playwright answers the dialogs of a page itself, so this tells Electron
+    // about them in the way that Chromium does.
+    const checkbox_labels = await app.evaluate(async ({dialog, webContents}, url) => {
+        const labels: (string | undefined)[] = [];
+        dialog.showMessageBox = async (
+            window: Electron.BaseWindow | Electron.MessageBoxOptions,
+            options?: Electron.MessageBoxOptions,
+        ) => {
+            const shown_options = options ?? ("checkboxLabel" in window ? window : undefined);
+            labels.push(shown_options?.checkboxLabel);
+            return {response: 0, checkboxChecked: labels.length === 2};
+        };
+        const contents: Electron.WebContents & NodeJS.EventEmitter = webContents
+            .getAllWebContents()
+            .find((candidate) => candidate.getURL().startsWith(url))!;
+        for (let count = 0; count < 3; count += 1) {
+            await new Promise<void>((resolve) => {
+                const info = {frame: contents.mainFrame, dialogType: "alert", messageText: "Hi"};
+                contents.emit("-run-dialog", info, () => {
+                    resolve();
+                });
+            });
+        }
+        return labels;
+    }, servers[1]!.url);
+    expect(checkbox_labels).toEqual(["", "Don't let this organization open more dialogs"]);
+});

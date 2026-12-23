@@ -5,6 +5,7 @@ import {WebContentsView, session} from "electron/main";
 
 import type {Connection, PageFailure} from "../shared/connection.ts";
 import {failure_from_error, is_failure} from "../shared/connection.ts";
+import {$t} from "../shared/i18n.ts";
 import {
     ORGANIZATION_ID_SWITCH,
     ORGANIZATION_ORIGIN_SWITCH,
@@ -155,6 +156,13 @@ export class OrganizationPage extends EventEmitter<{
             webPreferences: {
                 session: organization_session,
                 preload: path.join(import.meta.dirname, "../preload/organization.cjs"),
+                // A dialog of a page covers the window, also while another
+                // organization is on screen.  With this, the user can stop a page
+                // that opens one after another.
+                safeDialogs: true,
+                safeDialogsMessage: $t({
+                    defaultMessage: "Don't let this organization open more dialogs",
+                }),
                 additionalArguments: [
                     `${ORGANIZATION_ID_SWITCH}${organization.organization_id}`,
                     `${ORGANIZATION_ORIGIN_SWITCH}${origin}`,
