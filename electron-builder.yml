@@ -79,6 +79,9 @@ linux:
   maintainer: Zulip <support@zulip.com>
   # Names the desktop entry after desktopName.
   syncDesktopName: true
+  desktop:
+    entry:
+      SingleMainWindow: "true"
   artifactName: ${productName}-${version}-${arch}.${ext}
   target:
     - target: deb

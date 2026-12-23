@@ -26,6 +26,10 @@ if [ "$(readlink --canonicalize /usr/bin/zulip)" != /opt/Zulip/zulip ]; then
     echo "The command zulip doesn't start the app." >&2
     exit 1
 fi
+if ! grep --quiet --line-regexp SingleMainWindow=true /usr/share/applications/org.zulip.Zulip.desktop; then
+    echo "The desktop would offer a new window, which the app can't open." >&2
+    exit 1
+fi
 
 apt-get purge --yes --quiet=2 zulip
 if [ -n "$(list_files)" ]; then
