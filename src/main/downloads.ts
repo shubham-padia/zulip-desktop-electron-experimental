@@ -48,6 +48,55 @@ export function handle_downloads(
         return limiter.try_next();
     }
 
+    // The user may have clicked, and then left a slow server.
+    function report_refusal(item: DownloadItem, contents: WebContents): void {
+        const is_reported_already =
+            performance.now() - (refused_at.get(contents) ?? -Infinity) <
+            REFUSAL_INTERVAL_MILLISECONDS;
+        if (!is_reported_already && may_notify(settings.current)) {
+            refused_at.set(contents, performance.now());
+            show_download_failure(item.getFilename());
+        }
+    }
+
+    // Returns false if the page must not save the file.
+    function choose_where_to_save(
+        item: DownloadItem,
+        contents: WebContents,
+        {is_expected}: {is_expected: boolean},
+    ): boolean {
+        const file_path = choose_download_path(
+            download_directory(settings),
+            // Chromium has already removed any folder from this name.
+            item.getFilename(),
+            (candidate) => paths_in_use.has(path_key(candidate)) || fs.existsSync(candidate),
+        );
+        if (
+            is_expected &&
+            !settings.current.ask_where_to_save_downloads &&
+            may_save_unasked(contents)
+        ) {
+            item.setSavePath(file_path);
+            paths_in_use.add(path_key(file_path));
+            item.once("done", () => {
+                paths_in_use.delete(path_key(file_path));
+            });
+            return true;
+        }
+        if (!question_limiter.may_ask(contents)) {
+            return false;
+        }
+        // Electron asks where to save a file that has no path.
+        item.setSaveDialogOptions({
+            // Otherwise, the title is the address of the file.  That can contain
+            // secrets, such as the key of a bot.
+            title: $t({defaultMessage: "Select download location"}),
+            defaultPath: file_path,
+        });
+        question_limiter.watch_question(contents, item);
+        return true;
+    }
+
     // Organizations can share a session, so this must not be done once for
     // each organization.
     app.on("session-created", (session) => {
@@ -58,46 +107,16 @@ export function handle_downloads(
             if (organization?.was_just_in_use !== true) {
                 console.error("Ignoring a download that nobody clicked.");
                 event.preventDefault();
-                const is_reported_already =
-                    performance.now() - (refused_at.get(contents) ?? -Infinity) <
-                    REFUSAL_INTERVAL_MILLISECONDS;
-                if (is_expected && !is_reported_already && may_notify(settings.current)) {
-                    // The user may have clicked, and then left a slow server.
-                    // Other sites must not cause notifications.
-                    refused_at.set(contents, performance.now());
-                    show_download_failure(item.getFilename());
+                // Other sites must not cause notifications.
+                if (is_expected) {
+                    report_refusal(item, contents);
                 }
                 return;
             }
-            const file_path = choose_download_path(
-                download_directory(settings),
-                // Chromium has already removed any folder from this name.
-                item.getFilename(),
-                (candidate) => paths_in_use.has(path_key(candidate)) || fs.existsSync(candidate),
-            );
-            if (
-                is_expected &&
-                !settings.current.ask_where_to_save_downloads &&
-                may_save_unasked(contents)
-            ) {
-                item.setSavePath(file_path);
-                paths_in_use.add(path_key(file_path));
-                item.once("done", () => {
-                    paths_in_use.delete(path_key(file_path));
-                });
-            } else if (!question_limiter.may_ask(contents)) {
+            if (!choose_where_to_save(item, contents, {is_expected})) {
                 console.error("Ignoring a download, because the page asks for too many.");
                 event.preventDefault();
                 return;
-            } else {
-                // Electron asks where to save a file that has no path.
-                item.setSaveDialogOptions({
-                    // Otherwise, the title is the address of the file.  That
-                    // can contain secrets, such as the key of a bot.
-                    title: $t({defaultMessage: "Select download location"}),
-                    defaultPath: file_path,
-                });
-                question_limiter.watch_question(contents, item);
             }
             void report_download(item, () => {
                 if (may_play_notification_sounds(settings.current)) {
