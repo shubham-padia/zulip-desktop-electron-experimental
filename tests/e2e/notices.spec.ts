@@ -1,7 +1,14 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
-import {expect, make_read_only, show_state, test, wait_for_page} from "./lib/fixtures.ts";
+import {
+    add_organization,
+    expect,
+    make_read_only,
+    show_state,
+    test,
+    wait_for_page,
+} from "./lib/fixtures.ts";
 
 test.use({organization_names: ["Example"]});
 
@@ -41,10 +48,7 @@ test("a new organization ends the notice about an earlier problem", async ({
         await fs.chmod(state_directory, 0o700);
     }
     const server = await start_server("New");
-    await shell.evaluate(async (url) => {
-        await desktop_app.find_organization({address: url});
-        await desktop_app.add_organization({url, address: url});
-    }, server.url);
+    await add_organization(shell, server.url);
     await expect(shell.getByRole("button", {name: "New"})).toBeVisible();
     await expect(shell.getByRole("alert")).toBeHidden();
 });

@@ -1,6 +1,7 @@
 import type {OrganizationSummary} from "../../src/shared/shell_ipc.ts";
 
 import {
+    add_organization,
     answer_questions,
     expect,
     get_web_contents,
@@ -203,10 +204,7 @@ test("says which organization is loading", async ({app, shell, start_server}) =>
     const server = await start_server("Slow");
     const answer = Promise.withResolvers<undefined>();
     server.page_gate = answer.promise;
-    await shell.evaluate(async (url) => {
-        await desktop_app.find_organization({address: url});
-        await desktop_app.add_organization({url, address: url});
-    }, server.url);
+    await add_organization(shell, server.url);
     await expect(shell.getByRole("main")).toHaveText(/^\s*Loading .*Slow/u);
 
     answer.resolve(undefined);
@@ -221,10 +219,7 @@ test("loads a missing icon once the server is back", async ({app, shell, start_s
         const {organizations} = await shell.evaluate(async () => desktop_app.get_state());
         return organizations.find(({name}) => name === "New");
     };
-    await shell.evaluate(async (url) => {
-        await desktop_app.find_organization({address: url});
-        await desktop_app.add_organization({url, address: url});
-    }, server.url);
+    await add_organization(shell, server.url);
     const page = await wait_for_page(app, server.url);
     await expect.poll(async () => (await new_organization())?.connection.status).toBe("ready");
     expect((await new_organization())!.icon_url).toBeNull();
@@ -479,13 +474,12 @@ test("reconnects at once when the computer is online again", async ({app, shell,
 test("offers to reload a page whose server never answers", async ({app, shell, start_server}) => {
     const server = await start_server("New");
     server.page_gate = new Promise(() => undefined);
-    await shell.evaluate(async (url) => {
-        await desktop_app.find_organization({address: url});
-        await desktop_app.add_organization({url, address: url});
+    await add_organization(shell, server.url);
+    await shell.evaluate(async () => {
         const {organizations} = await desktop_app.get_state();
         const {organization_id} = organizations.at(-1)!;
         await desktop_app.set_active_organization({organization_id});
-    }, server.url);
+    });
     const page = shell.getByRole("main");
     await expect(page).toContainText("Loading");
     // Some screen readers would hide the page, with its button to reload.

@@ -497,6 +497,14 @@ export async function read_start_messages(
     });
 }
 
+// Adds an organization, for a test that is not about the form for it.
+export async function add_organization(shell: Page, url: string): Promise<void> {
+    await shell.evaluate(async (address) => {
+        await desktop_app.find_organization({address});
+        await desktop_app.add_organization({url: address, address});
+    }, url);
+}
+
 // Returns the page of the shell or of an organization.
 export async function wait_for_page(app: ElectronApplication, origin: string): Promise<Page> {
     let page: Page | undefined;
