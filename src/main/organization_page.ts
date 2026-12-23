@@ -267,13 +267,12 @@ export class OrganizationPage extends EventEmitter<{
         send_web_app_command(this.view.webContents, command);
     }
 
-    // An invitation can be the first page.  If it has expired, it has no link to
-    // the login page.
     go_back(): void {
-        if (this.#is_at_invitation) {
-            this.#open_login_page();
-        } else {
-            this.view.webContents.navigationHistory.goBack();
+        const {navigationHistory: history} = this.view.webContents;
+        if (history.canGoBack()) {
+            history.goBack();
+        } else if (this.#is_at_invitation) {
+            this.#replace_with_login_page();
         }
     }
 
@@ -388,6 +387,16 @@ export class OrganizationPage extends EventEmitter<{
 
     #open_login_page(): void {
         void this.#connection.load(new URL("/login/", this.url).href);
+    }
+
+    // An invitation can be the first page.  If it has expired, it has no link to
+    // the login page, and going back must not lead to it again.
+    #replace_with_login_page(): void {
+        const contents = this.view.webContents;
+        contents.once("did-navigate", () => {
+            contents.navigationHistory.clear();
+        });
+        this.#open_login_page();
     }
 
     #watch_page(): void {

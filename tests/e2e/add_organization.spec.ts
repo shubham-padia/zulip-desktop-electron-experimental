@@ -126,8 +126,41 @@ test("goes back from an invitation to the login page", async ({app, shell, start
     await submit(shell, invitation);
     // Zulip's page for an expired invitation has no links.
     const page = await wait_for_page(app, invitation);
-    await shell.getByRole("button", {name: "Go back"}).click();
+    const back_button = shell.getByRole("button", {name: "Go back"});
+    await back_button.click();
     await page.waitForURL(`${server.url}/login/`);
+    // This would only lead to the invitation again.
+    await expect(back_button).toBeDisabled();
+
+    await page.goto(`${server.url}/register/`);
+    await back_button.click();
+    await page.waitForURL(`${server.url}/login/`);
+});
+
+test("goes back from an invitation that is still loading", async ({app, shell, start_server}) => {
+    const server = await start_server("New organization");
+    const invitation = `${server.url}/join/abcdefghijklmnopqrstu234/`;
+    const picture = Promise.withResolvers<undefined>();
+    server.files.set("/picture", "GIF");
+    server.files_gate = picture.promise;
+    server.page_html = '<img src="/picture">';
+    await shell.getByRole("button", {name: "Add organization"}).click();
+    await submit(shell, invitation);
+    const page = await wait_for_page(app, invitation);
+    await expect.poll(() => server.user_agents.has("/picture")).toBe(true);
+
+    // The invitation finishes loading before the login page answers.
+    const login_page = Promise.withResolvers<undefined>();
+    server.page_gate = login_page.promise;
+    server.page_html = "<h1>Log in</h1>";
+    const back_button = shell.getByRole("button", {name: "Go back"});
+    await back_button.click();
+    await expect.poll(() => server.user_agents.has("/login/")).toBe(true);
+    picture.resolve(undefined);
+    await page.waitForLoadState("load");
+    login_page.resolve(undefined);
+    await page.waitForURL(`${server.url}/login/`);
+    await expect(back_button).toBeDisabled();
 });
 
 test("opens an invitation to an organization where nobody is logged in", async ({
@@ -155,6 +188,12 @@ test("opens an invitation to an organization where nobody is logged in", async (
     await expect(shell.getByLabel("Organization URL")).toBeHidden();
     await page.waitForURL(invitation);
     await expect(shell.getByRole("button", {name: "Example"})).toHaveCount(1);
+
+    const back_button = shell.getByRole("button", {name: "Go back"});
+    await back_button.click();
+    await page.waitForURL(`${url}/login/`);
+    await back_button.click();
+    await page.waitForURL(`${url}/`);
 });
 
 test("opens no invitation in a page that is not ready", async ({app, shell, servers}) => {
