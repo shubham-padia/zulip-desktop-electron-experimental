@@ -26,11 +26,33 @@ type Explanation = {
 
 const LONGEST_USUAL_LOADING_MILLISECONDS = 15_000;
 
-// When the shell first drew each organization that is still loading, from
-// `performance.now`, because the user can change the clock.
+// These times are from `performance.now`, because the user can change the clock.
+// When the shell first drew each organization that is still loading.
 const loading_since = new Map<string, number>();
+type NextTry = {next_try_at: number; expected_at: number};
+const next_tries = new Map<string, NextTry>();
 
-export function follow_loading(organizations: readonly OrganizationSummary[]): void {
+export function follow_connections(organizations: readonly OrganizationSummary[]): void {
+    follow_loading(organizations);
+    follow_next_tries(organizations);
+}
+
+// Remembers when each next try comes, while the clock is still the one that the
+// app used for `next_try_at`.
+function follow_next_tries(organizations: readonly OrganizationSummary[]): void {
+    for (const {organization_id, next_try_at} of organizations) {
+        if (next_try_at === null) {
+            next_tries.delete(organization_id);
+        } else if (next_tries.get(organization_id)?.next_try_at !== next_try_at) {
+            next_tries.set(organization_id, {
+                next_try_at,
+                expected_at: performance.now() + next_try_at - Date.now(),
+            });
+        }
+    }
+}
+
+function follow_loading(organizations: readonly OrganizationSummary[]): void {
     for (const {organization_id, connection} of organizations) {
         if (connection.status !== "loading") {
             loading_since.delete(organization_id);
@@ -136,7 +158,9 @@ export function connection_problem_page(
             <h1 id="problem-title">${title}</h1>
             <p id="problem-text">${text}</p>
             ${reason === undefined ? nothing : html`<p class="soft links">${reason}</p>`}
-            <p class="retry soft">${only_user_retries ? nothing : next_try_text(next_try_at)}</p>
+            <p class="retry soft">
+                ${only_user_retries ? nothing : next_try_text(organization_id)}
+            </p>
             <div class="buttons">
                 <button
                     type="button"
@@ -311,11 +335,12 @@ function certificate_reason({
     return Object.entries(reasons).find(([code]) => error.includes(code))?.[1];
 }
 
-function next_try_text(next_try_at: number | null): string {
-    if (next_try_at === null) {
+function next_try_text(organization_id: string): string {
+    const next_try = next_tries.get(organization_id);
+    if (next_try === undefined) {
         return $t({defaultMessage: "Connecting…"});
     }
-    const seconds = Math.max(1, Math.ceil((next_try_at - Date.now()) / 1000));
+    const seconds = Math.max(1, Math.ceil((next_try.expected_at - performance.now()) / 1000));
     if (seconds > 90) {
         return $t(
             {

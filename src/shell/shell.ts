@@ -19,7 +19,7 @@ import {announce_live_regions} from "./announcer.ts";
 import {
     connection_problem_page,
     connection_problem_title,
-    follow_loading,
+    follow_connections,
     loading_page,
     managed_configuration_problem_page,
     usual_loading_time_left,
@@ -106,7 +106,7 @@ function draw(): void {
     const state = with_pending_settings(saved_state);
     const had_focus = document.activeElement !== document.body;
     show_theme(state);
-    follow_loading(state.organizations);
+    follow_connections(state.organizations);
     const active = state.organizations.find(
         ({organization_id}) => organization_id === state.active_organization_id,
     );

@@ -166,6 +166,9 @@ test("explains what is wrong, and when the app tries again", async ({app, shell,
     await expect(page).toContainText("Trying again in 3 minutes.");
     await show_next_try(60);
     await expect(page).toContainText(/Trying again in \d+ seconds\./);
+    // Someone sets the clock back.
+    await shell.clock.setFixedTime(Date.now() - 3_600_000);
+    await expect(page).toContainText(/Trying again in 5[0-7] seconds\./);
 
     // The certificate does not matter without a network.
     await shell.context().setOffline(true);
