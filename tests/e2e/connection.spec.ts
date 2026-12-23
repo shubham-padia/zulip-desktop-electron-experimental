@@ -4,6 +4,7 @@ import {FakeZulipServer} from "./lib/fake_zulip_server.ts";
 import {
     answer_questions,
     expect,
+    pretend_window_is_focused,
     show_state,
     test,
     wait_for_page,
@@ -241,6 +242,25 @@ test("leaves an address that keeps failing", async ({app, shell, servers}) => {
     await expect(shell.getByRole("button", {name: "Try now"})).toBeVisible();
     await page.waitForURL(`${server!.url}/`);
     await expect(shell.getByRole("button", {name: "Try now"})).toBeHidden();
+});
+
+test("the shell gets the keyboard when a page crashes", async ({app, shell, servers}) => {
+    const {url} = servers[0]!;
+    await wait_for_shown_page(app, url);
+    await pretend_window_is_focused(app);
+    const focus_calls = await app.evaluateHandle(({BrowserWindow, webContents}, page_url) => {
+        const record = {count: 0};
+        BrowserWindow.getAllWindows()[0]!.webContents.focus = () => {
+            record.count += 1;
+        };
+        webContents
+            .getAllWebContents()
+            .find((contents) => contents.getURL().startsWith(page_url))!
+            .forcefullyCrashRenderer();
+        return record;
+    }, url);
+    await expect(shell.getByRole("heading", {name: "Stopped working"})).toBeVisible();
+    await expect.poll(async () => (await focus_calls.jsonValue()).count).toBeGreaterThan(0);
 });
 
 test("leaves an address that keeps crashing", async ({app, shell, servers}) => {

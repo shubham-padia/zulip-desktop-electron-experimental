@@ -437,7 +437,9 @@ export class OrganizationPages extends EventEmitter<{
             this.#left_at.set(page, performance.now());
         }
         // Without this, the keyboard would do nothing after the page goes away.
-        if (page.view.webContents.isFocused()) {
+        // A page that crashed has lost the focus already.
+        const {webContents: contents} = page.view;
+        if (contents.isFocused() || (contents.isCrashed() && this.#is_in_use(page))) {
             this.#window.webContents.focus();
         }
         this.#window.contentView.removeChildView(page.view);
