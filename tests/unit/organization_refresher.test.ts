@@ -32,7 +32,6 @@ function set_up(
     may_move = (): boolean => true,
 ): {store: OrganizationStore; organization: Organization; refresher: OrganizationRefresher} {
     t.mock.timers.enable({apis: ["setTimeout"]});
-    t.mock.method(console, "log", () => undefined);
     const store = new OrganizationStore(
         new JsonFile(path.join(make_temporary_directory(t), "organizations.json")),
     );
@@ -196,6 +195,7 @@ test("follows a server once in each run, and remembers its addresses", async (t)
 });
 
 test("follows a server that moves after another change", async (t) => {
+    t.mock.method(console, "log", () => undefined);
     const servers: Record<string, FakeServer> = {[OLD_URL]: {realm_uri: OLD_URL}};
     const {store, refresher} = set_up(t, serve(servers));
     refresher.refresh();
@@ -211,6 +211,7 @@ test("follows a server that moves after another change", async (t) => {
 });
 
 test("follows a server later if the app cannot save its address at first", async (t) => {
+    t.mock.method(console, "log", () => undefined);
     t.mock.method(console, "error", () => undefined);
     const fetch = serve({[OLD_URL]: {realm_uri: NEW_URL}, [NEW_URL]: {realm_uri: NEW_URL}});
     const {store, refresher} = set_up(t, fetch);
@@ -228,6 +229,7 @@ test("follows a server later if the app cannot save its address at first", async
 });
 
 test("does not count the current address as an earlier one after a move back", async (t) => {
+    t.mock.method(console, "log", () => undefined);
     const fetch = serve({[OLD_URL]: {realm_uri: NEW_URL}, [NEW_URL]: {realm_uri: NEW_URL}});
     const {store, organization, refresher} = set_up(t, fetch);
     store.update(organization.organization_id, {earlier_urls: [NEW_URL]});
@@ -255,6 +257,7 @@ test("does not close a page that the user has started to use", async (t) => {
 });
 
 test("follows a slow server that the app has to ask twice", async (t) => {
+    t.mock.method(console, "log", () => undefined);
     const slow_answer = Promise.withResolvers<Response>();
     const serve_both = serve({[OLD_URL]: {realm_uri: NEW_URL}, [NEW_URL]: {realm_uri: NEW_URL}});
     let is_first = true;
@@ -327,6 +330,7 @@ test("does not join an organization that the user adds while the server answers"
 });
 
 test("moves both accounts on a server", async (t) => {
+    t.mock.method(console, "log", () => undefined);
     const fetch = serve({[OLD_URL]: {realm_uri: NEW_URL}, [NEW_URL]: {realm_uri: NEW_URL}});
     const {store, organization, refresher} = set_up(t, fetch);
     const {organization_id} = store.add({...organization, url: OLD_URL});

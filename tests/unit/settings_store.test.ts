@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import {type TestContext, test} from "node:test";
+import {setImmediate} from "node:timers/promises";
 
 import {JsonFile} from "../../src/main/json_file.ts";
 import {SettingsStore} from "../../src/main/settings_store.ts";
@@ -33,13 +34,19 @@ test("saves an update and reports it", (t) => {
     });
 });
 
-test("does not warn about a leak when many features follow the settings", (t) => {
-    const warn = t.mock.method(process, "emitWarning", () => undefined);
+test("does not warn about a leak when many features follow the settings", async (t) => {
+    const on_warning = t.mock.fn();
+    process.on("warning", on_warning);
+    t.after(() => {
+        process.off("warning", on_warning);
+    });
     const settings = new SettingsStore(make_file(t), {});
     for (let count = 0; count < 20; count += 1) {
         settings.on("change", () => undefined);
     }
-    assert.equal(warn.mock.callCount(), 0);
+    // Node.js warns a moment later.
+    await setImmediate();
+    assert.equal(on_warning.mock.callCount(), 0);
 });
 
 test("replaces only the invalid values in the file", (t) => {

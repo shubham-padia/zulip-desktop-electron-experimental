@@ -224,9 +224,8 @@ test("leaves a closed window alone", (t) => {
     window.emit("move");
     window.emit("closed");
     // Electron throws for every use of a window that is gone.
-    const is_minimized = t.mock.method(window, "isMinimized");
+    window.isMinimized = () => assert.fail("Object has been destroyed");
     t.mock.timers.tick(500);
-    assert.equal(is_minimized.mock.callCount(), 0);
 });
 
 test("starts without the state if it cannot be read", (t) => {

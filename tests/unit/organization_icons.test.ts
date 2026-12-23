@@ -37,7 +37,6 @@ async function no_network(): Promise<Response> {
 }
 
 test("keeps a copy of each icon", async (t) => {
-    t.mock.method(console, "error", () => undefined);
     const {directory, organizations} = set_up(t);
     const icons = new OrganizationIcons({directory, organizations, fetch: fetch_png});
     assert.equal(icons.file_name(FIRST_ICON), null);
@@ -150,15 +149,15 @@ test("does not ask again at once after a failure", async (t) => {
     t.mock.method(console, "error", () => undefined);
     let now = 0;
     t.mock.method(performance, "now", () => now);
-    // Someone sets the clock back.
-    let date = 1_000_000;
-    t.mock.method(Date, "now", () => (date -= 1000));
+    t.mock.timers.enable({apis: ["Date"], now: 1_000_000});
     const {directory, organizations} = set_up(t);
     const fetch_icon = t.mock.fn(no_network);
     const icons = new OrganizationIcons({directory, organizations, fetch: fetch_icon});
     icons.fetch_missing();
     assert.equal(fetch_icon.mock.callCount(), 1);
     now = 5 * 60 * 1000;
+    // Someone has set the clock back.
+    t.mock.timers.setTime(0);
     icons.fetch_missing();
     assert.equal(fetch_icon.mock.callCount(), 2);
 
