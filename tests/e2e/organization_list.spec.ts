@@ -178,7 +178,7 @@ test("the menu of an organization moves it", async ({app, shell, servers}) => {
     await expect(buttons.nth(0)).toHaveAccessibleName("Second");
     await expect(buttons.nth(1)).toHaveAccessibleName("First");
     await expect(buttons.nth(1)).toHaveAttribute("aria-current", "page");
-    await expect(shell.locator("[aria-live]")).toHaveText(/^.Second.: position 1 of 2$/);
+    await expect(shell.locator(".rail [aria-live]")).toHaveText(/^.Second.: position 1 of 2$/);
     for (const page of pages) {
         await expect(page).toHaveTitle("Not loaded again");
     }
@@ -196,7 +196,7 @@ test("the menu of an organization moves it", async ({app, shell, servers}) => {
 test("the keyboard moves an organization", async ({shell}) => {
     const buttons = shell.locator(".org");
     const second_button = shell.getByRole("button", {name: "Second"});
-    const announcement = shell.locator("[aria-live]");
+    const announcement = shell.locator(".rail [aria-live]");
     await second_button.focus();
     await shell.keyboard.press("Alt+ArrowUp");
     await expect(buttons.nth(0)).toHaveAccessibleName("Second");
@@ -253,7 +253,7 @@ test("dragging moves an organization", async ({shell}) => {
     await shell.mouse.up();
     await expect(rows.nth(0)).toHaveAccessibleName("Second");
     await expect(rows.nth(1)).toHaveAttribute("aria-current", "page");
-    await expect(shell.locator("[aria-live]")).toHaveText(/^.Second.: position 1 of 2$/);
+    await expect(shell.locator(".rail [aria-live]")).toHaveText(/^.Second.: position 1 of 2$/);
     expect(await top_of(rows.nth(0))).toBeLessThan(await top_of(rows.nth(1)));
     await expect(second_button).toHaveAttribute("title", "Second");
 
@@ -364,7 +364,7 @@ test("says when a new order could not be saved", async ({shell, user_data_direct
     await shell.keyboard.press("Alt+ArrowUp");
     await expect(shell.getByRole("alert")).toBeVisible();
     await expect(shell.locator(".org").nth(1)).toHaveAccessibleName("Second");
-    await expect(shell.locator("[aria-live]")).toBeEmpty();
+    await expect(shell.locator(".rail [aria-live]")).toBeEmpty();
 
     // This one is at the top already.  So the problem is still there.
     await shell.evaluate(async () =>

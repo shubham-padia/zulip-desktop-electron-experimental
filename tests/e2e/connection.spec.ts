@@ -74,9 +74,15 @@ test("explains what is wrong, and when the app tries again", async ({app, shell,
         });
     }
     const page = shell.getByRole("main");
+    // A screen reader would say nothing about a new element.
+    const announcement = (await shell.$(".pane > [aria-live=polite]"))!;
+    const read_announcement = async (): Promise<string | undefined> =>
+        (await announcement.textContent())?.trim();
+    expect(await read_announcement()).toBe("");
     await show_next_try(180);
     await expect(page.locator("header b")).toHaveText("Broken");
     await expect(page.getByRole("heading")).toHaveText("Can't connect securely");
+    expect(await read_announcement()).toBe("Can't connect securely");
     await expect(page).toContainText("The certificate is for another address.");
     await expect(page).toContainText("Trying again in 3 minutes.");
     await show_next_try(60);

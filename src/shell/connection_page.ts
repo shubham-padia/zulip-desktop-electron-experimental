@@ -3,7 +3,7 @@
 import {type TemplateResult, html, nothing} from "lit-html";
 import {ifDefined} from "lit-html/directives/if-defined.js";
 
-import type {PageFailure} from "../shared/connection.ts";
+import {type PageFailure, is_failure} from "../shared/connection.ts";
 import {$t, isolate} from "../shared/i18n.ts";
 import {
     managed_configuration_problem_text,
@@ -103,6 +103,11 @@ export function connection_problem_page(
             </div>
         </div>
     </main>`;
+}
+
+export function connection_problem_title(organization: OrganizationSummary): string {
+    const {connection} = organization;
+    return is_failure(connection) ? explain(organization, connection).title : "";
 }
 
 function page_header(organization: OrganizationSummary): TemplateResult {

@@ -3,6 +3,7 @@ import {keyed} from "lit-html/directives/keyed.js";
 
 import {is_failure} from "../shared/connection.ts";
 import {$t, set_language} from "../shared/i18n.ts";
+import {managed_configuration_problem_title} from "../shared/managed_configuration_problem.ts";
 import type {OrganizationSummary, ShellState} from "../shared/shell_ipc.ts";
 
 import {
@@ -13,6 +14,7 @@ import {
 } from "./add_organization_page.ts";
 import {
     connection_problem_page,
+    connection_problem_title,
     loading_page,
     managed_configuration_problem_page,
 } from "./connection_page.ts";
@@ -88,7 +90,13 @@ function draw(): void {
     const page = current_page(active);
     document.title = window_title(page, active);
     render_rail(state);
-    render(html`${notice(state, active)}${page_template(page, state, active)}`, pane);
+    render(
+        html`<p class="visually-hidden" aria-live="polite">
+                ${page_announcement(page, state, active)}
+            </p>
+            ${notice(state, active)}${page_template(page, state, active)}`,
+        pane,
+    );
     follow_web_area();
     follow_page(page);
     if (had_focus && document.activeElement === document.body) {
@@ -150,6 +158,21 @@ function page_template(
             // also appears only after a moment.
             return keyed(active!.organization_id, organization_page(state, active!));
     }
+}
+
+// What a screen reader says when it changes.  It only notices a change inside an
+// element that was already there, so this one belongs to all pages.
+function page_announcement(
+    page: Page,
+    {is_managed_configuration_damaged}: ShellState,
+    active: OrganizationSummary | undefined,
+): string {
+    if (page !== "organization") {
+        return "";
+    }
+    return is_managed_configuration_damaged
+        ? managed_configuration_problem_title()
+        : connection_problem_title(active!);
 }
 
 function organization_page(
