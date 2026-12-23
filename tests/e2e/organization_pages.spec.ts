@@ -1,6 +1,5 @@
 import type {ShellState} from "../../src/shared/shell_ipc.ts";
 
-import {FakeZulipServer} from "./lib/fake_zulip_server.ts";
 import {
     expect,
     start_app,
@@ -257,10 +256,10 @@ test("notices a new name when a page loads", async ({app, shell, servers}) => {
 test("follows a server that has moved to another address", async ({
     servers,
     user_data_directory,
+    start_server,
 }) => {
     const [old_server] = servers;
-    const new_server = new FakeZulipServer("Moved");
-    await new_server.start();
+    const new_server = await start_server("Moved");
     old_server!.new_url = new_server.url;
     // Web servers often send everything to the new address.
     old_server!.redirects.set("/", `${new_server.url}/`);
@@ -283,33 +282,32 @@ test("follows a server that has moved to another address", async ({
         expect(pages).toHaveLength(1);
     } finally {
         await stop_app(app);
-        await new_server.stop();
     }
 });
 
-test("does not follow a server while the user writes", async ({app, shell, servers}) => {
+test("does not follow a server while the user writes", async ({
+    app,
+    shell,
+    servers,
+    start_server,
+}) => {
     const [old_server] = servers;
     const page = await wait_for_page(app, old_server!.url);
-    const new_server = new FakeZulipServer("Moved");
-    await new_server.start();
-    try {
-        const {promise: gate, resolve: open_gate} = Promise.withResolvers<undefined>();
-        old_server!.settings_gate = gate;
-        old_server!.new_url = new_server.url;
-        old_server!.realm_name = "Renamed";
-        await page.reload();
-        await page.keyboard.press("a");
-        open_gate(undefined);
-        await expect(shell.getByRole("button", {name: "Renamed"})).toBeVisible();
-        expect(page.url()).toBe(`${old_server!.url}/`);
+    const new_server = await start_server("Moved");
+    const {promise: gate, resolve: open_gate} = Promise.withResolvers<undefined>();
+    old_server!.settings_gate = gate;
+    old_server!.new_url = new_server.url;
+    old_server!.realm_name = "Renamed";
+    await page.reload();
+    await page.keyboard.press("a");
+    open_gate(undefined);
+    await expect(shell.getByRole("button", {name: "Renamed"})).toBeVisible();
+    expect(page.url()).toBe(`${old_server!.url}/`);
 
-        // Nothing that the user wrote is left after this.
-        await page.reload();
-        await expect(shell.getByRole("button", {name: "Moved"})).toBeVisible();
-        await wait_for_page(app, new_server.url);
-    } finally {
-        await new_server.stop();
-    }
+    // Nothing that the user wrote is left after this.
+    await page.reload();
+    await expect(shell.getByRole("button", {name: "Moved"})).toBeVisible();
+    await wait_for_page(app, new_server.url);
 });
 
 test("goes back in the history of an organization", async ({app, shell, servers}) => {

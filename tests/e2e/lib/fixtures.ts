@@ -43,6 +43,8 @@ type Fixtures = {
     is_session_shared: boolean;
     // Switches that only some tests need.
     extra_switches: string[];
+    // Starts another server, which runs until the app has ended.
+    start_server: (name: string, hostname?: string) => Promise<FakeZulipServer>;
     servers: FakeZulipServer[];
     user_data_directory: string;
     app: ElectronApplication;
@@ -60,13 +62,26 @@ export const test = base.extend<Fixtures>({
     has_second_account: [false, {option: true}],
     is_session_shared: [false, {option: true}],
     extra_switches: [[], {option: true}],
-    async servers({organization_names, server_hostnames}, use) {
-        const servers = organization_names.map(
-            (name, index) => new FakeZulipServer(name, server_hostnames[index]),
-        );
-        await Promise.all(servers.map(async (server) => server.start()));
-        await use(servers);
+    // Playwright needs the braces.
+    // eslint-disable-next-line no-empty-pattern
+    async start_server({}, use) {
+        const servers: FakeZulipServer[] = [];
+        await use(async (name, hostname) => {
+            const server = new FakeZulipServer(name, hostname);
+            await server.start();
+            servers.push(server);
+            return server;
+        });
         await Promise.all(servers.map(async (server) => server.stop()));
+    },
+    async servers({organization_names, server_hostnames, start_server}, use) {
+        await use(
+            await Promise.all(
+                organization_names.map(async (name, index) =>
+                    start_server(name, server_hostnames[index]),
+                ),
+            ),
+        );
     },
     async user_data_directory(
         {saved_settings, servers, saved_organization_count, has_second_account, is_session_shared},

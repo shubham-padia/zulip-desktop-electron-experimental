@@ -1,6 +1,5 @@
 import type {OrganizationSummary} from "../../src/shared/shell_ipc.ts";
 
-import {FakeZulipServer} from "./lib/fake_zulip_server.ts";
 import {
     answer_questions,
     expect,
@@ -123,11 +122,10 @@ test("tells an expired certificate from one that starts later", async ({app, she
     await expect(page).toContainText("The certificate isn't valid yet.");
 });
 
-test("says which organization is loading", async ({app, shell}) => {
-    const server = new FakeZulipServer("Slow");
+test("says which organization is loading", async ({app, shell, start_server}) => {
+    const server = await start_server("Slow");
     const answer = Promise.withResolvers<undefined>();
     server.page_gate = answer.promise;
-    await server.start();
     await shell.evaluate(async (url) => {
         await desktop_app.find_organization({address: url});
         await desktop_app.add_organization({url, address: url});
@@ -137,13 +135,11 @@ test("says which organization is loading", async ({app, shell}) => {
     answer.resolve(undefined);
     await wait_for_shown_page(app, server.url);
     await expect(shell.getByRole("main")).toBeHidden();
-    await server.stop();
 });
 
-test("loads a missing icon once the server is back", async ({app, shell}) => {
-    const server = new FakeZulipServer("New");
+test("loads a missing icon once the server is back", async ({app, shell, start_server}) => {
+    const server = await start_server("New");
     server.broken_paths.add("/icon.png");
-    await server.start();
     const new_organization = async (): Promise<OrganizationSummary | undefined> => {
         const {organizations} = await shell.evaluate(async () => desktop_app.get_state());
         return organizations.find(({name}) => name === "New");
@@ -168,7 +164,6 @@ test("loads a missing icon once the server is back", async ({app, shell}) => {
         organization_id,
     });
     await expect.poll(async () => (await new_organization())?.icon_url).not.toBeNull();
-    await server.stop();
 });
 
 test("helps with a proxy when a server does not answer", async ({app, shell, servers}) => {
@@ -427,10 +422,9 @@ test("reconnects at once when the computer is online again", async ({app, shell,
     await expect(problem).toBeHidden();
 });
 
-test("offers to reload a page whose server never answers", async ({app, shell}) => {
-    const server = new FakeZulipServer("New");
+test("offers to reload a page whose server never answers", async ({app, shell, start_server}) => {
+    const server = await start_server("New");
     server.page_gate = new Promise(() => undefined);
-    await server.start();
     await shell.evaluate(async (url) => {
         await desktop_app.find_organization({address: url});
         await desktop_app.add_organization({url, address: url});
@@ -462,5 +456,4 @@ test("offers to reload a page whose server never answers", async ({app, shell}) 
     server.page_gate = Promise.resolve();
     await reload_button.click();
     await wait_for_shown_page(app, server.url);
-    await server.stop();
 });
