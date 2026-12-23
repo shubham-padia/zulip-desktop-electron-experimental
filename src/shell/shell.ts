@@ -24,7 +24,7 @@ import {retry_failed_icons} from "./organization.ts";
 import {initialize_rail, render_rail} from "./rail.ts";
 import {set_draw} from "./redraw.ts";
 import {run, with_pending_settings} from "./requests.ts";
-import {handle_escape, settings_page} from "./settings/page.ts";
+import {handle_escape, search_announcement, settings_page} from "./settings/page.ts";
 import {open_settings} from "./settings/state.ts";
 import {text_direction} from "./text_direction.ts";
 import {draw_unread_image} from "./unread_image.ts";
@@ -168,17 +168,17 @@ function page_template(
 // element that was already there, so all pages share this one.
 function page_announcement(
     page: Page,
-    {is_managed_configuration_damaged}: ShellState,
+    state: ShellState,
     active: OrganizationSummary | undefined,
 ): string {
     switch (page) {
         case "settings":
-            return "";
+            return search_announcement(state);
         case "add_organization":
         case "welcome":
             return add_organization_announcement();
         case "organization":
-            return is_managed_configuration_damaged
+            return state.is_managed_configuration_damaged
                 ? managed_configuration_problem_title()
                 : connection_problem_title(active!);
     }

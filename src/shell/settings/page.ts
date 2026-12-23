@@ -20,8 +20,8 @@ import {shortcuts_section} from "./shortcuts.ts";
 import {current_query, current_section_id, search_settings, show_section} from "./state.ts";
 import {updates_section} from "./updates.ts";
 
-export function settings_page(state: ShellState): TemplateResult {
-    const sections = [
+function all_sections(state: ShellState): Section[] {
+    return [
         general_section(state),
         notifications_section(state),
         organizations_section(state),
@@ -31,6 +31,10 @@ export function settings_page(state: ShellState): TemplateResult {
         updates_section(state),
         advanced_section(state),
     ];
+}
+
+export function settings_page(state: ShellState): TemplateResult {
+    const sections = all_sections(state);
     const query = current_query().trim();
     const is_searching = query !== "";
     const current = sections.find(({section_id}) => section_id === current_section_id())!;
@@ -55,6 +59,27 @@ export function settings_page(state: ShellState): TemplateResult {
             </main>`,
         )}
     </div>`;
+}
+
+// How many settings a search has found, for screen readers.
+export function search_announcement(state: ShellState): string {
+    const query = current_query().trim();
+    if (query === "") {
+        return "";
+    }
+    const count = matching_sections(all_sections(state), query)
+        .flatMap(({groups}) => groups)
+        .flatMap(({rows}) => rows).length;
+    return count === 0
+        ? no_results_text(query)
+        : $t(
+              {defaultMessage: "{count, plural, one {# setting found} other {# settings found}}"},
+              {count},
+          );
+}
+
+function no_results_text(query: string): string {
+    return $t({defaultMessage: "No settings match “{query}”."}, {query});
 }
 
 function close_settings(): void {
@@ -159,10 +184,10 @@ function move_between_sections(event: KeyboardEvent): void {
 }
 
 function search_results(sections: Section[], query: string): TemplateResult {
-    const results = matching_sections(sections, without_isolation(query).toLowerCase());
+    const results = matching_sections(sections, query);
     if (results.length === 0) {
         return html`<section>
-            <p role="status">${$t({defaultMessage: "No settings match “{query}”."}, {query})}</p>
+            <p>${no_results_text(query)}</p>
         </section>`;
     }
     return html`${results.map(
@@ -175,6 +200,7 @@ function search_results(sections: Section[], query: string): TemplateResult {
 }
 
 function matching_sections(sections: Section[], query: string): Section[] {
+    const wanted_text = without_isolation(query).toLowerCase();
     const results = [];
     for (const section of sections) {
         const groups = section.groups
@@ -185,7 +211,7 @@ function matching_sections(sections: Section[], query: string): Section[] {
                 rows: rows.filter(({label, search_text = ""}) =>
                     without_isolation([label, search_text, title, section.name].join(" "))
                         .toLowerCase()
-                        .includes(query),
+                        .includes(wanted_text),
                 ),
             }))
             .filter(({rows}) => rows.length > 0);

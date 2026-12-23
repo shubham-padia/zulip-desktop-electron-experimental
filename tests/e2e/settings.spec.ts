@@ -79,11 +79,15 @@ test("finds a setting", async ({shell}) => {
     const search = shell.getByLabel("Search settings");
     await search.fill("SOUNDS");
     await expect(shell.getByRole("checkbox")).toHaveCount(2);
+    // This is what a screen reader says.
+    const announcement = shell.locator(".pane > [aria-live=polite]").first();
+    await expect(announcement).toHaveText("2 settings found");
     await expect(shell.getByLabel("Mute notification sounds")).toBeVisible();
     await search.fill("hard reload");
     await expect(shell.getByRole("table", {name: "App shortcuts"})).toBeVisible();
     await search.fill("nothing like this");
-    await expect(shell.getByRole("status")).toContainText("nothing like this");
+    await expect(shell.getByRole("main")).toContainText("nothing like this");
+    await expect(announcement).toContainText("nothing like this");
 
     // The first Escape only ends the search.
     await search.press("Escape");
