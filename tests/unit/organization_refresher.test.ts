@@ -195,6 +195,21 @@ test("follows a server once in each run, and remembers its addresses", async (t)
     );
 });
 
+test("follows a server that moves after another change", async (t) => {
+    const servers: Record<string, FakeServer> = {[OLD_URL]: {realm_uri: OLD_URL}};
+    const {store, refresher} = set_up(t, serve(servers));
+    refresher.refresh();
+    await wait_for_refresh();
+    assert.partialDeepStrictEqual(store.organizations, [{url: OLD_URL, name: "New name"}]);
+
+    servers[OLD_URL] = {realm_uri: NEW_URL};
+    servers[NEW_URL] = {realm_uri: NEW_URL};
+    t.mock.timers.tick(3000);
+    refresher.refresh();
+    await wait_for_refresh();
+    assert.equal(store.organizations[0]!.url, NEW_URL);
+});
+
 test("follows a server later if the app cannot save its address at first", async (t) => {
     t.mock.method(console, "error", () => undefined);
     const fetch = serve({[OLD_URL]: {realm_uri: NEW_URL}, [NEW_URL]: {realm_uri: NEW_URL}});
