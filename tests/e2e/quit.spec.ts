@@ -20,6 +20,11 @@ const HANGING_PAGE = `
 
 test.use({organization_names: ["First", "Second"], server_hostnames: ["first.localhost"]});
 
+// On a busy computer, Chromium can need more than a minute to end after the app
+// has done its part.  The same happens to an app that only opens a page.
+// Windows can also need half a minute to start the script below.
+test.describe.configure({timeout: 180_000});
+
 type ElectronModule = typeof Electron.CrossProcessExports;
 
 async function end_windows_session(app: ElectronApplication): Promise<void> {
@@ -50,16 +55,10 @@ async function quit(
     app: ElectronApplication,
     way_out: ((electron: ElectronModule) => void) | "SIGTERM" | "session-end",
 ): Promise<void> {
+    const closed = app.waitForEvent("close", {timeout: 0});
     if (way_out === "session-end") {
-        // Windows can need half a minute to start the script.  The script itself
-        // limits how long the app can take after that.
-        const closed = app.waitForEvent("close", {timeout: 0});
         await end_windows_session(app);
-        await closed;
-        return;
-    }
-    const closed = app.waitForEvent("close");
-    if (way_out === "SIGTERM") {
+    } else if (way_out === "SIGTERM") {
         app.process().kill(way_out);
     } else {
         await app.evaluate(way_out);
