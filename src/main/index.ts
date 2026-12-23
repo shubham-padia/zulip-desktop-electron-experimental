@@ -245,6 +245,12 @@ async function run_app(): Promise<void> {
         window,
         settings,
         organizations,
+        finder: new OrganizationFinder({
+            organizations,
+            icons,
+            fetch: fetch_from_server,
+            last_used: (organization_ids) => pages.last_used(organization_ids),
+        }),
         managed_organizations,
         icons,
         pages,
@@ -253,6 +259,7 @@ async function run_app(): Promise<void> {
         changes,
         unread_total,
         app_language,
+        logs_directory: logs_directory(),
     });
     if (starts_with_window((name) => app.commandLine.hasSwitch(name), settings.current)) {
         show_when_loaded(window);
@@ -300,6 +307,7 @@ function connect_shell({
     settings,
     changes,
     organizations,
+    finder,
     managed_organizations,
     icons,
     pages,
@@ -307,11 +315,13 @@ function connect_shell({
     app_language,
     updater,
     is_managed_configuration_damaged,
+    logs_directory,
 }: {
     window: BrowserWindow;
     settings: SettingsStore;
     changes: ChangeSaver;
     organizations: OrganizationStore;
+    finder: OrganizationFinder;
     managed_organizations: ManagedOrganizations;
     icons: OrganizationIcons;
     pages: OrganizationPages;
@@ -319,14 +329,9 @@ function connect_shell({
     app_language: AppLanguage;
     updater: Updater | undefined;
     is_managed_configuration_damaged: boolean;
+    logs_directory: string;
 }): void {
     const shell = window.webContents;
-    const finder = new OrganizationFinder({
-        organizations,
-        icons,
-        fetch: fetch_from_server,
-        last_used: (organization_ids) => pages.last_used(organization_ids),
-    });
     let saved_logs_path: string | null = null;
 
     function get_state(): ShellState {
@@ -583,7 +588,7 @@ function connect_shell({
             }
         },
         save_logs() {
-            saved_logs_path = save_logs(logs_directory(), settings);
+            saved_logs_path = save_logs(logs_directory, settings);
             return saved_logs_path !== null;
         },
         show_saved_logs() {
