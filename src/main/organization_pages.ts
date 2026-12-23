@@ -57,7 +57,7 @@ export class OrganizationPages extends EventEmitter<{
     readonly #pages = new Map<string, OrganizationPage>();
     // These stay when a server moves and gets a new page.
     readonly #refreshers = new Map<string, OrganizationRefresher>();
-    // When the user stopped using each page, like Date.now().
+    // When the user stopped using each page, like performance.now().
     readonly #left_at = new WeakMap<OrganizationPage, number>();
     // The IDs of the organizations that were active since the start.  The last
     // one is active now.
@@ -84,7 +84,7 @@ export class OrganizationPages extends EventEmitter<{
         window.on("blur", () => {
             const page = this.active_page;
             if (page !== undefined && this.#is_shown(page)) {
-                this.#left_at.set(page, Date.now());
+                this.#left_at.set(page, performance.now());
             }
         });
         const send_state = (): void => {
@@ -399,12 +399,12 @@ export class OrganizationPages extends EventEmitter<{
     // else in the meantime.
     #was_just_in_use(page: OrganizationPage): boolean {
         const left_at = this.#left_at.get(page) ?? -Infinity;
-        return this.#is_in_use(page) || Date.now() - left_at < JUST_LEFT_MILLISECONDS;
+        return this.#is_in_use(page) || performance.now() - left_at < JUST_LEFT_MILLISECONDS;
     }
 
     #hide(page: OrganizationPage): void {
         if (this.#is_in_use(page)) {
-            this.#left_at.set(page, Date.now());
+            this.#left_at.set(page, performance.now());
         }
         // Without this, the keyboard would do nothing after the page goes away.
         if (page.view.webContents.isFocused()) {

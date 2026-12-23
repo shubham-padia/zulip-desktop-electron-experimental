@@ -29,7 +29,8 @@ export function handle_downloads(
     // A file only appears on the disk some time after its download starts.
     const paths_in_use = new Set<string>();
     const question_limiter = new DownloadQuestionLimiter();
-    // When the app last told the user about a refused file, like Date.now().
+    // When the app last told the user about a refused file, like
+    // performance.now().
     const refused_at = new WeakMap<WebContents, number>();
 
     // Organizations can share a session, so this must not be done once for
@@ -43,11 +44,12 @@ export function handle_downloads(
                 console.error("Ignoring a download that nobody clicked.");
                 event.preventDefault();
                 const is_reported_already =
-                    Date.now() - (refused_at.get(contents) ?? 0) < REFUSAL_INTERVAL_MILLISECONDS;
+                    performance.now() - (refused_at.get(contents) ?? -Infinity) <
+                    REFUSAL_INTERVAL_MILLISECONDS;
                 if (is_expected && !is_reported_already && may_notify(settings.current)) {
                     // The user may have clicked, and then left a slow server.
                     // Other sites must not cause notifications.
-                    refused_at.set(contents, Date.now());
+                    refused_at.set(contents, performance.now());
                     show_download_failure(item.getFilename());
                 }
                 return;

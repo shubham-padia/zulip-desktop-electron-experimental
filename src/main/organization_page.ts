@@ -14,10 +14,10 @@ import {
 import {may_play_notification_sounds} from "../shared/settings.ts";
 
 import {background_color} from "./background_color.ts";
+import {BurstLimiter} from "./burst_limiter.ts";
 import {apply_custom_css} from "./custom_css.ts";
 import {open_in_browser} from "./external_browser.ts";
 import type {IdleMonitor} from "./idle_monitor.ts";
-import {LinkLimiter} from "./link_limiter.ts";
 import {
     action_for_navigation,
     action_for_new_window,
@@ -45,6 +45,10 @@ const ERR_ABORTED = -3;
 
 // A page that has run for this long works.
 const STABLE_AFTER_MILLISECONDS = 60_000;
+
+// How many links a page can open in this time.
+const MAXIMUM_LINKS = 5;
+const LINK_INTERVAL_MILLISECONDS = 10_000;
 
 // The web app of one organization.  It keeps running while another
 // organization is on screen, so that its notifications and unread count work.
@@ -88,7 +92,7 @@ export class OrganizationPage extends EventEmitter<{
     readonly #open_in_app: (url: string) => boolean;
     readonly #get_account_name: () => string | null;
     #sent_account_name: string | null = null;
-    readonly #link_limiter = new LinkLimiter();
+    readonly #link_limiter = new BurstLimiter(MAXIMUM_LINKS, LINK_INTERVAL_MILLISECONDS);
     // Ends the wait for a login token when the page no longer needs it.
     #login_abort_controller = new AbortController();
     // What the login page wanted to open while the user was elsewhere.
@@ -551,7 +555,7 @@ export class OrganizationPage extends EventEmitter<{
             this.#may_open_login_link = false;
             this.#waiting_login_link = undefined;
         }
-        if (!this.#is_in_use() || !this.#link_limiter.try_to_open()) {
+        if (!this.#is_in_use() || !this.#link_limiter.try_next()) {
             console.error("Ignoring a link that nobody clicked.");
             return;
         }
