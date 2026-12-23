@@ -7,6 +7,7 @@ import {JsonFile} from "../../src/main/json_file.ts";
 import {OrganizationStore} from "../../src/main/organization_store.ts";
 import {SettingsStore} from "../../src/main/settings_store.ts";
 import {
+    find_zulip_desktop_directory,
     import_organizations,
     import_settings,
     import_window_state,
@@ -87,6 +88,18 @@ test("imports the organizations and leaves the old files alone", (t) => {
     for (const [name, content] of Object.entries(old_files)) {
         assert.equal(fs.readFileSync(path.join(old_directory, name), "utf8"), content);
     }
+});
+
+test("finds the files of old versions, which had no folder for them", (t) => {
+    const directory = make_temporary_directory(t);
+    assert.equal(find_zulip_desktop_directory(directory), directory);
+    fs.mkdirSync(path.join(directory, "config"));
+    assert.equal(find_zulip_desktop_directory(directory), path.join(directory, "config"));
+});
+
+test("imports the only organization of the oldest versions", (t) => {
+    const {start_app} = make_profile(t, {"domain.json": JSON.stringify({domain: FIRST.url})});
+    assert.deepEqual(urls(start_app()), [FIRST.url]);
 });
 
 test("imports only once", (t) => {

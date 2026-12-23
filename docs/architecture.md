@@ -95,7 +95,8 @@ Almost everything is in the `userData` folder of Electron:
   logs. `JsonFile` replaces a file in one step and keeps a backup.
 - `organization-icons/`: copies of the icons, for when a server is offline.
 - `config/`: the files of zulip-desktop. The import only reads them, so that
-  people can go back. A reset of the app deletes them too.
+  people can go back. A reset of the app deletes them too. Old versions had
+  these files directly in `userData`.
 - Most of the rest belongs to Chromium.
 
 On Linux, the entry that starts the app at login is in `~/.config/autostart`.

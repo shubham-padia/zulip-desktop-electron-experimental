@@ -61,6 +61,7 @@ import {remember_window_state} from "./window_state.ts";
 import {HIDDEN_SWITCH, starts_with_window} from "./window_switches.ts";
 import {handle_closing, show_window} from "./window_visibility.ts";
 import {
+    find_zulip_desktop_directory,
     import_organizations,
     import_settings,
     import_window_state,
@@ -119,7 +120,7 @@ async function run_app(): Promise<void> {
     await app.whenReady();
 
     const managed_configuration = read_managed_configuration(find_managed_configuration());
-    const zulip_desktop_directory = path.join(app.getPath("userData"), "config");
+    const zulip_desktop_directory = find_zulip_desktop_directory(app.getPath("userData"));
     const settings_file = new JsonFile(path.join(state_directory(), "settings.json"));
     const settings_import = import_settings(zulip_desktop_directory, settings_file);
     const settings = new SettingsStore(

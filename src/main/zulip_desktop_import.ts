@@ -17,7 +17,16 @@ import {type WindowState, window_bounds_schema} from "./window_state.ts";
 const SESSION_PARTITION = "persist:webviewsession";
 
 // zulip-desktop writes an empty object until the user adds an organization.
-const organization_list_schema = z.object({domains: z._default(z.array(z.unknown()), [])});
+const organization_list_schema = z.pipe(
+    z.object({
+        domains: z._default(z.array(z.unknown()), []),
+        // The oldest versions had one organization.
+        domain: z.optional(z.unknown()),
+    }),
+    z.transform(({domains, domain}) =>
+        domains.length === 0 && typeof domain === "string" ? [{url: domain}] : domains,
+    ),
+);
 
 // The list of this app.
 const saved_list_schema = z.looseObject({
@@ -64,6 +73,12 @@ const settings_schema = z.record(z.string(), z.unknown());
 
 // These copy the user's data when this app replaces zulip-desktop.  That
 // happens once, and never changes the old files, so that people can go back.
+
+// Old versions kept their files directly in the user data directory.
+export function find_zulip_desktop_directory(user_data_directory: string): string {
+    const directory = path.join(user_data_directory, "config");
+    return fs.existsSync(directory) ? directory : user_data_directory;
+}
 
 type SettingsImport = {
     // The settings, if they could not be saved.  The app needs them anyway,
@@ -154,7 +169,7 @@ export function import_organizations({
         write_import_problem(import_file, {is_list_damaged: true, is_reported});
         return !is_reported;
     }
-    const imported = list.data.domains.map((stored) => import_organization(stored));
+    const imported = list.data.map((stored) => import_organization(stored));
     // This is a position in the list.
     const active_index = read_settings(zulip_desktop_directory)?.["lastActiveTab"];
     const active_url = typeof active_index === "number" ? imported[active_index]?.url : undefined;
