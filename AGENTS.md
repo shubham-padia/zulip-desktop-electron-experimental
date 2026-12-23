@@ -87,6 +87,9 @@ node --run package      # make an unsigned app in dist/
 node --run test-package # package the app and check that it starts
 ```
 
+To run one test, or to find out why one fails, read
+[docs/testing.md](docs/testing.md).
+
 A local build keeps its data apart from an installed Zulip. To use a
 throwaway profile, run `pnpm exec electron . --user-data-dir=<folder>`
 after a build. Add `--hidden` to start without showing the window, so that
