@@ -18,6 +18,7 @@ const desktop_app: DesktopApp = {
     get_languages: async () => request("get_languages", undefined),
     find_organization: async (params) => request("find_organization", params),
     add_organization: async (params) => request("add_organization", params),
+    open_invitation: async (params) => request("open_invitation", params),
     add_account: async (params) => request("add_account", params),
     retry_failed_connections: async () => request("retry_failed_connections", undefined),
     retry_connection: async (params) => request("retry_connection", params),

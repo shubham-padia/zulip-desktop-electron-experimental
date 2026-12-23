@@ -22,8 +22,10 @@ import type {IdleMonitor} from "./idle_monitor.ts";
 import {
     action_for_navigation,
     action_for_new_window,
+    has_nothing_to_lose,
     is_browser_login_link,
     is_login_page,
+    is_waiting_for_email,
 } from "./links.ts";
 import {wait_for_login_token} from "./login_token.ts";
 import {
@@ -221,6 +223,25 @@ export class OrganizationPage extends EventEmitter<{
     // Also true while a page that the user can see loads again.
     get is_loading(): boolean {
         return this.view.webContents.isLoadingMainFrame();
+    }
+
+    // Whether nobody is logged in, and nothing is lost when this page goes away.
+    get is_replaceable(): boolean {
+        return (
+            this.connection.status === "ready" &&
+            !this.is_loading &&
+            has_nothing_to_lose({
+                organization_url: this.url,
+                page_url: this.view.webContents.getURL(),
+            })
+        );
+    }
+
+    get is_waiting_for_email(): boolean {
+        return is_waiting_for_email({
+            organization_url: this.url,
+            page_url: this.view.webContents.getURL(),
+        });
     }
 
     // What the user sees until the page has something to show.

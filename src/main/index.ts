@@ -508,12 +508,22 @@ function connect_shell({
         }
     }
 
-    function report_added(failure: SaveFailure | null): SaveFailure | null {
-        if (failure === null) {
-            // Saving works again, so an older problem is over.
-            changes.dismiss();
+    // Takes the address that the user typed, which can be an invitation.
+    function finish_adding(failure: SaveFailure | null, address: string): SaveFailure | null {
+        if (failure !== null) {
+            return failure;
         }
-        return failure;
+        // Saving works again, so an older problem is over.
+        changes.dismiss();
+        const {active_page} = pages;
+        if (active_page === undefined) {
+            return null;
+        }
+        const invitation = parse_invitation(address, active_page.url);
+        if (invitation !== undefined) {
+            active_page.open_view(invitation);
+        }
+        return null;
     }
 
     async function disconnect_organization(organization_id: string): Promise<void> {
@@ -557,15 +567,26 @@ function connect_shell({
         get_languages: () => app_language.languages,
         get_spelling_languages: () => list_spelling_languages(settings, shell.session),
         find_organization: async (params) => finder.find(params),
-        add_organization({url, address}) {
-            const failure = report_added(finder.add({url}));
-            const invitation = parse_invitation(address, url);
-            if (failure === null && invitation !== undefined) {
-                pages.active_page?.open_view(invitation);
+        add_organization: ({url, address}) => finish_adding(finder.add({url}), address),
+        open_invitation({address}) {
+            const invited = organizations.organizations.flatMap(({organization_id, url}) => {
+                const invitation = parse_invitation(address, url);
+                const page = pages.get(organization_id);
+                return invitation !== undefined && page?.is_replaceable === true
+                    ? {organization_id, invitation, page}
+                    : [];
+            });
+            // The link in an email belongs to the page that waits for it.
+            const target = invited.find(({page}) => page.is_waiting_for_email) ?? invited[0];
+            if (target === undefined) {
+                return false;
             }
-            return failure;
+            organizations.set_active(target.organization_id);
+            target.page.open_view(target.invitation);
+            return true;
         },
-        add_account: (params) => report_added(finder.add_account(params)),
+        add_account: ({organization_id, address}) =>
+            finish_adding(finder.add_account({organization_id}), address),
         retry_failed_connections() {
             pages.retry_failed_connections();
             updater?.retry_failed_check();

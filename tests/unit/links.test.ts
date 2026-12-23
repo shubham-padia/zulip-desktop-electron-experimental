@@ -4,6 +4,7 @@ import {test} from "node:test";
 import {
     action_for_navigation,
     action_for_new_window,
+    has_nothing_to_lose,
     is_browser_login_link,
     is_login_page,
     is_web_app_link,
@@ -108,12 +109,33 @@ test("knows the pages where people log in", () => {
         "/accounts/login/?next=/": true,
         "/accounts/password/reset/": true,
         "/join/abcdefghijklmnopqrstu234/": true,
+        "/register/": true,
         // An organization can log people in on another site.
         "https://login.example.org/": true,
     };
     for (const [address, is_expected] of Object.entries(pages)) {
         const page_url = new URL(address, organization_url).href;
         assert.equal(is_login_page({organization_url, page_url}), is_expected, page_url);
+    }
+});
+
+test("tells which pages an invitation can replace", () => {
+    const pages = {
+        "https://chat.example.com/login/": true,
+        "https://chat.example.com/login/?next=/#narrow/is/dm": true,
+        "https://chat.example.com/register/": true,
+        "https://chat.example.com/accounts/send_confirm/?email=new@example.com": true,
+        "https://chat.example.com/accounts/do_confirm/abcdefghijklmnopqrstu234": true,
+        "https://chat.example.com/join/abcdefghijklmnopqrstu234/": true,
+        "https://chat.example.com/": false,
+        "https://chat.example.com/#login/": false,
+        "https://chat.example.com/accounts/register/": false,
+        "https://chat.example.com/accounts/password/reset/": false,
+        "https://login.example.com/login/": false,
+        "": false,
+    };
+    for (const [page_url, is_expected] of Object.entries(pages)) {
+        assert.equal(has_nothing_to_lose({organization_url, page_url}), is_expected, page_url);
     }
 });
 

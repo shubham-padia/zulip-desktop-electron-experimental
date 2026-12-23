@@ -1,3 +1,5 @@
+import {parse_invitation} from "./server_settings.ts";
+
 type LinkAction = "open_here" | "open_in_browser";
 
 // Decides what to do when a page itself navigates somewhere else, for example
@@ -36,7 +38,7 @@ export function is_web_app_link(organization_url: string, target_url: string): b
 }
 
 // Zulip sends everyone who is not logged in to a page below one of these.
-const LOGIN_PATHS = ["/login/", "/accounts/", "/join/"];
+const LOGIN_PATHS = ["/login/", "/accounts/", "/join/", "/register/"];
 
 // Also a page on another site, because an organization can log people in there.
 export function is_login_page({
@@ -50,6 +52,43 @@ export function is_login_page({
     return (
         url?.origin !== new URL(organization_url).origin ||
         LOGIN_PATHS.some((login_path) => url.pathname.startsWith(login_path))
+    );
+}
+
+// Whether a page tells the user to look for the email that Zulip sent, with the
+// link that goes on.
+export function is_waiting_for_email({
+    organization_url,
+    page_url,
+}: {
+    organization_url: string;
+    page_url: string;
+}): boolean {
+    const url = URL.parse(page_url);
+    return (
+        url?.origin === new URL(organization_url).origin &&
+        url.pathname === "/accounts/send_confirm/"
+    );
+}
+
+// Whether an invitation can replace a page of somebody who is not logged in.
+// Zulip's other pages can have the form for a new account.
+export function has_nothing_to_lose({
+    organization_url,
+    page_url,
+}: {
+    organization_url: string;
+    page_url: string;
+}): boolean {
+    const url = URL.parse(page_url);
+    return (
+        url?.origin === new URL(organization_url).origin &&
+        (url.pathname === "/login/" ||
+            // This only asks for an email address, as an invitation does.
+            url.pathname === "/register/" ||
+            is_waiting_for_email({organization_url, page_url}) ||
+            // These stay when an invitation has expired.
+            parse_invitation(page_url, organization_url) !== undefined)
     );
 }
 

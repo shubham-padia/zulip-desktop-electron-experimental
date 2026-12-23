@@ -366,6 +366,14 @@ async function connect(
         let url = found?.url;
         if (url === undefined) {
             const result = await desktop_app.find_organization({address});
+            if (
+                result.status === "already_added" &&
+                is_wanted() &&
+                (await desktop_app.open_invitation({address}))
+            ) {
+                close_add_organization_page();
+                return undefined;
+            }
             if (result.status !== "found") {
                 return result;
             }
@@ -388,7 +396,7 @@ async function add_account(organization_id: string): Promise<void> {
     redraw();
     let problem: Problem | undefined = {status: "unknown"};
     try {
-        problem = await finish(desktop_app.add_account({organization_id}));
+        problem = await finish(desktop_app.add_account({organization_id, address}));
     } catch (error) {
         console.error(error);
     }

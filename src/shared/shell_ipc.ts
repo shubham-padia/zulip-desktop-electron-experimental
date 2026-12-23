@@ -133,8 +133,12 @@ export type ShellRequests = {
     // address that led to it.  That can be an invitation, which this opens.
     // Returns why the organization could not be saved, or null.
     add_organization: {params: {url: string; address: string}; result: SaveFailure | null};
-    // Adds the server of this organization once more, for another login.
-    add_account: {params: {organization_id: string}; result: SaveFailure | null};
+    // Opens the invitation at this address in an organization that is already
+    // there.  Returns false if there is none, or if the user is not logged out.
+    open_invitation: {params: {address: string}; result: boolean};
+    // Adds the server of this organization once more, for another login.  The
+    // address can be an invitation for that, which this opens.
+    add_account: {params: {organization_id: string; address: string}; result: SaveFailure | null};
     // For when the computer is online again.
     retry_failed_connections: {params: undefined; result: undefined};
     retry_connection: {params: {organization_id: string}; result: undefined};
@@ -203,7 +207,8 @@ export const shell_request_schemas: {
     get_languages: z.undefined(),
     find_organization: z.object({address: z.string()}),
     add_organization: z.object({url: z.string(), address: z.string()}),
-    add_account: z.object({organization_id: z.string()}),
+    open_invitation: z.object({address: z.string()}),
+    add_account: z.object({organization_id: z.string(), address: z.string()}),
     retry_failed_connections: z.undefined(),
     retry_connection: z.object({organization_id: z.string()}),
     set_active_organization: z.object({organization_id: z.string()}),

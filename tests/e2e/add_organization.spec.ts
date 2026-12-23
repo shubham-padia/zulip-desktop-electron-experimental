@@ -122,6 +122,98 @@ test("opens an invitation once", async ({app, shell}) => {
     await server.stop();
 });
 
+test("opens an invitation to an organization where nobody is logged in", async ({
+    app,
+    shell,
+    servers,
+}) => {
+    const {url} = servers[0]!;
+    const invitation = `${url}/join/abcdefghijklmnopqrstu234/`;
+    const page = await wait_for_page(app, url);
+    const add_button = shell.getByRole("button", {name: "Add organization"});
+
+    // Here the user could be writing a message.
+    await add_button.click();
+    await submit(shell, invitation);
+    await expect(shell.getByRole("alert")).toContainText("already connected");
+    expect(page.url()).toBe(`${url}/`);
+    await shell.getByRole("button", {name: "Open it"}).click();
+
+    await page.goto(`${url}/login/`);
+    await add_button.click();
+    await submit(shell, url);
+    await expect(shell.getByRole("alert")).toContainText("already connected");
+    await submit(shell, invitation);
+    await expect(shell.getByLabel("Organization URL")).toBeHidden();
+    await page.waitForURL(invitation);
+    await expect(shell.getByRole("button", {name: "Example"})).toHaveCount(1);
+});
+
+test("opens no invitation in a page that is not ready", async ({app, shell, servers}) => {
+    const [server] = servers;
+    const {url} = server!;
+    const invitation = `${url}/join/abcdefghijklmnopqrstu234/`;
+    const page = await wait_for_page(app, url);
+    await page.goto(`${url}/login/`);
+
+    // The user may have just logged in.
+    const answer = Promise.withResolvers<undefined>();
+    server!.page_gate = answer.promise;
+    const loading = page.goto(`${url}/`);
+    await expect(shell.getByRole("button", {name: "Loading"})).toBeVisible();
+    await shell.getByRole("button", {name: "Add organization"}).click();
+    await submit(shell, invitation);
+    await expect(shell.getByRole("alert")).toContainText("already connected");
+    answer.resolve(undefined);
+    await loading;
+    expect(page.url()).toBe(`${url}/`);
+
+    // Once the server works again, this page comes back.
+    server!.broken_paths.add("/login/");
+    await page.goto(`${url}/login/`);
+    await expect
+        .poll(async () => {
+            const {organizations} = await shell.evaluate(async () => desktop_app.get_state());
+            return organizations[0]!.connection.status;
+        })
+        .not.toBe("ready");
+    await submit(shell, invitation);
+    await expect(shell.getByRole("alert")).toContainText("already connected");
+});
+
+test("opens the link from Zulip's email where the user signed up", async ({
+    app,
+    shell,
+    servers,
+}) => {
+    const {url} = servers[0]!;
+    const link = `${url}/accounts/do_confirm/abcdefghijklmnopqrstu234`;
+    const first_page = await wait_for_page(app, url);
+    await shell.getByRole("button", {name: "Add organization"}).click();
+    await submit(shell, `${url}/join/abcdefghijklmnopqrstu234/`);
+    await shell.getByRole("button", {name: "Add another account"}).click();
+    const second_page = await wait_for_page(app, `${url}/join/`);
+    // The login of the first account has expired.
+    await first_page.goto(`${url}/login/`);
+    await second_page.goto(`${url}/accounts/send_confirm/?email=new@example.com`);
+
+    await shell.getByRole("button", {name: "Add organization"}).click();
+    await submit(shell, link);
+    await second_page.waitForURL(link);
+    expect(first_page.url()).toBe(`${url}/login/`);
+});
+
+test("opens an invitation for another account", async ({app, shell, servers}) => {
+    const {url} = servers[0]!;
+    const invitation = `${url}/join/abcdefghijklmnopqrstu234/`;
+    const page = await wait_for_page(app, url);
+    await shell.getByRole("button", {name: "Add organization"}).click();
+    await submit(shell, invitation);
+    await shell.getByRole("button", {name: "Add another account"}).click();
+    await wait_for_page(app, invitation);
+    expect(page.url()).toBe(`${url}/`);
+});
+
 test("looks for accounts on the server that the user typed", async ({app, shell, servers}) => {
     const server = new FakeZulipServer("New organization");
     await server.start();
