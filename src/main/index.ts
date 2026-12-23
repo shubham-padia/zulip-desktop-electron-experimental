@@ -94,7 +94,7 @@ function report_incomplete_reset(errors: unknown[]): void {
     console.error("Could not delete everything during a reset.", errors);
     if (!app.commandLine.hasSwitch(HIDDEN_SWITCH)) {
         dialog.showErrorBox(
-            $t({defaultMessage: "Zulip could not delete everything"}),
+            $t({defaultMessage: "Zulip couldn't delete everything"}),
             $t(
                 {
                     defaultMessage:
@@ -318,7 +318,7 @@ async function report_undeleted_data(window: BrowserWindow): Promise<void> {
     await wait_for_focus(window);
     await dialog.showMessageBox(window, {
         type: "warning",
-        message: $t({defaultMessage: "Zulip could not delete everything"}),
+        message: $t({defaultMessage: "Zulip couldn't delete everything"}),
         detail: $t({
             defaultMessage:
                 "Some logins may still be on this computer. Zulip will try again the next time it starts.",
@@ -404,7 +404,7 @@ function import_problem(zulip_desktop_directory: string): StartProblem {
         detail: $t(
             {
                 defaultMessage:
-                    "Zulip could not import everything from its previous version. You can add the missing organizations again. The old list is still in {directory}.",
+                    "Zulip couldn't import everything from its previous version. You can add the missing organizations again. The old list is still in {directory}.",
             },
             {directory: isolate(zulip_desktop_directory)},
         ),
@@ -772,7 +772,7 @@ async function exit_after_failure(error: unknown): Promise<void> {
     if (!app.commandLine.hasSwitch(HIDDEN_SWITCH)) {
         // Before that, Linux has no dialogs.
         await app.whenReady();
-        dialog.showErrorBox($t({defaultMessage: "Zulip could not start"}), String(error));
+        dialog.showErrorBox($t({defaultMessage: "Zulip couldn't start"}), String(error));
     }
     app.exit(1);
 }
