@@ -196,6 +196,15 @@ test("disconnects an organization", async ({app, shell}) => {
     ).toBeFocused();
 });
 
+test("a long translation of the title stays in the sidebar", async ({shell}) => {
+    await shell.getByRole("button", {name: "Settings", exact: true}).click();
+    const sidebar = shell.getByRole("navigation", {name: "App settings"});
+    await sidebar.getByText("App settings").evaluate((title) => {
+        title.textContent = "Configuración de la aplicación";
+    });
+    expect(await sidebar.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+});
+
 test("notices when it cannot save to the folder for downloads", async ({
     app,
     shell,
