@@ -79,6 +79,10 @@ test("switches between organizations, in both directions", async ({app, shell}) 
 test("opens the form to add an organization, and leaves it", async ({app, shell}) => {
     await record_window_shown(app);
     await wait_for_open_page(app);
+    await click_menu_item(app, "App settings");
+    // The Tab key goes on from there, and a screen reader says where it is.
+    await expect(shell.getByRole("main", {name: "General"})).toBeFocused();
+
     await click_menu_item(app, "Add organization");
     await expect(shell.getByLabel("Organization URL")).toBeVisible();
     // This would change an organization that the user cannot see.

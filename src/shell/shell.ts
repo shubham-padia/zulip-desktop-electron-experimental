@@ -205,6 +205,9 @@ function follow_page(page: Page): void {
         focus_address();
     } else if (page === "organization") {
         reset_add_organization_page();
+    } else if (document.activeElement === document.body) {
+        // The user came from the menu.
+        pane.querySelector("main")!.focus();
     }
 }
 
