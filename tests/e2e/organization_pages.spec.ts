@@ -4,6 +4,7 @@ import {
     expect,
     get_web_contents,
     pretend_window_is_focused,
+    record_focus_calls,
     start_app,
     stop_app,
     test,
@@ -213,36 +214,27 @@ test("the page gets the keyboard when the user comes back", async ({app, shell, 
 
 test("the page gets the keyboard after a button of the shell", async ({app, shell, servers}) => {
     const page = await wait_for_shown_page(app, servers[0]!.url);
-    const focus_calls = await app.evaluateHandle(({BrowserWindow, webContents}, url) => {
-        const record = {count: 0};
-        // The window of a test never has the focus.
-        BrowserWindow.getAllWindows()[0]!.isFocused = () => true;
-        webContents
-            .getAllWebContents()
-            .find((contents) => contents.getURL().startsWith(url))!.focus = () => {
-            record.count += 1;
-        };
-        return record;
-    }, servers[0]!.url);
+    await pretend_window_is_focused(app);
+    const focus_calls = await record_focus_calls(app, servers[0]!.url);
     await shell.getByRole("button", {name: "First"}).click();
-    await expect.poll(async () => (await focus_calls.jsonValue()).count).toBe(1);
+    await expect.poll(focus_calls).toBe(1);
     await shell.getByRole("button", {name: "Reload"}).click();
-    await expect.poll(async () => (await focus_calls.jsonValue()).count).toBe(2);
+    await expect.poll(focus_calls).toBe(2);
     await shell.getByRole("button", {name: "Do not disturb"}).click();
-    await expect.poll(async () => (await focus_calls.jsonValue()).count).toBe(3);
+    await expect.poll(focus_calls).toBe(3);
 
     await page.evaluate(() => {
         window.location.hash = "#recent";
     });
     await shell.getByRole("button", {name: "Go back"}).click();
-    await expect.poll(async () => (await focus_calls.jsonValue()).count).toBe(4);
+    await expect.poll(focus_calls).toBe(4);
 
     // Whoever uses the keyboard may want to press the button again.
     const do_not_disturb = shell.getByRole("button", {name: "Do not disturb"});
     await do_not_disturb.press("Space");
     await expect(do_not_disturb).toHaveAttribute("aria-pressed", "false");
     await expect(do_not_disturb).toBeFocused();
-    expect((await focus_calls.jsonValue()).count).toBe(4);
+    expect(await focus_calls()).toBe(4);
 });
 
 test("a hidden page gives the keyboard back to the page on screen", async ({app, servers}) => {
@@ -250,26 +242,14 @@ test("a hidden page gives the keyboard back to the page on screen", async ({app,
     await wait_for_shown_page(app, first_server.url);
     const page = await wait_for_page(app, second_server.url);
     await pretend_window_is_focused(app);
-    const record = await app.evaluateHandle(
-        ({webContents}, {shown_url, hidden_url}) => {
-            const find = (url: string): Electron.WebContents =>
-                webContents
-                    .getAllWebContents()
-                    .find((contents) => contents.getURL().startsWith(url))!;
-            const new_record = {focus_count: 0};
-            find(shown_url).focus = () => {
-                new_record.focus_count += 1;
-            };
-            // Electron says this on macOS when a page that crashed loads again.
-            find(hidden_url).isFocused = () => true;
-            return new_record;
-        },
-        {shown_url: first_server.url, hidden_url: second_server.url},
-    );
+    const focus_calls = await record_focus_calls(app, first_server.url);
+    // Electron says this on macOS when a page that crashed loads again.
+    const web_contents = await get_web_contents(app, second_server.url);
+    await web_contents.evaluate((contents) => {
+        contents.isFocused = () => true;
+    });
     await page.reload();
-    await expect
-        .poll(async () => record.evaluate(({focus_count}) => focus_count))
-        .toBeGreaterThan(0);
+    await expect.poll(focus_calls).toBeGreaterThan(0);
 });
 
 test("notices a new name when a page loads", async ({app, shell, servers}) => {
@@ -433,13 +413,7 @@ test("the shell gets the keyboard when the page on screen closes itself", async 
     const shown_page = await wait_for_shown_page(app, servers[0]!.url);
     const hidden_page = await wait_for_page(app, servers[1]!.url);
     await pretend_window_is_focused(app);
-    const record = await app.evaluateHandle(({BrowserWindow}) => {
-        const new_record = {focus_count: 0};
-        BrowserWindow.getAllWindows()[0]!.webContents.focus = () => {
-            new_record.focus_count += 1;
-        };
-        return new_record;
-    });
+    const focus_calls = await record_focus_calls(app, "app://shell");
     for (const [page, expected_calls] of [
         [hidden_page, 0],
         [shown_page, 1],
@@ -451,9 +425,7 @@ test("the shell gets the keyboard when the page on screen closes itself", async 
             }, 0);
         });
         await closed;
-        await expect
-            .poll(async () => record.evaluate(({focus_count}) => focus_count))
-            .toBe(expected_calls);
+        await expect.poll(focus_calls).toBe(expected_calls);
     }
 });
 

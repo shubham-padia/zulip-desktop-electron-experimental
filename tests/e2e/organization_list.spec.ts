@@ -8,8 +8,10 @@ import {
     test as base,
     expect,
     get_web_contents,
+    pretend_shell_is_focused,
     pretend_window_is_focused,
     read_start_messages,
+    record_focus_order,
     wait_for_page,
     wait_for_shown_page,
 } from "./lib/fixtures.ts";
@@ -324,44 +326,31 @@ test("Escape ends a drag", async ({shell}) => {
 test("dragging gives the focus back to the page", async ({app, shell, servers}) => {
     await wait_for_shown_page(app, servers[0]!.url);
     await pretend_window_is_focused(app);
-    const focused = await app.evaluateHandle(({BrowserWindow, webContents}) => {
-        const names: string[] = [];
-        const shell_contents = BrowserWindow.getAllWindows()[0]!.webContents;
-        for (const contents of webContents.getAllWebContents()) {
-            contents.focus = () => {
-                names.push(contents === shell_contents ? "shell" : "page");
-            };
-        }
-        return names;
-    });
-    const pretend_shell_is_focused = async (is_focused: boolean): Promise<void> =>
-        shell.evaluate((has_focus) => {
-            document.hasFocus = () => has_focus;
-        }, is_focused);
+    const focused = await record_focus_order(app);
     const rows = shell.locator(".org");
 
-    await pretend_shell_is_focused(false);
+    await pretend_shell_is_focused(shell, false);
     await drag_by(rows.nth(1), -50);
     await expect(rows.nth(1)).toBeFocused();
-    await expect.poll(async () => focused.jsonValue()).toEqual(["shell"]);
+    await expect.poll(focused).toEqual(["shell"]);
     await shell.mouse.up();
-    await expect.poll(async () => focused.jsonValue()).toEqual(["shell", "page"]);
+    await expect.poll(focused).toEqual(["shell", "page"]);
     await expect(rows.nth(0)).toHaveAccessibleName("Second");
 
     await drag_by(rows.nth(1), -50);
     await shell.keyboard.press("Escape");
-    await expect.poll(async () => focused.jsonValue()).toEqual(["shell", "page", "shell", "page"]);
+    await expect.poll(focused).toEqual(["shell", "page", "shell", "page"]);
     await shell.mouse.up();
 
     // The press itself has moved the focus to the shell.
-    await pretend_shell_is_focused(true);
+    await pretend_shell_is_focused(shell, true);
     await rows.nth(1).hover();
     await shell.evaluate(() => window.dispatchEvent(new Event("focus")));
     await shell.mouse.down();
     await shell.mouse.move(0, 0);
     await shell.mouse.up();
     await expect(rows.nth(0)).toHaveAccessibleName("First");
-    await expect.poll(async () => (await focused.jsonValue()).slice(4)).toEqual(["shell", "page"]);
+    await expect.poll(async () => (await focused()).slice(4)).toEqual(["shell", "page"]);
 
     // The user was in the rail already.
     await drag_by(rows.nth(1), -50);
@@ -369,7 +358,7 @@ test("dragging gives the focus back to the page", async ({app, shell, servers}) 
     await expect(rows.nth(0)).toHaveAccessibleName("Second");
     // The answer comes after those to all earlier requests.
     await shell.evaluate(async () => desktop_app.get_state());
-    expect((await focused.jsonValue()).slice(6)).toEqual(["shell"]);
+    expect((await focused()).slice(6)).toEqual(["shell"]);
 });
 
 test("drops an organization if the release of the button got lost", async ({shell}) => {

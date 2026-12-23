@@ -5,6 +5,7 @@ import {
     expect,
     get_web_contents,
     pretend_window_is_focused,
+    record_focus_calls,
     show_state,
     test,
     wait_for_page,
@@ -325,19 +326,13 @@ test("the shell gets the keyboard when a page crashes", async ({
     const {url} = servers[0]!;
     await wait_for_shown_page(app, url);
     await pretend_window_is_focused(app);
-    const focus_calls = await app.evaluateHandle(({BrowserWindow, webContents}, page_url) => {
-        const record = {count: 0};
-        BrowserWindow.getAllWindows()[0]!.webContents.focus = () => {
-            record.count += 1;
-        };
-        webContents
-            .getAllWebContents()
-            .find((contents) => contents.getURL().startsWith(page_url))!
-            .forcefullyCrashRenderer();
-        return record;
-    }, url);
+    const focus_calls = await record_focus_calls(app, "app://shell");
+    const web_contents = await get_web_contents(app, url);
+    await web_contents.evaluate((contents) => {
+        contents.forcefullyCrashRenderer();
+    });
     await expect(shell.getByRole("heading", {name: "Stopped working"})).toBeVisible();
-    await expect.poll(async () => (await focus_calls.jsonValue()).count).toBeGreaterThan(0);
+    await expect.poll(focus_calls).toBeGreaterThan(0);
 });
 
 test("leaves an address that keeps crashing", async ({app, shell, servers, app_errors}) => {
@@ -420,22 +415,14 @@ test("waits for a page that does not respond", async ({app, shell, servers}) => 
 test("recovers without taking the focus", async ({app, shell, servers}) => {
     const [server] = servers;
     const page = await wait_for_page(app, server!.url);
-    const focus_calls = await app.evaluateHandle(({webContents}, url) => {
-        const record = {count: 0};
-        webContents
-            .getAllWebContents()
-            .find((contents) => contents.getURL().startsWith(url))!.focus = () => {
-            record.count += 1;
-        };
-        return record;
-    }, server!.url);
+    const focus_calls = await record_focus_calls(app, server!.url);
     const retry_button = shell.getByRole("button", {name: "Try now"});
     server!.status = 503;
     await page.reload();
     await expect(retry_button).toBeVisible();
     server!.status = 200;
     await expect(retry_button).toBeHidden();
-    expect((await focus_calls.jsonValue()).count).toBe(0);
+    expect(await focus_calls()).toBe(0);
 });
 
 test("forgets a page that crashes while it closes", async ({app, shell, servers, app_errors}) => {

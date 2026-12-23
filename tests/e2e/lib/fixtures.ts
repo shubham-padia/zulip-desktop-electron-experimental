@@ -277,6 +277,48 @@ export async function pretend_window_is_focused(app: ElectronApplication): Promi
     });
 }
 
+// Counts how often the app gives the keyboard to the shell or to a page, instead
+// of doing it.
+export async function record_focus_calls(
+    app: ElectronApplication,
+    origin: string,
+): Promise<() => Promise<number>> {
+    const web_contents = await get_web_contents(app, origin);
+    const record = await web_contents.evaluateHandle((contents) => {
+        const new_record = {count: 0};
+        contents.focus = () => {
+            new_record.count += 1;
+        };
+        return new_record;
+    });
+    return async () => record.evaluate(({count}) => count);
+}
+
+// Like record_focus_calls, but for the shell and all pages.  Returns "shell" or
+// "page" for each call.
+export async function record_focus_order(
+    app: ElectronApplication,
+): Promise<() => Promise<string[]>> {
+    const names = await app.evaluateHandle(({BrowserWindow, webContents}) => {
+        const new_names: string[] = [];
+        const shell_contents = BrowserWindow.getAllWindows()[0]!.webContents;
+        for (const contents of webContents.getAllWebContents()) {
+            contents.focus = () => {
+                new_names.push(contents === shell_contents ? "shell" : "page");
+            };
+        }
+        return new_names;
+    });
+    return async () => names.jsonValue();
+}
+
+// Makes the shell believe that it has the keyboard, or that a page has it.
+export async function pretend_shell_is_focused(shell: Page, is_focused: boolean): Promise<void> {
+    await shell.evaluate((has_focus) => {
+        document.hasFocus = () => has_focus;
+    }, is_focused);
+}
+
 // Collects the links that the app opens in the browser, instead of opening
 // them.  Pretends that the user is in the window, because the app ignores links
 // otherwise.

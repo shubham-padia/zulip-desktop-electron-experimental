@@ -9,7 +9,10 @@ import {
     expect,
     get_web_contents,
     make_read_only,
+    pretend_shell_is_focused,
     pretend_window_is_focused,
+    record_focus_calls,
+    record_focus_order,
     record_opened_links,
     record_window_shown,
     test,
@@ -91,20 +94,9 @@ test("switches between organizations, in both directions", async ({app, shell}) 
 test("F6 moves the keyboard between the rail and the page", async ({app, shell, servers}) => {
     await wait_for_shown_page(app, servers[0]!.url);
     await pretend_window_is_focused(app);
-    const focused = await app.evaluateHandle(({BrowserWindow, webContents}) => {
-        const names: string[] = [];
-        const shell_contents = BrowserWindow.getAllWindows()[0]!.webContents;
-        for (const contents of webContents.getAllWebContents()) {
-            contents.focus = () => {
-                names.push(contents === shell_contents ? "shell" : "page");
-            };
-        }
-        return names;
-    });
+    const focused = await record_focus_order(app);
     const press_f6 = async (is_shell_focused: boolean): Promise<void> => {
-        await shell.evaluate((has_focus) => {
-            document.hasFocus = () => has_focus;
-        }, is_shell_focused);
+        await pretend_shell_is_focused(shell, is_shell_focused);
         await app.evaluate(({Menu}) => {
             const item = Menu.getApplicationMenu()!
                 .items.flatMap((menu) => menu.submenu?.items ?? [])
@@ -116,9 +108,9 @@ test("F6 moves the keyboard between the rail and the page", async ({app, shell, 
 
     await press_f6(false);
     await expect(first_button).toBeFocused();
-    await expect.poll(async () => focused.jsonValue()).toEqual(["shell"]);
+    await expect.poll(focused).toEqual(["shell"]);
     await press_f6(true);
-    await expect.poll(async () => focused.jsonValue()).toEqual(["shell", "page"]);
+    await expect.poll(focused).toEqual(["shell", "page"]);
 
     // The app's own pages have the keyboard at once.
     await shell.getByRole("button", {name: "Settings", exact: true}).click();
@@ -151,17 +143,9 @@ test("the settings get the focus after the user worked in an organization", asyn
 test("the page gets the keyboard after a hard reload", async ({app, servers}) => {
     await wait_for_shown_page(app, servers[0]!.url);
     await pretend_window_is_focused(app);
-    const focus_calls = await app.evaluateHandle(({webContents}, url) => {
-        const record = {count: 0};
-        webContents
-            .getAllWebContents()
-            .find((contents) => contents.getURL().startsWith(url))!.focus = () => {
-            record.count += 1;
-        };
-        return record;
-    }, servers[0]!.url);
+    const focus_calls = await record_focus_calls(app, servers[0]!.url);
     await click_menu_item(app, "Hard reload");
-    await expect.poll(async () => (await focus_calls.jsonValue()).count).toBeGreaterThan(0);
+    await expect.poll(focus_calls).toBeGreaterThan(0);
 });
 
 test("opens the form to add an organization, and leaves it", async ({app, shell}) => {
