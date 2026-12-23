@@ -123,6 +123,29 @@ test("refuses anything but a small picture", async (t) => {
     }
 });
 
+test("shows the icon of an organization before the user adds it", async (t) => {
+    const {directory, organizations} = set_up(t);
+    const icons = new OrganizationIcons({directory, organizations, fetch: fetch_png});
+    await once(icons, "change");
+    assert.equal(await icons.fetch_file_name(null), null);
+    const name = await icons.fetch_file_name(SECOND_ICON);
+    assert.ok(name !== null);
+    assert.equal(fs.readFileSync(path.join(directory, name), "utf8"), `icon at ${SECOND_ICON}`);
+});
+
+test("does not wait long for an icon that the user could do without", async (t) => {
+    t.mock.timers.enable({apis: ["setTimeout"]});
+    const {directory, organizations} = set_up(t);
+    const icons = new OrganizationIcons({
+        directory,
+        organizations,
+        fetch: async () => new Promise(() => undefined),
+    });
+    const name = icons.fetch_file_name(SECOND_ICON);
+    t.mock.timers.tick(5000);
+    assert.equal(await name, null);
+});
+
 test("does not ask again at once after a failure", async (t) => {
     t.mock.method(console, "error", () => undefined);
     let now = 0;
