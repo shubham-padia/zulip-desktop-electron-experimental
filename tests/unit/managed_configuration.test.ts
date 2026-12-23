@@ -4,7 +4,10 @@ import path from "node:path";
 import {type TestContext, test} from "node:test";
 import {inspect} from "node:util";
 
-import {read_managed_configuration} from "../../src/main/managed_configuration.ts";
+import {
+    managed_configuration_path,
+    read_managed_configuration,
+} from "../../src/main/managed_configuration.ts";
 
 import {make_temporary_directory} from "./lib/temporary_directory.ts";
 
@@ -25,6 +28,16 @@ test("reads the names that zulip-desktop uses", (t) => {
         organization_addresses: ["https://chat.example.com"],
         is_damaged: false,
     });
+});
+
+test("looks where administrators put the file for zulip-desktop", () => {
+    const unix_path = "/etc/zulip-desktop-config/global_config.json";
+    assert.equal(managed_configuration_path("darwin"), unix_path);
+    assert.equal(managed_configuration_path("linux"), unix_path);
+    assert.equal(
+        managed_configuration_path("win32"),
+        String.raw`C:\Program Files\Zulip-Desktop-Config\global_config.json`,
+    );
 });
 
 test("most computers have no such file", (t) => {
@@ -62,7 +75,13 @@ test("allows no traffic and no updates if it cannot read the file", (t) => {
     // This is a folder.
     assert.deepEqual(read_managed_configuration(make_temporary_directory(t)), damaged);
     assert.equal(log_error.mock.callCount(), 4);
-    assert.doesNotMatch(JSON.stringify(log_error.mock.calls), /secret/);
+    // JSON.stringify() would leave out the text of an error.
+    const log = inspect(
+        log_error.mock.calls.map((call) => call.arguments),
+        {depth: null},
+    );
+    assert.match(log, /not JSON/);
+    assert.doesNotMatch(log, /secret/);
 });
 
 test("does not ignore a value of the wrong type", (t) => {

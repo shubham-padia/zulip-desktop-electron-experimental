@@ -43,6 +43,18 @@ test("adds the organizations in order, once", async (t) => {
     assert.equal(store.organizations.length, 2);
 });
 
+test("leaves out an address that is not valid", async (t) => {
+    const log_error = t.mock.method(console, "error", () => undefined);
+    const store = make_store(t);
+    const addresses = ["https://", "https://a.example.com"];
+    await new ManagedOrganizations(fetch, store, addresses).add_missing();
+    assert.deepEqual(urls(store), ["https://a.example.com"]);
+    assert.deepEqual(
+        log_error.mock.calls.map((call) => call.arguments),
+        [["The administrator chose an address that is not valid."]],
+    );
+});
+
 test("does not take a short name for an organization on Zulip Cloud", async (t) => {
     const store = make_store(t);
     await new ManagedOrganizations(fetch, store, ["zulip"]).add_missing();
