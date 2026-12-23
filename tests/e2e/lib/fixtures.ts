@@ -319,6 +319,40 @@ export async function pretend_shell_is_focused(shell: Page, is_focused: boolean)
     }, is_focused);
 }
 
+type RecordedMenus = {
+    count: () => Promise<number>;
+    // These are about the menu that opened last.
+    items: () => Promise<{label: string; enabled: boolean}[]>;
+    labels: () => Promise<string[]>;
+    click: (label: string) => Promise<void>;
+};
+
+// Collects the context menus that the app opens, instead of showing them.
+export async function record_menus(app: ElectronApplication): Promise<RecordedMenus> {
+    const record = await app.evaluateHandle(({Menu}) => {
+        const menus: Electron.Menu[] = [];
+        Menu.prototype.popup = function popup(this: Electron.Menu) {
+            menus.push(this);
+        };
+        return menus;
+    });
+    const items: RecordedMenus["items"] = async () =>
+        record.evaluate((menus) =>
+            (menus.at(-1)?.items ?? []).map(({label, enabled}) => ({label, enabled})),
+        );
+    return {
+        count: async () => record.evaluate((menus) => menus.length),
+        items,
+        labels: async () => (await items()).map(({label}) => label),
+        async click(label) {
+            await record.evaluate((menus, chosen_label) => {
+                const item = menus.at(-1)!.items.find(({label}) => label === chosen_label)!;
+                Reflect.apply(item.click, item, []);
+            }, label);
+        },
+    };
+}
+
 // Collects the links that the app opens in the browser, instead of opening
 // them.  Pretends that the user is in the window, because the app ignores links
 // otherwise.

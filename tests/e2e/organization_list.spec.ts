@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
-import type {ElectronApplication, Locator, Page} from "@playwright/test";
+import type {Locator, Page} from "@playwright/test";
 
 import {
     answer_questions,
@@ -12,6 +12,7 @@ import {
     pretend_window_is_focused,
     read_start_messages,
     record_focus_order,
+    record_menus,
     wait_for_page,
     wait_for_shown_page,
 } from "./lib/fixtures.ts";
@@ -100,34 +101,6 @@ test("opens another organization without showing the old one", async ({shell, se
     );
     expect(await titles_from_form()).not.toContain("Zulip - Second");
 });
-
-type MenuItem = {label: string; enabled: boolean};
-
-// Keeps the menus that the app opens, instead of showing them.
-async function record_menus(app: ElectronApplication): Promise<{
-    items: () => Promise<MenuItem[]>;
-    click: (label: string) => Promise<void>;
-}> {
-    const record = await app.evaluateHandle(({Menu}) => {
-        const new_record: {menu: Electron.Menu | undefined} = {menu: undefined};
-        Menu.prototype.popup = function (this: Electron.Menu) {
-            new_record.menu = this;
-        };
-        return new_record;
-    });
-    return {
-        items: async () =>
-            record.evaluate(({menu}) =>
-                (menu?.items ?? []).map(({label, enabled}) => ({label, enabled})),
-            ),
-        async click(label) {
-            await record.evaluate(({menu}, chosen_label) => {
-                const chosen_item = menu!.items.find(({label}) => label === chosen_label)!;
-                Reflect.apply(chosen_item.click, chosen_item, []);
-            }, label);
-        },
-    };
-}
 
 test("organizations have a menu", async ({app, shell, servers}) => {
     const second_page = await wait_for_page(app, servers[1]!.url);

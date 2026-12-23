@@ -1,34 +1,8 @@
 import type {ElectronApplication} from "@playwright/test";
 
-import {expect, get_web_contents, test, wait_for_page} from "./lib/fixtures.ts";
+import {expect, get_web_contents, record_menus, test, wait_for_page} from "./lib/fixtures.ts";
 
 test.use({organization_names: ["Example", "Other"]});
-
-// Collects the menus that the app opens, instead of showing them.
-async function record_menus(app: ElectronApplication): Promise<{
-    count: () => Promise<number>;
-    labels: () => Promise<string[]>;
-    click: (label: string) => Promise<void>;
-}> {
-    const record = await app.evaluateHandle(({Menu}) => {
-        const menus: Electron.Menu[] = [];
-        Menu.prototype.popup = function popup(this: Electron.Menu) {
-            menus.push(this);
-        };
-        return menus;
-    });
-    return {
-        count: async () => record.evaluate((menus) => menus.length),
-        labels: async () =>
-            record.evaluate((menus) => (menus.at(-1)?.items ?? []).map(({label}) => label)),
-        async click(wanted_label) {
-            await record.evaluate((menus, wanted_label) => {
-                const found = menus.at(-1)!.items.find(({label}) => label === wanted_label)!;
-                Reflect.apply(found.click, found, []);
-            }, wanted_label);
-        },
-    };
-}
 
 async function record_copied_text(app: ElectronApplication): Promise<() => Promise<string[]>> {
     const record = await app.evaluateHandle(({clipboard}) => {
