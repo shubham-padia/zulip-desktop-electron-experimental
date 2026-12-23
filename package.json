@@ -18,7 +18,7 @@
     "lint-fix": "node tools/extract-strings.ts && eslint --fix . && stylelint --fix \"src/**/*.css\" && prettier --write --log-level=warn .",
     "package": "node --run build && electron-builder --dir --publish=never --config.mac.identity=null",
     "start": "node --run build && electron .",
-    "test": "node --test \"tests/unit/**/*.test.ts\"",
+    "test": "node --import ./tests/unit/lib/strict.ts --test \"tests/unit/**/*.test.ts\"",
     "test-e2e": "node --run build && playwright test --project=source",
     "test-wayland": "node --run build && tools/with-wayland playwright test --project=wayland",
     "test-keyboard": "node --run build && playwright test --project=keyboard",

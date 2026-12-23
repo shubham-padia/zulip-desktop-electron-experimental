@@ -16,6 +16,9 @@ paths:
 - Check that each new test fails when the change is reverted.
 - An end-to-end test fails if the app logs an error. If the error belongs to
   the test, name it with `app_errors.expect()`.
+- A unit test fails if the app logs an error, or if nothing calls a
+  function that the test replaced with `t.mock.method()`. A test that
+  expects an error replaces `console.error()`.
 - Tests never touch the internet. Run a fake Zulip server on localhost.
 - Tests never use the developer's profile, keychain or running app.
 - Never wait for a fixed time. Wait for a condition, or use a fake clock.
