@@ -48,6 +48,12 @@ jobs:
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Run end-to-end tests
         run: ${{ runner.os == 'Linux' && env.WITH_SCREEN || '' }} node --run test-e2e
+      - name: Show the window under Wayland
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends weston
+          node --run test-wayland
       - name: Package the app and start it
         run: ${{ runner.os == 'Linux' && env.WITH_SCREEN || '' }} node --run test-package
 

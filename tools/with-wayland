@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Runs a command with a Wayland screen that nobody sees, like xvfb-run for X11.
+set -euo pipefail
+
+XDG_RUNTIME_DIR=$(mktemp -d)
+export XDG_RUNTIME_DIR WAYLAND_DISPLAY=wayland-test
+weston --backend=headless --socket="$WAYLAND_DISPLAY" --idle-time=0 &
+weston=$!
+trap 'kill "$weston" || true; wait "$weston" || true; rm -rf "$XDG_RUNTIME_DIR"' EXIT
+until [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ]; do
+    kill -0 "$weston"
+    sleep 0.1
+done
+# Nothing may open on the real screen.
+unset DISPLAY
+"$@"

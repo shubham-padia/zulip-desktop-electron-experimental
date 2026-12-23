@@ -111,3 +111,4 @@ Administrators have their own file. See
   load there, so keep decisions in modules that do not.
 - `tests/e2e/` starts the built app with Playwright and a fake Zulip server. The
   window stays hidden, so that the tests can run while you work.
+  `wayland.spec.ts` shows it, on a screen that nobody sees.

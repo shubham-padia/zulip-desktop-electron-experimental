@@ -20,6 +20,7 @@
     "start": "node --run build && electron .",
     "test": "node --test \"tests/unit/**/*.test.ts\"",
     "test-e2e": "node --run build && playwright test --project=source",
+    "test-wayland": "node --run build && tools/with-wayland playwright test --project=wayland",
     "test-package": "node --run package && playwright test --project=package"
   },
   "devDependencies": {

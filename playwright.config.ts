@@ -7,7 +7,12 @@ export default defineConfig({
     testDir: "tests/e2e",
     globalSetup: "./tests/e2e/lib/global_setup.ts",
     projects: [
-        {name: "source", testMatch: "**/*.spec.ts", testIgnore: "**/packaged_app.spec.ts"},
+        {
+            name: "source",
+            testMatch: "**/*.spec.ts",
+            testIgnore: ["**/packaged_app.spec.ts", "**/wayland.spec.ts"],
+        },
+        {name: "wayland", testMatch: "**/wayland.spec.ts"},
         {name: "package", testMatch: "**/packaged_app.spec.ts"},
     ],
     // Each worker runs a whole copy of the app.

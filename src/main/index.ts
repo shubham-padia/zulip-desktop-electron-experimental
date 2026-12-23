@@ -50,6 +50,7 @@ import {
 } from "./shell_ipc.ts";
 import {icon_address, register_shell_scheme, serve_shell} from "./shell_protocol.ts";
 import {create_shell_window} from "./shell_window.ts";
+import {show_when_loaded} from "./show_when_loaded.ts";
 import {check_spelling, list_spelling_languages} from "./spelling.ts";
 import {start_at_login} from "./start_at_login.ts";
 import {show_tray_icon} from "./tray.ts";
@@ -285,9 +286,7 @@ async function run_app(): Promise<void> {
         app_language,
     });
     if (starts_with_window((name) => app.commandLine.hasSwitch(name), settings.current)) {
-        window.once("ready-to-show", () => {
-            window.show();
-        });
+        show_when_loaded(window);
     }
     app.on("second-instance", (_event, command_line) => {
         if (!command_line.includes(`--${HIDDEN_SWITCH}`)) {
