@@ -53,14 +53,7 @@ import {create_shell_window} from "./shell_window.ts";
 import {show_when_loaded} from "./show_when_loaded.ts";
 import {check_spelling, list_spelling_languages} from "./spelling.ts";
 import {start_at_login} from "./start_at_login.ts";
-import {
-    damaged_settings_problem,
-    import_problem,
-    lost_list_problem,
-    managed_configuration_problem,
-    replace_damaged_file,
-    show_start_problems,
-} from "./start_problems.ts";
+import {show_start_problems} from "./start_problems.ts";
 import {show_tray_icon} from "./tray.ts";
 import {UnreadTotal} from "./unread_total.ts";
 import {type Updater, make_update_request_handlers} from "./updater.ts";
@@ -74,7 +67,6 @@ import {
     import_organizations,
     import_settings,
     import_window_state,
-    record_import_report,
 } from "./zulip_desktop_import.ts";
 
 // The installer puts the same ID on the shortcut, and Windows uses it to match
@@ -172,48 +164,17 @@ async function run_app(): Promise<void> {
         import_file,
     });
     const organizations = new OrganizationStore(organizations_file);
-    const settings_damage = settings_file.damage;
-    show_start_problems(window, [
-        ...(managed_configuration.is_damaged ? [managed_configuration_problem] : []),
-        ...(settings_damage === "none"
-            ? []
-            : [
-                  () => {
-                      replace_damaged_file(() => {
-                          settings.update({});
-                      });
-                      return damaged_settings_problem(settings_damage, state_directory());
-                  },
-              ]),
-        ...(settings_import.is_damaged
-            ? [
-                  () => {
-                      replace_damaged_file(() => {
-                          settings.update({});
-                      });
-                      return damaged_settings_problem("lost", zulip_desktop_directory);
-                  },
-              ]
-            : []),
-        ...(organizations.is_incomplete
-            ? [
-                  () => {
-                      replace_damaged_file(() => {
-                          organizations.forget_unreadable();
-                      });
-                      return lost_list_problem(state_directory());
-                  },
-              ]
-            : []),
-        ...(is_something_missing
-            ? [
-                  () => {
-                      record_import_report(import_file);
-                      return import_problem(zulip_desktop_directory);
-                  },
-              ]
-            : []),
-    ]);
+    show_start_problems(window, {
+        is_managed_configuration_damaged: managed_configuration.is_damaged,
+        settings,
+        settings_damage: settings_file.damage,
+        are_old_settings_damaged: settings_import.is_damaged,
+        organizations,
+        is_something_missing,
+        import_file,
+        state_directory: state_directory(),
+        zulip_desktop_directory,
+    });
     const icons = new OrganizationIcons({
         directory: icons_directory,
         organizations,

@@ -2,11 +2,32 @@ import {type BrowserWindow, dialog} from "electron/main";
 
 import {$t, isolate} from "../shared/i18n.ts";
 
+import type {JsonFile} from "./json_file.ts";
+import type {OrganizationStore} from "./organization_store.ts";
+import type {SettingsStore} from "./settings_store.ts";
+import {record_import_report} from "./zulip_desktop_import.ts";
+
 type StartProblem = {message: string; detail: string};
 
-// Tells the user about these one after the other, when the window opens.  Each
-// function runs just before its dialog appears.
-export function show_start_problems(window: BrowserWindow, problems: (() => StartProblem)[]): void {
+// What the app found out while it read its files.
+type StartResults = {
+    is_managed_configuration_damaged: boolean;
+    settings: SettingsStore;
+    settings_damage: JsonFile["damage"];
+    // Whether the settings of zulip-desktop could not be imported.
+    are_old_settings_damaged: boolean;
+    organizations: OrganizationStore;
+    // Whether some organizations of zulip-desktop could not be imported.
+    is_something_missing: boolean;
+    import_file: JsonFile;
+    state_directory: string;
+    zulip_desktop_directory: string;
+};
+
+// Tells the user what went wrong at the start, one after the other, when the
+// window opens.
+export function show_start_problems(window: BrowserWindow, start_results: StartResults): void {
+    const problems = find_start_problems(start_results);
     window.once("show", () => {
         void (async () => {
             for (const problem of problems) {
@@ -16,7 +37,58 @@ export function show_start_problems(window: BrowserWindow, problems: (() => Star
     });
 }
 
-export function managed_configuration_problem(): StartProblem {
+// The user may never open the window during this run.  So each function runs just
+// before its dialog appears, and only then makes sure that the next start does not
+// tell the user again.
+function find_start_problems({
+    is_managed_configuration_damaged,
+    settings,
+    settings_damage,
+    are_old_settings_damaged,
+    organizations,
+    is_something_missing,
+    import_file,
+    state_directory,
+    zulip_desktop_directory,
+}: StartResults): (() => StartProblem)[] {
+    const problems: (() => StartProblem)[] = [];
+    if (is_managed_configuration_damaged) {
+        problems.push(managed_configuration_problem);
+    }
+    if (settings_damage !== "none") {
+        problems.push(() => {
+            replace_damaged_file(() => {
+                settings.update({});
+            });
+            return damaged_settings_problem(settings_damage, state_directory);
+        });
+    }
+    if (are_old_settings_damaged) {
+        problems.push(() => {
+            replace_damaged_file(() => {
+                settings.update({});
+            });
+            return damaged_settings_problem("lost", zulip_desktop_directory);
+        });
+    }
+    if (organizations.is_incomplete) {
+        problems.push(() => {
+            replace_damaged_file(() => {
+                organizations.forget_unreadable();
+            });
+            return lost_list_problem(state_directory);
+        });
+    }
+    if (is_something_missing) {
+        problems.push(() => {
+            record_import_report(import_file);
+            return import_problem(zulip_desktop_directory);
+        });
+    }
+    return problems;
+}
+
+function managed_configuration_problem(): StartProblem {
     return {
         message: $t({defaultMessage: "Error loading global_config"}),
         detail: $t({
@@ -26,8 +98,7 @@ export function managed_configuration_problem(): StartProblem {
     };
 }
 
-// Otherwise, each start would tell the user about it again.
-export function replace_damaged_file(save: () => void): void {
+function replace_damaged_file(save: () => void): void {
     try {
         save();
     } catch (error) {
@@ -35,10 +106,7 @@ export function replace_damaged_file(save: () => void): void {
     }
 }
 
-export function damaged_settings_problem(
-    damage: "restored" | "lost",
-    directory: string,
-): StartProblem {
+function damaged_settings_problem(damage: "restored" | "lost", directory: string): StartProblem {
     if (damage === "restored") {
         // Somebody may have changed the file by hand since the app saved it.
         return {
@@ -64,7 +132,7 @@ export function damaged_settings_problem(
     };
 }
 
-export function lost_list_problem(directory: string): StartProblem {
+function lost_list_problem(directory: string): StartProblem {
     return {
         message: $t({defaultMessage: "Some of your organizations are missing"}),
         detail: $t(
@@ -77,7 +145,7 @@ export function lost_list_problem(directory: string): StartProblem {
     };
 }
 
-export function import_problem(zulip_desktop_directory: string): StartProblem {
+function import_problem(zulip_desktop_directory: string): StartProblem {
     return {
         message: $t({defaultMessage: "Some of your organizations are missing"}),
         detail: $t(
