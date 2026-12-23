@@ -304,6 +304,7 @@
     "Zulip {version} is available. Update it with your package manager.": "Zulip {version} is available. Update it with your package manager.",
     "Zulip {version} is ready to install.": "Zulip {version} is ready to install.",
     "Zulip can't read this file, so its styles aren't applied.": "Zulip can't read this file, so its styles aren't applied.",
+    "Zulip can't save to this folder, so files are saved to your downloads folder.": "Zulip can't save to this folder, so files are saved to your downloads folder.",
     "Zulip can't save to this folder. Files are saved to your downloads folder until you choose another.": "Zulip can't save to this folder. Files are saved to your downloads folder until you choose another.",
     "Zulip connects without a proxy until you enter an address.": "Zulip connects without a proxy until you enter an address.",
     "Zulip couldn't delete everything": "Zulip couldn't delete everything",

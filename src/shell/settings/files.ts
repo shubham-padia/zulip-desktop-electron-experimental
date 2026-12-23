@@ -46,18 +46,24 @@ export function files_section(state: ShellState): Section {
     };
 }
 
+function problem_text({is_locked}: {is_locked: boolean}): string {
+    return is_locked
+        ? $t({
+              defaultMessage:
+                  "Zulip can't save to this folder, so files are saved to your downloads folder.",
+          })
+        : $t({
+              defaultMessage:
+                  "Zulip can't save to this folder. Files are saved to your downloads folder until you choose another.",
+          });
+}
+
 function download_directory_row(state: ShellState): Row {
     const id = "setting-download_directory";
     const {settings, locked_settings} = state;
     const files = check_chosen_files(state);
     const is_locked = locked_settings.includes("download_directory");
-    const error =
-        files?.can_save_downloads === false
-            ? $t({
-                  defaultMessage:
-                      "Zulip can't save to this folder. Files are saved to your downloads folder until you choose another.",
-              })
-            : undefined;
+    const error = files?.can_save_downloads === false ? problem_text({is_locked}) : undefined;
     const button_label = $t({defaultMessage: "Change the downloads folder"});
     const row = setting_row({
         id,

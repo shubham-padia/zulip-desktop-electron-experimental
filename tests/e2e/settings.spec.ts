@@ -223,6 +223,15 @@ test("notices when it cannot save to the folder for downloads", async ({
         shell.getByRole("button", {name: "Change the downloads folder"}),
     ).toHaveAccessibleDescription(/^Zulip can't save to this folder/);
 
+    // The user cannot choose another folder than the administrator's.
+    await show_state(app, shell, {locked_settings: ["download_directory"]});
+    await expect(
+        shell.getByText(
+            "Zulip can't save to this folder, so files are saved to your downloads folder.",
+        ),
+    ).toBeVisible();
+    await show_state(app, shell, {locked_settings: []});
+
     // The same folder can come back.
     await fs.mkdir(directory);
     await shell.getByRole("button", {name: "Change the downloads folder"}).click();
