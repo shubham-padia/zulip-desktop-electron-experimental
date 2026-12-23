@@ -343,7 +343,13 @@ test("knows whether a page is loading", async ({app, shell, servers}) => {
     await expect.poll(is_loading).toBe(false);
 });
 
-test("a page that is not on screen stays in the window", async ({app, shell, servers}) => {
+test("a page that is not on screen stays in the window", async ({
+    app,
+    shell,
+    servers,
+    app_errors,
+}) => {
+    app_errors.expect("The page of an organization stopped working (");
     const server = servers[1]!;
     const hidden_page = await wait_for_page(app, server.url);
     await wait_for_shown_page(app, servers[0]!.url);
@@ -354,18 +360,71 @@ test("a page that is not on screen stays in the window", async ({app, shell, ser
                 .filter((view) => view instanceof WebContentsView)
                 .map((view) => view.webContents.getURL()),
         );
+    const get_status = async (): Promise<string> => {
+        const {organizations} = await shell.evaluate(async () => desktop_app.get_state());
+        return organizations[1]!.connection.status;
+    };
     expect(await hidden_urls()).toEqual([hidden_page.url()]);
 
     // The page of an error can also print.
     server.status = 503;
     await hidden_page.reload();
-    await expect
-        .poll(async () => {
-            const {organizations} = await shell.evaluate(async () => desktop_app.get_state());
-            return organizations[1]!.connection.status;
-        })
-        .toBe("server_error");
+    await expect.poll(get_status).toBe("server_error");
     expect(await hidden_urls()).toEqual([hidden_page.url()]);
+
+    // Only a crash takes the page out of the window, until it has loaded again.
+    server.status = 200;
+    const web_contents = await get_web_contents(app, server.url);
+    await web_contents.evaluate((contents) => {
+        contents.forcefullyCrashRenderer();
+    });
+    await expect.poll(get_status).toBe("crashed");
+    expect(await hidden_urls()).toEqual([]);
+    await expect.poll(get_status, {timeout: 20_000}).toBe("ready");
+    expect(await hidden_urls()).toEqual([hidden_page.url()]);
+});
+
+test("shows a page that loads again after a crash before the shell answers", async ({
+    app,
+    shell,
+    servers,
+    app_errors,
+}) => {
+    app_errors.expect("The page of an organization stopped working (");
+    const server = servers[1]!;
+    await wait_for_page(app, server.url);
+    await wait_for_shown_page(app, servers[0]!.url);
+    const web_contents = await get_web_contents(app, server.url);
+    const get_status = async (): Promise<string> => {
+        const {organizations} = await shell.evaluate(async () => desktop_app.get_state());
+        return organizations[1]!.connection.status;
+    };
+    await web_contents.evaluate((contents) => {
+        contents.forcefullyCrashRenderer();
+    });
+    await expect.poll(get_status).toBe("crashed");
+    const {promise: page_gate, resolve: open_gate} = Promise.withResolvers<undefined>();
+    server.page_gate = page_gate;
+    await expect.poll(get_status, {timeout: 20_000}).toBe("loading");
+
+    // A shell that hears nothing keeps the place of the page on screen.
+    await app.evaluate(({BrowserWindow}) => {
+        BrowserWindow.getAllWindows()[0]!.webContents.send = () => undefined;
+    });
+    await shell.getByRole("button", {name: "Second"}).click();
+    open_gate(undefined);
+    await expect.poll(get_status).toBe("ready");
+    const is_shown = await app.evaluate(
+        ({BrowserWindow, WebContentsView}, contents) =>
+            BrowserWindow.getAllWindows()[0]!.contentView.children.some(
+                (view) =>
+                    view instanceof WebContentsView &&
+                    view.webContents === contents &&
+                    view.getVisible(),
+            ),
+        web_contents,
+    );
+    expect(is_shown).toBe(true);
 });
 
 test("a page that closes itself does not affect other organizations", async ({

@@ -542,6 +542,8 @@ export class OrganizationPages extends EventEmitter<{
             page.is_full_screen ? {x: 0, y: 0, width, height} : this.#content_bounds,
         );
         if (!this.#is_shown(page)) {
+            // The user can open a page that loads again after a crash.  If it has
+            // loaded before the shell hides it, nothing else adds it.
             this.#add_to_window(page);
             page.view.setVisible(true);
             // This would also bring the window to the front.
