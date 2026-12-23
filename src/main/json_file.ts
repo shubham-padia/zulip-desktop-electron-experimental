@@ -6,9 +6,11 @@ import * as z from "zod/mini";
 import {get_error_code} from "./error_code.ts";
 import {replace_file} from "./replace_file.ts";
 
+const WRITE_OPTIONS = {flush: true, mode: 0o600};
+
 // A small JSON file, such as the settings.  Reads and writes are
 // synchronous, because they are short and rare, and this way no write can be
-// lost when the app quits or overtake another one.
+// lost when the app quits or overtake another one.  Only write_later() is not.
 export class JsonFile {
     readonly file_path: string;
     // Whether read() found a damaged file.  Then it either took everything from
@@ -18,6 +20,9 @@ export class JsonFile {
     readonly #damaged_path: string;
     // A damaged file must not be replaced before there is a copy of it.
     #is_copy_needed = false;
+    #later_value: Record<string, unknown> | undefined;
+    #later_write: Promise<void> | undefined;
+    #written_value: Record<string, unknown> | undefined;
 
     constructor(file_path: string) {
         this.file_path = file_path;
@@ -60,12 +65,57 @@ export class JsonFile {
     }
 
     write(value: Record<string, unknown>): void {
+        this.#later_value = undefined;
+        this.#written_value = undefined;
         this.#copy_damaged_file();
         fs.mkdirSync(path.dirname(this.file_path), {recursive: true});
-        const content = `${JSON.stringify(value, null, 4)}\n`;
+        const content = to_text(value);
         write_in_one_step(this.file_path, content);
         this.damage = "none";
         this.#write_backup(content);
+    }
+
+    // For what the user must not wait for, because a slow disk can take seconds.
+    // The app can quit before this is done.  Leaves the backup as it was.
+    // Returns whether the file has this value, and nothing newer replaced it.
+    async write_later(value: Record<string, unknown>): Promise<boolean> {
+        this.#later_value = value;
+        this.#later_write ??= this.#write_later_value();
+        await this.#later_write;
+        return this.#written_value === value;
+    }
+
+    async #write_later_value(): Promise<void> {
+        while (this.#later_value !== undefined) {
+            const value = this.#later_value;
+            await this.#try_write(value);
+            if (this.#later_value === value) {
+                this.#later_value = undefined;
+            }
+        }
+        this.#later_write = undefined;
+    }
+
+    async #try_write(value: Record<string, unknown>): Promise<void> {
+        const temporary_path = `${this.file_path}.later`;
+        try {
+            await fs.promises.writeFile(temporary_path, to_text(value), WRITE_OPTIONS);
+            // In the meantime, there may be something newer, also in the file.
+            if (this.#later_value === value) {
+                this.#copy_damaged_file();
+                replace_file(temporary_path, this.file_path);
+                this.#written_value = value;
+                return;
+            }
+        } catch (error) {
+            console.error(`Could not write ${this.file_path}.`, error);
+        }
+        try {
+            // It can have something that the user has removed.
+            await fs.promises.rm(temporary_path, {force: true});
+        } catch (error) {
+            console.error(`Could not delete ${temporary_path}.`, error);
+        }
     }
 
     #copy_damaged_file(): void {
@@ -98,11 +148,15 @@ export class JsonFile {
     }
 }
 
+function to_text(value: Record<string, unknown>): string {
+    return `${JSON.stringify(value, null, 4)}\n`;
+}
+
 // A crash, a power cut or a full disk leaves either the old content or the new
 // content.
 function write_in_one_step(file_path: string, content: string): void {
     const temporary_path = `${file_path}.new`;
-    fs.writeFileSync(temporary_path, content, {flush: true, mode: 0o600});
+    fs.writeFileSync(temporary_path, content, WRITE_OPTIONS);
     replace_file(temporary_path, file_path);
 }
 

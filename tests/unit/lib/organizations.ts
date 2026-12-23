@@ -19,8 +19,18 @@ export function make_server_settings(changes: Partial<ServerSettings> = {}): Ser
     };
 }
 
+// A write that goes on after the end of a test would disturb the next one.
+class FileWithoutLaterWrites extends JsonFile {
+    // Only save_unsaved() saves which organization is active.
+    override async write_later(): Promise<boolean> {
+        return false;
+    }
+}
+
+export function make_organizations_file(t: TestContext): JsonFile {
+    return new FileWithoutLaterWrites(path.join(make_temporary_directory(t), "organizations.json"));
+}
+
 export function make_organization_store(t: TestContext): OrganizationStore {
-    return new OrganizationStore(
-        new JsonFile(path.join(make_temporary_directory(t), "organizations.json")),
-    );
+    return new OrganizationStore(make_organizations_file(t));
 }

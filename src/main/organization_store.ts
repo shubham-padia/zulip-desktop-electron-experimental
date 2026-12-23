@@ -73,7 +73,8 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
     #organizations: readonly Organization[];
     #removed_organizations: readonly RemovedOrganization[];
     #active_organization_id: string | null;
-    #is_user_unsaved = false;
+    // Whether the file may not have the last user or active organization.
+    #is_unsaved = false;
 
     constructor(file: JsonFile) {
         super();
@@ -155,7 +156,7 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
     }
 
     // Saves the first name at once.  A page could keep the disk busy with new
-    // ones, so they wait for the next change or for save_users().
+    // ones, so they wait for the next change or for save_unsaved().
     set_user(organization_id: string, {full_name, email}: User): void {
         const organization = this.get(organization_id);
         if (organization === undefined) {
@@ -166,20 +167,20 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
             return;
         }
         this.#organizations = replace(this.#organizations, {...organization, user});
-        this.#is_user_unsaved = true;
+        this.#is_unsaved = true;
         if (organization.user === undefined) {
-            this.save_users();
+            this.save_unsaved();
         }
         report_change(this.rawListeners("change"));
     }
 
     // Call this when the app quits.
-    save_users(): void {
-        if (this.#is_user_unsaved) {
+    save_unsaved(): void {
+        if (this.#is_unsaved) {
             try {
                 this.#write();
             } catch (error) {
-                console.error("Could not save who is logged in.", error);
+                console.error("Could not save the organizations.", error);
             }
         }
     }
@@ -251,13 +252,21 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
         if (this.get(organization_id) === undefined) {
             return;
         }
-        try {
-            this.#save(this.#organizations, organization_id);
-        } catch (error) {
-            // Only matters at the next start, so let the user go on.
-            console.error("Could not save the active organization.", error);
+        if (this.#active_organization_id !== organization_id) {
             this.#active_organization_id = organization_id;
-            report_change(this.rawListeners("change"));
+            // This only matters at the next start, so let the user go on.
+            void this.#save_choice();
+        }
+        report_change(this.rawListeners("change"));
+    }
+
+    async #save_choice(): Promise<void> {
+        this.#is_unsaved = true;
+        const organizations = this.#organizations;
+        const is_saved = await this.#file.write_later(this.#to_json());
+        // The app may have learned the name of a user in the meantime.
+        if (is_saved && organizations === this.#organizations) {
+            this.#is_unsaved = false;
         }
     }
 
@@ -320,13 +329,23 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
         active_organization_id = this.#active_organization_id,
         removed_organizations = this.#removed_organizations,
     ): void {
-        this.#file.write({
+        this.#file.write(
+            this.#to_json(organizations, active_organization_id, removed_organizations),
+        );
+        this.#is_unsaved = false;
+    }
+
+    #to_json(
+        organizations = this.#organizations,
+        active_organization_id = this.#active_organization_id,
+        removed_organizations = this.#removed_organizations,
+    ): Record<string, unknown> {
+        return {
             ...this.#stored_data,
             organizations: [...organizations, ...this.#unreadable_organizations],
             removed_organizations,
             active_organization_id,
-        });
-        this.#is_user_unsaved = false;
+        };
     }
 }
 

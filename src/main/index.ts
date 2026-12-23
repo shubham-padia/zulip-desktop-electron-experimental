@@ -169,13 +169,14 @@ async function run_app(): Promise<void> {
         pages.focus_active_page();
     });
     app.on("will-quit", () => {
-        organizations.save_users();
+        organizations.save_unsaved();
     });
     // When the user logs out of Windows or shuts it down, Electron sends no other
     // event, and ends the app right after this one.
     window.on("session-end", () => {
-        organizations.save_users();
         pages.save_drafts_now();
+        // This matters less than the drafts, and a slow disk can take seconds.
+        organizations.save_unsaved();
     });
     delete_removed_data({
         organizations,

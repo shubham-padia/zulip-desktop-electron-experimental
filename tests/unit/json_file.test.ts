@@ -32,6 +32,46 @@ test("writes a file that another program on Windows has open for a moment", (t) 
     assert.deepEqual(file.read(), {name: "Zulip"});
 });
 
+test("writes later, but never over something newer", async (t) => {
+    const file = make_file(t);
+    file.write({number: 1});
+    const writes = [2, 3].map(async (number) => file.write_later({number}));
+    assert.deepEqual(file.read(), {number: 1});
+    assert.deepEqual(await Promise.all(writes), [false, true]);
+    assert.deepEqual(file.read(), {number: 3});
+
+    // This one is already on its way to the disk.
+    const write = file.write_later({number: 4});
+    file.write({number: 5});
+    assert.equal(await write, false);
+    assert.deepEqual(file.read(), {number: 5});
+    assert.equal(fs.existsSync(`${file.file_path}.later`), false);
+});
+
+test("writes later after a write that failed", async (t) => {
+    const log_error = t.mock.method(console, "error", () => undefined);
+    const file = make_file(t);
+    file.write({number: 1});
+    t.mock.method(fs, "renameSync").mock.mockImplementationOnce(() => {
+        throw new Error("The disk is full.");
+    });
+    assert.equal(await file.write_later({number: 2}), false);
+    assert.equal(log_error.mock.callCount(), 1);
+    assert.deepEqual(file.read(), {number: 1});
+    assert.equal(fs.existsSync(`${file.file_path}.later`), false);
+
+    assert.equal(await file.write_later({number: 3}), true);
+    assert.deepEqual(file.read(), {number: 3});
+
+    t.mock.method(fs.promises, "rm", async () => {
+        throw new Error("The file is in use.");
+    });
+    const write = file.write_later({number: 4});
+    file.write({number: 5});
+    assert.equal(await write, false);
+    assert.deepEqual(file.read(), {number: 5});
+});
+
 test("recovers from a damaged file, and keeps it", (t) => {
     t.mock.method(console, "error", () => undefined);
     const file = make_file(t);
