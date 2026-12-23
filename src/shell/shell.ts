@@ -53,6 +53,9 @@ desktop_app.on_command((command) => {
         case "show_organization":
             show_view("organization");
             break;
+        case "switch_area":
+            switch_area();
+            break;
     }
 });
 
@@ -108,7 +111,8 @@ function draw(): void {
     }
 }
 
-// What had the focus is gone, such as a notice that the user has closed.
+// Gives the focus to what is beside the rail.  What had it can be gone, such as
+// a notice that the user has closed.
 function focus_page(): void {
     const main = pane.querySelector("main");
     if (main === null) {
@@ -121,6 +125,23 @@ function focus_page(): void {
         }
         main.focus();
     }
+}
+
+// Without the rail, a notice can still have something to do.
+function switch_area(): void {
+    const area = document.querySelector(".rail:not([hidden])") ?? pane.querySelector(".notice");
+    if (area === null) {
+        return;
+    }
+    // The document only has the focus if no organization's page has it.
+    if (document.hasFocus() && area.contains(document.activeElement)) {
+        focus_page();
+        return;
+    }
+    run(desktop_app.focus_shell());
+    const button =
+        area.querySelector<HTMLElement>('[aria-current="page"]') ?? area.querySelector("button");
+    button?.focus({focusVisible: true});
 }
 
 function show_theme({settings: {theme}}: ShellState): void {

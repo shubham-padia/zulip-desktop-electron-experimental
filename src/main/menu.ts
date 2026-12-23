@@ -314,6 +314,17 @@ function appearance_items(context: MenuContext): MenuItemConstructorOptions[] {
             accelerator: "CommandOrControl+Shift+S",
             ...setting_checkbox(context, "show_organization_list"),
         },
+        {
+            // The Tab key never leaves the page of an organization.  The web
+            // app does not use this key, and browsers use it for the same.  Nobody
+            // sees the label, but Electron asks for one.
+            label: "F6",
+            accelerator: "F6",
+            visible: false,
+            click() {
+                send_shell_command(context.window.webContents, "switch_area");
+            },
+        },
         ...(process.platform === "darwin"
             ? []
             : [

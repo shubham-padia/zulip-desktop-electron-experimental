@@ -243,9 +243,14 @@ export const SHELL_STATE_CHANNEL = "shell-state";
 
 // What the main process asks of the shell.  "add_organization" opens
 // the form, and "show_organization" closes anything that covers the active
-// organization.
+// organization.  "switch_area" moves the keyboard between the rail and what is
+// beside it.
 export type ShellCommand =
-    "add_organization" | "open_settings" | "play_download_sound" | "show_organization";
+    | "add_organization"
+    | "open_settings"
+    | "play_download_sound"
+    | "show_organization"
+    | "switch_area";
 
 export const SHELL_COMMAND_CHANNEL = "shell-command";
 

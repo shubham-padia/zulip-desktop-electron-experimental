@@ -7,10 +7,12 @@ import type {Settings} from "../../src/shared/settings.ts";
 
 import {
     expect,
+    pretend_window_is_focused,
     record_opened_links,
     record_window_shown,
     test,
     wait_for_page,
+    wait_for_shown_page,
 } from "./lib/fixtures.ts";
 import {PAGE_WITH_DRAFT} from "./lib/page_with_draft.ts";
 
@@ -74,6 +76,46 @@ test("switches between organizations, in both directions", async ({app, shell}) 
     expect(await get_menu_item(app, "First")).toMatchObject({checked: false});
     await click_menu_item(app, "Second");
     expect(await get_menu_item(app, "Second")).toMatchObject({checked: true});
+});
+
+test("F6 moves the keyboard between the rail and the page", async ({app, shell, servers}) => {
+    await wait_for_shown_page(app, servers[0]!.url);
+    await pretend_window_is_focused(app);
+    const focused = await app.evaluateHandle(({BrowserWindow, webContents}) => {
+        const names: string[] = [];
+        const shell_contents = BrowserWindow.getAllWindows()[0]!.webContents;
+        for (const contents of webContents.getAllWebContents()) {
+            contents.focus = () => {
+                names.push(contents === shell_contents ? "shell" : "page");
+            };
+        }
+        return names;
+    });
+    const press_f6 = async (is_shell_focused: boolean): Promise<void> => {
+        await shell.evaluate((has_focus) => {
+            document.hasFocus = () => has_focus;
+        }, is_shell_focused);
+        await app.evaluate(({Menu}) => {
+            const item = Menu.getApplicationMenu()!
+                .items.flatMap((menu) => menu.submenu?.items ?? [])
+                .find(({accelerator}) => accelerator === "F6")!;
+            Reflect.apply(item.click, item, []);
+        });
+    };
+    const first_button = shell.getByRole("button", {name: "First"});
+
+    await press_f6(false);
+    await expect(first_button).toBeFocused();
+    await expect.poll(async () => focused.jsonValue()).toEqual(["shell"]);
+    await press_f6(true);
+    await expect.poll(async () => focused.jsonValue()).toEqual(["shell", "page"]);
+
+    // The app's own pages have the keyboard at once.
+    await shell.getByRole("button", {name: "Settings", exact: true}).click();
+    await press_f6(true);
+    await expect(shell.getByRole("main")).toBeFocused();
+    await press_f6(true);
+    await expect(shell.getByRole("button", {name: "Settings", exact: true})).toBeFocused();
 });
 
 test("opens the form to add an organization, and leaves it", async ({app, shell}) => {
