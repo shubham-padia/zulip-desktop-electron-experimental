@@ -171,6 +171,21 @@ test("macOS checks downloaded programs", async ({app, servers, download_director
         .toContain("com.apple.quarantine");
 });
 
+test("Windows checks downloaded programs", async ({app, servers, download_directory}) => {
+    test.skip(process.platform !== "win32");
+    const [server] = servers;
+    server!.files.set(UPLOAD_PATH, "content");
+    const notifications = await record_system_notifications(app);
+    const page = await wait_for_shown_page(app, server!.url);
+    await open_uploads(page, [UPLOAD_PATH]);
+    // Windows adds the mark after the content, so wait for the whole download.
+    await expect.poll(notifications.shown).toMatchObject([{title: "Download complete"}]);
+    const [file_name] = await fs.readdir(download_directory);
+    // Windows keeps the origin of a file in this stream, and 3 is the internet.
+    const stream_path = path.join(download_directory, `${file_name}:Zone.Identifier`);
+    expect(await fs.readFile(stream_path, "utf8")).toContain("ZoneId=3");
+});
+
 test("asks where to save a file", async ({app, servers, shell, download_directory}) => {
     await shell.evaluate(async () =>
         desktop_app.update_settings({ask_where_to_save_downloads: true}),
