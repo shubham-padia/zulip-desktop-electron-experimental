@@ -157,7 +157,8 @@ test.describe("with a manual proxy that has an address", () => {
 test.describe("with a file that cannot be read", () => {
     test.use({is_file_damaged: true});
 
-    test("does not connect, and says why", async ({app, shell, servers}) => {
+    test("does not connect, and says why", async ({app, shell, servers, app_errors}) => {
+        app_errors.expect("global_config.json. It is not JSON.");
         const title = "Can't use your administrator's settings";
         await expect(shell.getByRole("heading", {name: title})).toBeVisible();
         await expect(shell.getByRole("button", {name: "Network settings"})).toBeHidden();
@@ -179,7 +180,8 @@ test.describe("with a file that cannot be read", () => {
         expect(organizations).toHaveLength(1);
     });
 
-    test("the user can only start the app again", async ({app, shell, servers}) => {
+    test("the user can only start the app again", async ({app, shell, servers, app_errors}) => {
+        app_errors.expect("global_config.json. It is not JSON.");
         await shell.getByRole("button", {name: "Add organization"}).click();
         await shell.getByLabel("Organization URL").fill(servers[1]!.url);
         await shell.getByRole("button", {name: "Connect", exact: true}).click();

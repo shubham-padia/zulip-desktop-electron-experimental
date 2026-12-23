@@ -1,16 +1,17 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
-import {expect, show_state, test, wait_for_page} from "./lib/fixtures.ts";
+import {expect, make_read_only, show_state, test, wait_for_page} from "./lib/fixtures.ts";
 
 test.use({organization_names: ["Example"]});
 
-test("says when a change cannot be saved", async ({shell, user_data_directory}) => {
+test("says when a change cannot be saved", async ({shell, user_data_directory, app_errors}) => {
     test.skip(process.platform === "win32", "Windows ignores the mode of a folder");
+    app_errors.expect("Could not save a change.");
     const state_directory = path.join(user_data_directory, "state");
     const notice = shell.getByRole("alert");
     const quiet_button = shell.getByRole("button", {name: "Do not disturb"});
-    await fs.chmod(state_directory, 0o500);
+    await make_read_only(shell, state_directory);
     try {
         await quiet_button.click();
         await expect(notice).toContainText("isn't allowed to write to");
@@ -27,10 +28,12 @@ test("a new organization ends the notice about an earlier problem", async ({
     shell,
     user_data_directory,
     start_server,
+    app_errors,
 }) => {
     test.skip(process.platform === "win32", "Windows ignores the mode of a folder");
+    app_errors.expect("Could not save a change.");
     const state_directory = path.join(user_data_directory, "state");
-    await fs.chmod(state_directory, 0o500);
+    await make_read_only(shell, state_directory);
     try {
         await shell.getByRole("button", {name: "Do not disturb"}).click();
         await expect(shell.getByRole("alert")).toContainText("isn't allowed to write to");

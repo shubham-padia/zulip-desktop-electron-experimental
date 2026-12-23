@@ -399,7 +399,12 @@ test.describe("with three organizations", () => {
     });
 });
 
-test("says when a new order could not be saved", async ({shell, user_data_directory}) => {
+test("says when a new order could not be saved", async ({
+    shell,
+    user_data_directory,
+    app_errors,
+}) => {
+    app_errors.expect("Could not save a change.");
     const second_button = shell.getByRole("button", {name: "Second"});
     await second_button.focus();
     // A folder in the place of the file makes saving fail.
@@ -584,7 +589,13 @@ test.describe("with more organizations than fit", () => {
 test.describe("with a damaged list", () => {
     test.use({damaged_file: "organizations.json"});
 
-    test("says why the organizations are gone", async ({app, shell, user_data_directory}) => {
+    test("says why the organizations are gone", async ({
+        app,
+        shell,
+        user_data_directory,
+        app_errors,
+    }) => {
+        app_errors.expect("organizations.json is damaged.");
         await expect(shell.getByRole("textbox")).toBeVisible();
         const state_directory = path.join(user_data_directory, "state");
         expect(await read_start_messages(app)).toEqual([
@@ -602,7 +613,9 @@ test.describe("with a damaged list", () => {
     test.describe("in which only one organization is damaged", () => {
         test.use({damage: JSON.stringify({organizations: [{name: "First"}]})});
 
-        test("says that it is missing", async ({app, user_data_directory}) => {
+        test("says that it is missing", async ({app, user_data_directory, app_errors}) => {
+            app_errors.expect("organizations.json is damaged.");
+            app_errors.expect("Ignoring an organization that cannot be read.");
             const state_directory = path.join(user_data_directory, "state");
             expect(await read_start_messages(app)).toEqual([
                 expect.objectContaining({message: "Some of your organizations are missing"}),
@@ -619,7 +632,12 @@ test.describe("with a damaged list", () => {
 test.describe("with damaged settings", () => {
     test.use({damaged_file: "settings.json"});
 
-    test("says that the app uses the default settings", async ({app, user_data_directory}) => {
+    test("says that the app uses the default settings", async ({
+        app,
+        user_data_directory,
+        app_errors,
+    }) => {
+        app_errors.expect("settings.json is damaged.");
         const state_directory = path.join(user_data_directory, "state");
         expect(await read_start_messages(app)).toEqual([
             expect.objectContaining({
@@ -635,7 +653,8 @@ test.describe("with damaged settings", () => {
     test.describe("and a backup", () => {
         test.use({has_backup: true});
 
-        test("asks the user to check them", async ({app, user_data_directory}) => {
+        test("asks the user to check them", async ({app, user_data_directory, app_errors}) => {
+            app_errors.expect("settings.json is damaged.");
             const state_directory = path.join(user_data_directory, "state");
             expect(await read_start_messages(app)).toEqual([
                 expect.objectContaining({

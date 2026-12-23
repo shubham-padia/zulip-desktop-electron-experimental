@@ -104,7 +104,9 @@ test.describe("with an organization that cannot be read", () => {
         app,
         shell,
         user_data_directory,
+        app_errors,
     }) => {
+        app_errors.expect("Not importing an organization that cannot be read.");
         await expect(shell.getByRole("button", {name: "Second"})).toBeVisible();
         expect(await read_start_messages(app)).toEqual([
             expect.objectContaining({
@@ -118,7 +120,13 @@ test.describe("with an organization that cannot be read", () => {
 test.describe("with settings that cannot be read", () => {
     test.use({settings: ""});
 
-    test("the user hears that they are lost", async ({app, shell, user_data_directory}) => {
+    test("the user hears that they are lost", async ({
+        app,
+        shell,
+        user_data_directory,
+        app_errors,
+    }) => {
+        app_errors.expect("settings.json, because it cannot be read.");
         await expect(shell.getByRole("button", {name: "First"})).toBeVisible();
         expect(await read_start_messages(app)).toEqual([
             expect.objectContaining({

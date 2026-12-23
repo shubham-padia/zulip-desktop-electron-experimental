@@ -16,6 +16,7 @@ import type {Organization} from "../../../src/main/organization_store.ts";
 import type {Settings} from "../../../src/shared/settings.ts";
 import type {ShellState} from "../../../src/shared/shell_ipc.ts";
 
+import {AppErrors} from "./app_errors.ts";
 import {start_once_if_broken} from "./failed_start.ts";
 import {FakeZulipServer} from "./fake_zulip_server.ts";
 import {shell_report} from "./shell_report.ts";
@@ -47,6 +48,8 @@ type Fixtures = {
     start_server: (name: string, hostname?: string) => Promise<FakeZulipServer>;
     servers: FakeZulipServer[];
     user_data_directory: string;
+    // A test fails if the app logs an error that the test does not expect.
+    app_errors: AppErrors;
     app: ElectronApplication;
     shell: Page;
 };
@@ -121,6 +124,21 @@ export const test = base.extend<Fixtures>({
         await use(directory);
         await delete_directory(directory);
     },
+    app_errors: [
+        async ({user_data_directory}, use, test_info) => {
+            const app_errors = new AppErrors(user_data_directory);
+            await use(app_errors);
+            if (test_info.status === "skipped") {
+                return;
+            }
+            app_errors.check_unexpected();
+            if (test_info.status === "passed") {
+                app_errors.check_expected();
+            }
+        },
+        // Also checks the tests that do not ask for it.
+        {auto: true},
+    ],
     async app({user_data_directory, is_hidden_switch_used, extra_switches}, use) {
         const switches = test_switches(user_data_directory).filter(
             (item) => is_hidden_switch_used || item !== "--hidden",
@@ -148,10 +166,14 @@ export const test = base.extend<Fixtures>({
     },
 });
 
+const process_ids = new WeakMap<ElectronApplication, number>();
+
 export async function start_app(switches: string[]): Promise<ElectronApplication> {
-    return start_once_if_broken(async () =>
+    const app = await start_once_if_broken(async () =>
         _electron.launch({args: [...switches, REPOSITORY_ROOT]}),
     );
+    process_ids.set(app, await app.evaluate(() => process.pid));
+    return app;
 }
 
 // Quitting normally can take a minute on a busy computer, because Chromium waits
@@ -164,6 +186,8 @@ export async function stop_app(app: ElectronApplication): Promise<void> {
         // Playwright starts the app from a shell there, so this process is only
         // the parent of the app.
         try {
+            // Otherwise, the pages could end first, and the app would log that.
+            process.kill(process_ids.get(app)!);
             await promisify(execFile)("taskkill", ["/pid", String(child.pid), "/T", "/F"]);
         } catch {
             // One of the processes can end by itself in the meantime.  If the app
@@ -297,6 +321,19 @@ export async function record_system_notifications(app: ElectronApplication): Pro
             });
         },
     };
+}
+
+// Keeps the app from writing to a folder.
+export async function make_read_only(shell: Page, directory: string): Promise<void> {
+    // The app saves the icon last of all that it hears from a server when a page
+    // loads.  This may not fail, because no test expects that.
+    await expect
+        .poll(async () => {
+            const {organizations} = await shell.evaluate(async () => desktop_app.get_state());
+            return organizations.every(({icon_url}) => icon_url !== null);
+        })
+        .toBe(true);
+    await fs.chmod(directory, 0o500);
 }
 
 // Shows the shell a state that is hard to cause in a test, also when the rest of

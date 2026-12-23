@@ -102,7 +102,14 @@ test("a video ends when the window leaves the full screen", async ({app, shell, 
     expect(await is_page_full_screen()).toBe(false);
 });
 
-test("a video in full screen brings no notice about F11", async ({app, shell, servers}) => {
+test("a video in full screen brings no notice about F11", async ({
+    app,
+    shell,
+    servers,
+    app_errors,
+}) => {
+    // The page does not really show a video.
+    app_errors.expect("Could not end the full screen of a page.");
     const {url} = servers[0]!;
     await wait_for_shown_page(app, url);
     // Linux sends the event of the window first, both for entering and leaving.
@@ -349,7 +356,9 @@ test("a page that closes itself does not affect other organizations", async ({
     app,
     shell,
     servers,
+    app_errors,
 }) => {
+    app_errors.expect("The page of an organization has closed itself.");
     const page = await wait_for_shown_page(app, servers[0]!.url);
     const closed = page.waitForEvent("close");
     await page.evaluate(() => {

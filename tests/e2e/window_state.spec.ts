@@ -89,7 +89,8 @@ test.describe("with a saved position", () => {
 test.describe("with a damaged file", () => {
     test.use({saved_window: {bounds: {x: "left"}}});
 
-    test("the window has its normal size", async ({app, shell}) => {
+    test("the window has its normal size", async ({app, shell, app_errors}) => {
+        app_errors.expect("window.json is damaged.");
         await expect(shell.getByRole("main")).toBeAttached();
         const {size, normal_size} = await app.evaluate(({BrowserWindow}) => {
             const [window] = BrowserWindow.getAllWindows();

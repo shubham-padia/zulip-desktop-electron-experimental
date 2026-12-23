@@ -158,7 +158,9 @@ test.describe("when the CSS file is gone", () => {
         servers,
         shell,
         user_data_directory,
+        app_errors,
     }) => {
+        app_errors.expect("Could not use the custom CSS");
         await Promise.all(servers.map(async ({url}) => wait_for_page(app, url)));
         const dialogs = await record_dialogs(app);
         const css_path = await choose_missing_css(shell, servers, user_data_directory);
@@ -177,7 +179,9 @@ test.describe("when the CSS file is gone", () => {
         servers,
         shell,
         user_data_directory,
+        app_errors,
     }) => {
+        app_errors.expect("Could not use the custom CSS");
         const pages = await Promise.all(servers.map(async ({url}) => wait_for_page(app, url)));
         const dialogs = await record_dialogs(app);
         const css_path = await choose_missing_css(shell, servers, user_data_directory);

@@ -2,7 +2,13 @@ import fs from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
 
-import {test as base, expect, wait_for_page, wait_for_shown_page} from "./lib/fixtures.ts";
+import {
+    test as base,
+    expect,
+    make_read_only,
+    wait_for_page,
+    wait_for_shown_page,
+} from "./lib/fixtures.ts";
 
 // Passes requests on to the server that they are for.
 class FakeProxy {
@@ -169,14 +175,15 @@ test.describe("the settings for the proxy", () => {
         await expect(script).toHaveValue("");
     });
 
-    test("can try again to save", async ({shell, user_data_directory}) => {
+    test("can try again to save", async ({shell, user_data_directory, app_errors}) => {
         test.skip(process.platform === "win32", "Windows ignores the mode of a folder");
+        app_errors.expect("Could not save a change.");
         await shell.getByRole("button", {name: "Settings", exact: true}).click();
         await shell.getByRole("button", {name: "Network"}).click();
         const save_button = shell.getByRole("button", {name: "Save changes"});
         const result = shell.getByRole("main").getByRole("status");
         const state_directory = path.join(user_data_directory, "state");
-        await fs.chmod(state_directory, 0o500);
+        await make_read_only(shell, state_directory);
         try {
             const rules = shell.getByLabel("Proxy rules");
             // Spaces at the ends do not change anything.
@@ -347,7 +354,13 @@ for (const [name, {unusable_settings, field, problem}] of Object.entries(unusabl
     });
 }
 
-test("connects to nothing if the system cannot use the proxy", async ({app, servers, shell}) => {
+test("connects to nothing if the system cannot use the proxy", async ({
+    app,
+    servers,
+    shell,
+    app_errors,
+}) => {
+    app_errors.expect("Could not set the proxy.");
     await wait_for_shown_page(app, servers[0]!.url);
     await app.evaluate(({session}) => {
         const page_session = session.fromPartition("persist:id-of-Example");

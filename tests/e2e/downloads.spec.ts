@@ -341,7 +341,8 @@ test.describe("asks before it saves a file", () => {
         await expect.poll(async () => read_files(download_directory)).toHaveLength(11);
     });
 
-    test("but only asks one question at a time", async ({app, servers}) => {
+    test("but only asks one question at a time", async ({app, servers, app_errors}) => {
+        app_errors.expect("Ignoring a download, because the page asks for too many.");
         const server = servers[0]!;
         const {promise: answer, resolve: give_answer} = Promise.withResolvers<undefined>();
         // Chromium reads this much of a file before it starts the download.
@@ -360,7 +361,12 @@ test.describe("asks before it saves a file", () => {
                 } else {
                     new_record.question_count += 1;
                     item.setSavePath(item.getSaveDialogOptions().defaultPath!);
+                    const get_save_path = item.getSavePath.bind(item);
                     item.getSavePath = () => "";
+                    // The user has chosen a path by then.
+                    item.once("done", () => {
+                        item.getSavePath = get_save_path;
+                    });
                 }
             });
             return new_record;
@@ -391,7 +397,9 @@ test.describe("asks before it saves a file", () => {
     test("but not again after the user cancels, until they click in the page", async ({
         app,
         servers,
+        app_errors,
     }) => {
+        app_errors.expect("Ignoring a download, because the page asks for too many.");
         const [server] = servers;
         server!.files.set("/other/report.txt", "content");
         const page = await wait_for_shown_page(app, server!.url);
@@ -426,10 +434,11 @@ test.describe("asks before it saves a file", () => {
             .toEqual({question_count: 2, ignored_count: 1});
     });
 
-    test("that another site in the page asks for", async ({app, servers}) => {
-        const [server, other_site] = servers;
+    test("that another site in the page asks for", async ({app, servers, start_server}) => {
+        const [server] = servers;
+        const other_site = await start_server("Other");
         server!.files.set(UPLOAD_PATH, "content");
-        other_site!.page_html = `<script>
+        other_site.page_html = `<script>
             const link = document.createElement("a");
             link.href = "${server!.url}${UPLOAD_PATH}";
             link.click();
@@ -441,7 +450,7 @@ test.describe("asks before it saves a file", () => {
             const frame = document.createElement("iframe");
             frame.src = url;
             document.body.append(frame);
-        }, other_site!.url);
+        }, other_site.url);
         await expect.poll(questions.default_paths).toHaveLength(1);
     });
 });
@@ -467,7 +476,8 @@ test.describe("ignores a download", () => {
         return async () => record.evaluate(({ignored_count}) => ignored_count);
     }
 
-    test("from an organization that is not on the screen", async ({app, servers}) => {
+    test("from an organization that is not on the screen", async ({app, servers, app_errors}) => {
+        app_errors.expect("Ignoring a download that nobody clicked.");
         const server = servers[1]!;
         server.files.set(UPLOAD_PATH, "content");
         server.files.set("/advertisement", "content");
@@ -486,7 +496,13 @@ test.describe("ignores a download", () => {
             .toEqual([{title: "Download failed", body: expect.stringContaining("report.txt")}]);
     });
 
-    test("that starts while the user is elsewhere", async ({app, servers, download_directory}) => {
+    test("that starts while the user is elsewhere", async ({
+        app,
+        servers,
+        download_directory,
+        app_errors,
+    }) => {
+        app_errors.expect("Ignoring a download that nobody clicked.");
         const [server] = servers;
         server!.files.set(UPLOAD_PATH, "content");
         const page = await wait_for_shown_page(app, server!.url);

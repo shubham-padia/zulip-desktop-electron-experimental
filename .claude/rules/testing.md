@@ -14,6 +14,8 @@ paths:
 - Share setup between the success and failure cases, so that a failure
   test can't pass for the wrong reason.
 - Check that each new test fails when the change is reverted.
+- An end-to-end test fails if the app logs an error. If the error belongs to
+  the test, name it with `app_errors.expect()`.
 - Tests never touch the internet. Run a fake Zulip server on localhost.
 - Tests never use the developer's profile, keychain or running app.
 - Never wait for a fixed time. Wait for a condition, or use a fake clock.

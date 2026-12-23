@@ -11,6 +11,7 @@ import {
     answer_questions,
     test as base,
     expect,
+    make_read_only,
     test_switches,
 } from "./lib/fixtures.ts";
 
@@ -61,7 +62,7 @@ test.describe("with a setting that a reset has to turn off", () => {
 
         await answer_questions(app, "Reset app");
         const state_directory = path.join(user_data_directory, "state");
-        await fs.chmod(state_directory, 0o500);
+        await make_read_only(shell, state_directory);
         try {
             await reset_button.click();
             await expect.poll(calls).toEqual(["relaunch", "quit"]);
@@ -72,11 +73,17 @@ test.describe("with a setting that a reset has to turn off", () => {
     });
 });
 
-test("says so when it cannot start a reset", async ({app, shell, user_data_directory}) => {
+test("says so when it cannot start a reset", async ({
+    app,
+    shell,
+    user_data_directory,
+    app_errors,
+}) => {
     test.skip(process.platform === "win32", "Windows ignores the mode of a folder");
+    app_errors.expect("Could not save a change.");
     const calls = await record_restart(app);
     await answer_questions(app, "Reset app");
-    await fs.chmod(user_data_directory, 0o500);
+    await make_read_only(shell, user_data_directory);
     try {
         await shell.evaluate(async () => desktop_app.reset_app());
         const {save_failure} = await shell.evaluate(async () => desktop_app.get_state());
@@ -116,8 +123,9 @@ test.describe("after a reset", () => {
             },
         });
 
-        test("the app says so", async ({shell, user_data_directory}) => {
+        test("the app says so", async ({shell, user_data_directory, app_errors}) => {
             test.skip(process.platform === "win32", "Windows ignores the mode of a folder");
+            app_errors.expect("Could not delete everything during a reset.");
             const {organizations} = await shell.evaluate(async () => desktop_app.get_state());
             expect(organizations).toEqual([]);
             const log_path = path.join(user_data_directory, "state/logs/zulip.log");

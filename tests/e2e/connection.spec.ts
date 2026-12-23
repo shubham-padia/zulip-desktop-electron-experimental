@@ -239,7 +239,13 @@ test("leaves an address that keeps failing", async ({app, shell, servers}) => {
     await expect(shell.getByRole("button", {name: "Try now"})).toBeHidden();
 });
 
-test("the shell gets the keyboard when a page crashes", async ({app, shell, servers}) => {
+test("the shell gets the keyboard when a page crashes", async ({
+    app,
+    shell,
+    servers,
+    app_errors,
+}) => {
+    app_errors.expect("The page of an organization stopped working (");
     const {url} = servers[0]!;
     await wait_for_shown_page(app, url);
     await pretend_window_is_focused(app);
@@ -258,7 +264,8 @@ test("the shell gets the keyboard when a page crashes", async ({app, shell, serv
     await expect.poll(async () => (await focus_calls.jsonValue()).count).toBeGreaterThan(0);
 });
 
-test("leaves an address that keeps crashing", async ({app, shell, servers}) => {
+test("leaves an address that keeps crashing", async ({app, shell, servers, app_errors}) => {
+    app_errors.expect("The page of an organization stopped working (");
     const {url} = servers[0]!;
     const page = await wait_for_page(app, url);
     const problem = shell.getByRole("heading", {name: "Stopped working"});
@@ -293,7 +300,8 @@ test("leaves an address that keeps crashing", async ({app, shell, servers}) => {
     await expect.poll(current_url).toBe(`${url}/`);
 });
 
-test("waits longer each time a page crashes", async ({app, shell, servers}) => {
+test("waits longer each time a page crashes", async ({app, shell, servers, app_errors}) => {
+    app_errors.expect("The page of an organization stopped working (");
     const {url} = servers[0]!;
     await wait_for_page(app, url);
     // Remembers how long the app wants to wait, and does not wait.
@@ -370,7 +378,8 @@ test("recovers without taking the focus", async ({app, shell, servers}) => {
     expect((await focus_calls.jsonValue()).count).toBe(0);
 });
 
-test("forgets a page that crashes while it closes", async ({app, shell, servers}) => {
+test("forgets a page that crashes while it closes", async ({app, shell, servers, app_errors}) => {
+    app_errors.expect("The page of an organization stopped working (");
     const {url} = servers[1]!;
     await wait_for_page(app, url);
     await answer_questions(app, "Disconnect");

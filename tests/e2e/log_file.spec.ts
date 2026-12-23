@@ -5,7 +5,8 @@ import {unpack_zip} from "../lib/unpack_zip.ts";
 
 import {expect, test, wait_for_page} from "./lib/fixtures.ts";
 
-test("logs problems of the shell", async ({shell, user_data_directory}) => {
+test("logs problems of the shell", async ({shell, user_data_directory, app_errors}) => {
+    app_errors.expect("The test failed on purpose.");
     await shell.evaluate(() => {
         console.error("The test failed on purpose.");
     });
@@ -23,7 +24,9 @@ test.describe("with an organization", () => {
         servers,
         shell,
         user_data_directory,
+        app_errors,
     }) => {
+        app_errors.expect("The end");
         const page = await wait_for_page(app, servers[0]!.url);
         await page.evaluate(() => {
             console.error("private content");

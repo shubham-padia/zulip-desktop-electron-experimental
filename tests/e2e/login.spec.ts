@@ -67,7 +67,12 @@ test("finishes a login that happened in the browser", async ({app, servers}) => 
     await expect.poll(async () => login.evaluate((state) => state.token)).toBe("login-token");
 });
 
-test("opens the browser when the user comes back to a slow login page", async ({app, servers}) => {
+test("opens the browser when the user comes back to a slow login page", async ({
+    app,
+    servers,
+    app_errors,
+}) => {
+    app_errors.expect("Ignoring a link that nobody clicked.");
     const {url} = servers[0]!;
     const opened_links = await record_opened_links(app);
     const page = await wait_for_shown_page(app, url);

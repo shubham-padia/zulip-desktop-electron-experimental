@@ -56,7 +56,8 @@ test("a server can send the user to another site to log in", async ({app, server
     await page.waitForURL(login_url);
 });
 
-test("a page cannot open links while the user is elsewhere", async ({app, servers}) => {
+test("a page cannot open links while the user is elsewhere", async ({app, servers, app_errors}) => {
+    app_errors.expect("Ignoring a link that nobody clicked.");
     const opened_links = await record_opened_links(app);
     const page = await wait_for_shown_page(app, servers[0]!.url);
     async function open_link(link: string, is_window_focused: boolean): Promise<void> {
@@ -135,7 +136,8 @@ test.describe("with two organizations", () => {
         expect(await opened_links()).toEqual([]);
     });
 
-    test("only the organization on screen can open links", async ({app, servers}) => {
+    test("only the organization on screen can open links", async ({app, servers, app_errors}) => {
+        app_errors.expect("Ignoring a link that nobody clicked.");
         const opened_links = await record_opened_links(app);
         const first_page = await wait_for_shown_page(app, servers[0]!.url);
         const second_page = await wait_for_page(app, servers[1]!.url);

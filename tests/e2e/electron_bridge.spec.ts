@@ -16,7 +16,8 @@ test("shows the unread count until the page changes", async ({app, shell, server
     await expect(shell.getByRole("button", {name: "Example", exact: true})).toBeVisible();
 });
 
-test("ignores invalid and unknown events", async ({app, shell, servers}) => {
+test("ignores invalid and unknown events", async ({app, shell, servers, app_errors}) => {
+    app_errors.expect("A page sent an invalid unread_count.");
     const page = await wait_for_page(app, servers[0]!.url);
     await page.evaluate(() => {
         electron_bridge.send_event("total_unread_count", 1);

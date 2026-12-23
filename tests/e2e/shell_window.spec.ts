@@ -92,7 +92,8 @@ test("the app reports that it cannot write to its folder", async ({user_data_dir
     }
 });
 
-test("the shell comes back after a crash", async ({app, shell}) => {
+test("the shell comes back after a crash", async ({app, shell, app_errors}) => {
+    app_errors.expect("The shell stopped working (");
     await expect(shell.getByRole("main")).toBeAttached();
     const has_content = async (): Promise<boolean> =>
         app.evaluate(async ({BrowserWindow}) => {

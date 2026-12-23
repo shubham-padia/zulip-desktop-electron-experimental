@@ -7,6 +7,7 @@ import type {Settings} from "../../src/shared/settings.ts";
 
 import {
     expect,
+    make_read_only,
     pretend_window_is_focused,
     record_opened_links,
     record_window_shown,
@@ -339,11 +340,13 @@ test("does not show a setting that could not be saved", async ({
     app,
     shell,
     user_data_directory,
+    app_errors,
 }) => {
     test.skip(process.platform === "win32", "Windows ignores the mode of a folder");
+    app_errors.expect("Could not save a change.");
     // On macOS, the temporary folder is behind a link, which the app resolves.
     const state_directory = path.join(await fs.realpath(user_data_directory), "state");
-    await fs.chmod(state_directory, 0o500);
+    await make_read_only(shell, state_directory);
     try {
         await click_menu_item(app, "Do not disturb");
         await expect
