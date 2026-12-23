@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+
+# Install a .deb, remove it again, and check that nothing stays behind.
+#
+#   tools/check-debian-package PACKAGE
+#
+# This needs Docker.  Everything happens in a container, which is then deleted.
+
+set -euo pipefail
+
+if [ "${1-}" != --inside ]; then
+    exec docker run --rm --network host \
+        --volume "$(realpath "$1"):/app.deb:ro" --volume "$(realpath "$0"):/check:ro" \
+        ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09 \
+        bash /check --inside
+fi
+
+list_files() {
+    find / -xdev -name '*zulip*'
+}
+
+export DEBIAN_FRONTEND=noninteractive
+apt-get update --quiet=2
+apt-get install --yes --quiet=2 --no-install-recommends /app.deb
+if [ "$(readlink --canonicalize /usr/bin/zulip)" != /opt/Zulip/zulip ]; then
+    echo "The command zulip doesn't start the app." >&2
+    exit 1
+fi
+
+apt-get purge --yes --quiet=2 zulip
+if [ -n "$(list_files)" ]; then
+    echo "These files stay behind:" >&2
+    list_files >&2
+    exit 1
+fi
