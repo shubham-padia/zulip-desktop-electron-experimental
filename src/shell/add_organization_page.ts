@@ -186,6 +186,15 @@ function explain(
     problem: Problem,
     {organizations, is_managed_configuration_damaged}: ShellState,
 ): TemplateResult | string {
+    if (problem.status === "invalid_address" && looks_like_email(address)) {
+        return html`${$t_with_tags(
+            {
+                defaultMessage:
+                    "This looks like an email address. Enter the address of your organization, or <accounts_link>find your accounts by email</accounts_link>.",
+            },
+            {accounts_link: (text) => external_link(accounts_url(), text)},
+        )}`;
+    }
     if (is_managed_configuration_damaged && problem.status === "unreachable") {
         return managed_configuration_problem_text();
     }
@@ -235,6 +244,10 @@ function explain(
         case "unknown":
             return $t({defaultMessage: "Something went wrong. Try again."});
     }
+}
+
+function looks_like_email(text: string): boolean {
+    return /^[^\s/:@]+@[^\s/:@]+$/.test(text.trim());
 }
 
 function already_added_message(

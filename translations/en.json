@@ -259,6 +259,7 @@
     "This is taking longer than usual.": "This is taking longer than usual.",
     "This logs you out of every organization and removes all app settings from this computer. You can't undo it.": "This logs you out of every organization and removes all app settings from this computer. You can't undo it.",
     "This logs you out of every organization and removes all app settings from this computer. You can't undo it. Your administrator's organizations and settings will come back.": "This logs you out of every organization and removes all app settings from this computer. You can't undo it. Your administrator's organizations and settings will come back.",
+    "This looks like an email address. Enter the address of your organization, or <accounts_link>find your accounts by email</accounts_link>.": "This looks like an email address. Enter the address of your organization, or <accounts_link>find your accounts by email</accounts_link>.",
     "Toggle DevTools for active tab": "Toggle DevTools for active tab",
     "Toggle DevTools for Zulip app": "Toggle DevTools for Zulip app",
     "Toggle full screen": "Toggle full screen",

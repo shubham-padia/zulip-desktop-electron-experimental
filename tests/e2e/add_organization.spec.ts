@@ -60,6 +60,20 @@ test("explains why an address does not work", async ({shell}) => {
     await expect(message).toContainText(`Can't reach ${isolate(server.url)}.`);
 });
 
+test("helps people who type their email address", async ({app, shell}) => {
+    const opened_links = await record_opened_links(app);
+    await shell.getByRole("button", {name: "Add organization"}).click();
+    await submit(shell, "iago@example.com");
+    const message = shell.getByRole("alert");
+    await expect(message).toContainText("This looks like an email address.");
+    await expect(shell.getByLabel("Organization URL")).toBeFocused();
+    await message.getByRole("link", {name: "find your accounts by email"}).click();
+    await expect.poll(opened_links).toEqual(["https://zulipchat.com/accounts/find/"]);
+
+    await submit(shell, "https://iago:secret@zulip.example.com");
+    await expect(message).toContainText("Enter an address such as");
+});
+
 test("shows an organization before the user connects", async ({app, shell}) => {
     const server = new FakeZulipServer("New organization");
     await server.start();
