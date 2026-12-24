@@ -28,7 +28,7 @@ import {shell_report} from "./shell_report.ts";
 export const REPOSITORY_ROOT = path.join(import.meta.dirname, "../../..");
 
 type Fixtures = {
-    // The settings that the app starts with.  Override with test.use().
+    // The settings that the app starts with. Override with test.use().
     saved_settings: Partial<Settings>;
     // Leave out only if something else keeps the window hidden.
     is_hidden_switch_used: boolean;
@@ -56,7 +56,7 @@ type Fixtures = {
     shell: Page;
 };
 
-// Runs the built app with a new data directory for each test.  The window
+// Runs the built app with a new data directory for each test. The window
 // stays hidden, so that a test run does not take over the computer.
 export const test = base.extend<Fixtures>({
     saved_settings: [{}, {option: true}],
@@ -194,7 +194,7 @@ export async function start_app(switches: string[]): Promise<ElectronApplication
 }
 
 // Quitting normally can take a minute on a busy computer, because Chromium waits
-// for threads with a low priority.  Until this returns, the app can still write
+// for threads with a low priority. Until this returns, the app can still write
 // to its data directory.
 export async function stop_app(app: ElectronApplication): Promise<void> {
     const closed = app.waitForEvent("close");
@@ -207,7 +207,7 @@ export async function stop_app(app: ElectronApplication): Promise<void> {
             process.kill(process_ids.get(app)!);
             await promisify(execFile)("taskkill", ["/pid", String(child.pid), "/T", "/F"]);
         } catch {
-            // One of the processes can end by itself in the meantime.  If the app
+            // One of the processes can end by itself in the meantime. If the app
             // goes on, the next line notices.
         }
     } else {
@@ -226,7 +226,7 @@ export function test_switches(user_data_directory: string): string[] {
         `--user-data-dir=${user_data_directory}`,
         "--hidden",
         "--mute-audio",
-        // Chromium encrypts cookies with a key from the keychain.  A test must
+        // Chromium encrypts cookies with a key from the keychain. A test must
         // not touch the developer's own.
         "--use-mock-keychain",
         "--password-store=basic",
@@ -247,7 +247,7 @@ function saved_organization(server: FakeZulipServer): Organization {
 }
 
 // The app saves the icon last of all that it hears from a server when a page
-// loads.  A test that makes saving fail waits for this first, because it does not
+// loads. A test that makes saving fail waits for this first, because it does not
 // expect that this fails too.
 export async function wait_for_saved_organizations(shell: Page): Promise<void> {
     await expect

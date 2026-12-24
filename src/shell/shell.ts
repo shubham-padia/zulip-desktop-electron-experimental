@@ -133,7 +133,7 @@ function focus_problem(): void {
 }
 
 // The page about a new problem gets the focus, and a screen reader then says what
-// is wrong.  It would begin twice if this also returned the title.  But the focus
+// is wrong. It would begin twice if this also returned the title. But the focus
 // stays on a control outside of that page, and if the page only changes.
 function get_problem_announcement({organization_id}: OrganizationSummary, title: string): string {
     if (title === "") {
@@ -150,12 +150,12 @@ function get_problem_announcement({organization_id}: OrganizationSummary, title:
     return shown_problem.announcement;
 }
 
-// Gives the focus to what is beside the rail.  What had it can be gone, such as
+// Gives the focus to what is beside the rail. What had it can be gone, such as
 // a notice that the user has closed.
 function focus_page(): void {
     const main = pane.querySelector("main");
     if (main === null) {
-        // The main process knows which organization is active now.  The state
+        // The main process knows which organization is active now. The state
         // here can be older than that.
         requests.run_in_background(desktop_app.focus_page());
     } else {
@@ -184,7 +184,7 @@ function switch_area(): void {
 }
 
 // What had the focus before the user went to an organization's page still has it
-// here.  Without this, the settings would open with the focus on that button in
+// here. Without this, the settings would open with the focus on that button in
 // the rail.
 function forget_focus(): void {
     const {activeElement: focused} = document;
@@ -235,7 +235,7 @@ function render_page(
     }
 }
 
-// What a screen reader says when it changes.  It only notices a change inside an
+// What a screen reader says when it changes. It only notices a change inside an
 // element that was already there, so all pages share this one.
 function get_page_announcement(
     page: Page,
@@ -315,7 +315,7 @@ document.addEventListener("keydown", (event) => {
 });
 window.addEventListener("focus", focus_problem);
 window.addEventListener("blur", () => {
-    // An organization's page takes the keyboard.  Without this, the keyboard would
+    // An organization's page takes the keyboard. Without this, the keyboard would
     // be on the same button of the rail again when that page has a problem.
     if (pane.querySelector(".web-area") !== null) {
         forget_focus();

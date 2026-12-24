@@ -3,7 +3,7 @@ import dns from "node:dns";
 import {afterEach, beforeEach} from "node:test";
 import {inspect} from "node:util";
 
-// `node --run test` loads this before each file with tests.  The tests of
+// `node --run test` loads this before each file with tests. The tests of
 // zulip/zulip have the same checks.
 
 type Replacement = {name: string; call_count: () => number};

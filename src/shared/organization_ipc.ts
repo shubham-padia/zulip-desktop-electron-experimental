@@ -4,12 +4,12 @@ import {clean_text} from "./clean_text.ts";
 
 export type User = {full_name: string; email: string};
 
-// What an organization's page can tell the main process.  This is all that a
+// What an organization's page can tell the main process. This is all that a
 // server can do to the app, so keep it small, and treat every value as
 // untrusted.
 export type PageMessages = {
     unread_count: number;
-    // There is a new name or icon.  Does not say which, because the app asks the
+    // There is a new name or icon. Does not say which, because the app asks the
     // server, as it does when a page loads.
     organization_changed: undefined;
     // Who is logged in.
@@ -58,7 +58,7 @@ export function get_page_message_channel(name: PageMessageName): string {
     return `page-message:${name}`;
 }
 
-// What the app can ask of the web app.  The web app chose these names.
+// What the app can ask of the web app. The web app chose these names.
 export type WebAppCommand = "logout" | "show-keyboard-shortcuts" | "show-notification-settings";
 
 export const WEB_APP_COMMAND_CHANNEL = "web-app-command";
@@ -78,7 +78,7 @@ export type IdleState = {
     last_active_at: number;
 };
 
-// What the web app can ask about without waiting for an answer.  The main
+// What the web app can ask about without waiting for an answer. The main
 // process sends it again whenever it changes.
 export type PageState = IdleState & {
     may_play_notification_sounds: boolean;

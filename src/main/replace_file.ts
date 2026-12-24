@@ -8,7 +8,7 @@ const LOCKED_CODES = new Set(["EACCES", "EBUSY", "EPERM"]);
 // Together 630 milliseconds.
 const PAUSES_MS = [10, 20, 40, 80, 160, 320];
 
-// Gives a file the name of another one, which it replaces.  On Windows, virus
+// Gives a file the name of another one, which it replaces. On Windows, virus
 // scanners and search tools open a file for a moment when it changes, and
 // nobody can rename or replace it until they are done.
 export function replace_file(

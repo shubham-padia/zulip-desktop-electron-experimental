@@ -30,7 +30,7 @@ export class PageLinks {
         organization_url: string;
         // Whether the user could be clicking in the page right now.
         is_in_use: () => boolean;
-        // Shows a link in the organization that it leads to.  Returns false if
+        // Shows a link in the organization that it leads to. Returns false if
         // it does not lead to one in the app.
         open_in_app: (url: string) => boolean;
     }) {
@@ -94,7 +94,7 @@ export class PageLinks {
 
     #open_link(url: string): void {
         // Zulip's login page opens a link without a click, so this cannot ask
-        // for one.  The page may have loaded slowly, and says that the user has
+        // for one. The page may have loaded slowly, and says that the user has
         // to go on in the browser.
         if (
             links.is_browser_login_link({

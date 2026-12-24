@@ -38,7 +38,7 @@ export function can_organization_page_use(
 ): boolean {
     switch (permission) {
         case "fullscreen":
-            // Embedded videos come from other sites, such as YouTube.  The web
+            // Embedded videos come from other sites, such as YouTube. The web
             // app decides which of its frames may ask for this.
             return true;
         case "notifications":

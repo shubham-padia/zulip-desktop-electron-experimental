@@ -51,7 +51,7 @@ import * as window_visibility from "./window_visibility.ts";
 import * as zulip_desktop_import from "./zulip_desktop_import.ts";
 
 // The installer puts the same ID on the shortcut, and Windows uses it to match
-// the app to its notifications and taskbar button.  This is "appId" in
+// the app to its notifications and taskbar button. This is "appId" in
 // electron-builder.yml.
 const WINDOWS_APP_ID = "org.zulip.zulip-electron";
 
@@ -93,7 +93,7 @@ const fetch_from_server: Fetch = async (url, options) =>
 
 async function run_app(): Promise<void> {
     shell_protocol.register_shell_scheme();
-    // Zulip servers look for this name and version.  They refuse old versions,
+    // Zulip servers look for this name and version. They refuse old versions,
     // and use a login page that works with the desktop app.
     app.userAgentFallback = `ZulipElectron/${app.getVersion()} ${app.userAgentFallback}`;
     if (app.isPackaged) {

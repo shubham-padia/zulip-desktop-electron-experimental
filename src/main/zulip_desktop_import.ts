@@ -72,7 +72,7 @@ const window_mode_schema = z.object({
 
 const settings_schema = z.record(z.string(), z.unknown());
 
-// These copy the user's data when this app replaces zulip-desktop.  That
+// These copy the user's data when this app replaces zulip-desktop. That
 // happens once, and never changes the old files, so that people can go back.
 
 // Old versions kept their files directly in the user data directory.
@@ -82,10 +82,10 @@ export function find_zulip_desktop_directory(user_data_directory: string): strin
 }
 
 type SettingsImport = {
-    // The settings, if they could not be saved.  The app needs them anyway,
+    // The settings, if they could not be saved. The app needs them anyway,
     // because the user may have to use a proxy.
     unsaved_settings?: Record<string, unknown>;
-    // Whether to tell the user that their settings are lost.  Each start says so
+    // Whether to tell the user that their settings are lost. Each start says so
     // until this app has saved its own.
     is_damaged: boolean;
 };
@@ -251,7 +251,7 @@ function import_organization(stored: unknown): Organization | undefined {
 }
 
 // zulip-desktop could list an organization twice, if its address was typed in
-// different ways.  Both entries have the same login.
+// different ways. Both entries have the same login.
 function remove_duplicates(organizations: Organization[]): Organization[] {
     return organizations.filter(
         ({url}, index) => organizations.findIndex((other) => other.url === url) === index,

@@ -13,7 +13,7 @@ const STORAGES_EXCEPT_COOKIES: NonNullable<ClearStorageDataOptions["storages"]> 
 type RemovedSession = Pick<Session, "clearAuthCache" | "clearCache" | "clearStorageData">;
 
 // Deletes the login and everything else that the web app of a removed
-// organization has stored on this computer.  Also finishes what an earlier run
+// organization has stored on this computer. Also finishes what an earlier run
 // of the app could not delete.
 export function delete_removed_data({
     organizations,
@@ -41,7 +41,7 @@ export function delete_removed_data({
                     removed.url,
                     other_urls_in_session,
                 ),
-                // This has the organization's icon and address.  The app doesn't
+                // This has the organization's icon and address. The app doesn't
                 // need what it has of the others there.
                 app_session.clearCache(),
                 app_session.clearStorageData({storages: ["cookies"]}),
@@ -85,7 +85,7 @@ async function clear_session(
         ]);
         return;
     }
-    // The other organizations keep their logins and drafts.  They only have to
+    // The other organizations keep their logins and drafts. They only have to
     // fill the cache again.
     const {origin, hostname} = new URL(removed_url);
     // A server can move away from an address, and another one can move there.

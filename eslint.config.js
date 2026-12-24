@@ -139,7 +139,7 @@ export default defineConfig(
             "prefer-const": ["error", {ignoreReadBeforeAssign: true}],
             "promise/no-promise-in-callback": "off",
             "promise/prefer-await-to-then": ["error", {strict: true}],
-            // This takes z.catch() for Promise.catch().  TypeScript checks both.
+            // This takes z.catch() for Promise.catch(). TypeScript checks both.
             "promise/valid-params": "off",
             radix: "error",
             "sort-imports": ["error", {ignoreDeclarationSort: true}],
@@ -193,7 +193,7 @@ export default defineConfig(
         },
     },
     {
-        // Tests pass functions to the pages under test.  TypeScript checks what
+        // Tests pass functions to the pages under test. TypeScript checks what
         // those can use.
         files: ["tests/e2e/**"],
         languageOptions: {globals: globals.browser},

@@ -14,7 +14,7 @@ function make_file(t: TestContext): JsonFile {
     return new JsonFile(path.join(make_temporary_directory(t), "organizations.json"));
 }
 
-// Stands in for the app.  Returns the sessions that it clears, and how often the
+// Stands in for the app. Returns the sessions that it clears, and how often the
 // user hears about a problem.
 function run_app(
     organizations: OrganizationStore,

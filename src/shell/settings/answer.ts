@@ -1,7 +1,7 @@
 import {redraw} from "../redraw.ts";
 
 // Remembers what the main process answered to a request, for a page that shows
-// it.  Draws the page again once there is an answer.
+// it. Draws the page again once there is an answer.
 export class Answer<Result> {
     #key: string | undefined;
     #result: Result | undefined;

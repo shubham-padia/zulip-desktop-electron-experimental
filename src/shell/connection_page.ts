@@ -316,7 +316,7 @@ function explain_login_site(organization_name: string, failure: LoadFailure): Ex
     }
 }
 
-// Takes a message from Chromium.  Its other certificate errors are too rare or
+// Takes a message from Chromium. Its other certificate errors are too rare or
 // too technical to explain.
 function get_certificate_reason({
     error,

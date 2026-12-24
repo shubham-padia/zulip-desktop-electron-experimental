@@ -11,7 +11,7 @@ const DEFLATE = 8;
 // The first day that the format can express, 1 January 1980.
 const DATE = 0x00_21;
 
-// Makes a zip file.  See https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT.
+// Makes a zip file. See https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT.
 export function make_zip(entries: readonly ZipEntry[]): Buffer {
     const files: Buffer[] = [];
     const directory: Buffer[] = [];

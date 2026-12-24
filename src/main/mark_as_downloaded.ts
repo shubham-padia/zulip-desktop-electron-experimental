@@ -3,7 +3,7 @@ import {randomUUID} from "node:crypto";
 import {promisify} from "node:util";
 
 // Makes macOS check a downloaded program before it runs for the first time, as
-// it does for downloads from a browser.  Electron does not do this.
+// it does for downloads from a browser. Electron does not do this.
 export async function mark_as_downloaded(file_path: string, app_name: string): Promise<void> {
     if (process.platform !== "darwin") {
         return;

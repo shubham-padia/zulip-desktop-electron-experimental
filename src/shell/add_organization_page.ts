@@ -1,4 +1,4 @@
-// The page to add an organization.  It is also the first page of a new user.
+// The page to add an organization. It is also the first page of a new user.
 
 import {type TemplateResult, html, nothing} from "lit-html";
 import {ifDefined} from "lit-html/directives/if-defined.js";

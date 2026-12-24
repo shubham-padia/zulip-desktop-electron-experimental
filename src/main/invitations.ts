@@ -38,7 +38,7 @@ export function open_invitation(
     return true;
 }
 
-// For an organization that the user has just added.  Does nothing if the address
+// For an organization that the user has just added. Does nothing if the address
 // is no invitation.
 export function open_invitation_in_new_page(address: string, pages: Pages): void {
     const {active_page} = pages;

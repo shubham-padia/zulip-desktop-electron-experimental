@@ -21,7 +21,7 @@ type Question = Omit<MessageBoxOptions, "buttons" | "cancelId" | "defaultId" | "
     default_button: number;
 };
 
-// Use this instead of isolate() for a name in a dialog.  The dialogs of Windows draw
+// Use this instead of isolate() for a name in a dialog. The dialogs of Windows draw
 // the invisible characters around it as boxes.
 export function isolate_in_dialog(name: string, platform = process.platform): string {
     return platform === "win32" ? remove_isolation(name) : isolate(name);
@@ -34,7 +34,7 @@ export async function ask_user(
     platform = process.platform,
 ): Promise<number> {
     const last = buttons.length - 1;
-    // On Linux, the button that refuses comes first.  Electron moves the
+    // On Linux, the button that refuses comes first. Electron moves the
     // buttons only on macOS.
     const is_reversed = platform === "linux";
     const place = (index: number): number => (is_reversed ? last - index : index);

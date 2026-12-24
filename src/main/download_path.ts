@@ -1,13 +1,13 @@
 import path from "node:path";
 
-// The limit of the usual file systems.  Linux counts bytes, and the others count
+// The limit of the usual file systems. Linux counts bytes, and the others count
 // characters.
 const MAX_NAME_LENGTH = 255;
 
-// In bytes.  The end of a longer name is no extension, as in "1. Introduction".
+// In bytes. The end of a longer name is no extension, as in "1. Introduction".
 const MAX_EXTENSION_LENGTH = 20;
 
-// Returns a path in `directory` that is not taken.  Like browsers, shortens the
+// Returns a path in `directory` that is not taken. Like browsers, shortens the
 // name of the file or adds a number to it if it has to.
 export function choose_download_path(
     directory: string,
@@ -39,7 +39,7 @@ function split_name(file_name: string): {name: string; extension: string} {
     };
 }
 
-// Paths with the same key can be the same file.  macOS and Windows ignore the
+// Paths with the same key can be the same file. macOS and Windows ignore the
 // case of names, and macOS also ignores how accents are encoded.
 export function get_path_key(file_path: string): string {
     return file_path.normalize("NFC").toLowerCase();

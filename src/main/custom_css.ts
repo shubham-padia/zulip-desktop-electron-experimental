@@ -8,7 +8,7 @@ import * as json_file from "./json_file.ts";
 import * as message_dialog from "./message_dialog.ts";
 import type {SettingsStore} from "./settings_store.ts";
 
-// Changes how a page looks with the CSS file that the user chose.  Returns a
+// Changes how a page looks with the CSS file that the user chose. Returns a
 // function that reads the file again.
 export function apply_custom_css(
     contents: WebContents,
@@ -66,7 +66,7 @@ export function apply_custom_css(
         })();
     }
 
-    // A new page has none of the CSS of the last one.  In a new process, the old
+    // A new page has none of the CSS of the last one. In a new process, the old
     // key can belong to CSS of the preload script.
     contents.on("did-navigate", () => {
         inserted_css_key = null;

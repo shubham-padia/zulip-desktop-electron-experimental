@@ -7,7 +7,7 @@ const ICON = Buffer.from(
     "base64",
 );
 
-// Stands in for a Zulip server.  Tests change its fields to choose how it
+// Stands in for a Zulip server. Tests change its fields to choose how it
 // answers.
 export class FakeZulipServer {
     realm_name: string;
@@ -44,13 +44,13 @@ export class FakeZulipServer {
     });
 
     // Cookies ignore the port, so servers whose cookies must stay apart need
-    // different names.  Chromium sends every name in .localhost here.
+    // different names. Chromium sends every name in .localhost here.
     constructor(realm_name: string, hostname = "localhost") {
         this.realm_name = realm_name;
         this.#hostname = hostname;
     }
 
-    // Servers on different ports are different organizations.  The URL stays
+    // Servers on different ports are different organizations. The URL stays
     // the same after stop(), also if the server starts again.
     get url(): string {
         return `http://${this.#hostname}:${this.#port}`;

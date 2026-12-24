@@ -8,12 +8,12 @@ import {replace_file} from "./replace_file.ts";
 
 const WRITE_OPTIONS = {flush: true, mode: 0o600};
 
-// A small JSON file, such as the settings.  Reads and writes are
+// A small JSON file, such as the settings. Reads and writes are
 // synchronous, because they are short and rare, and this way no write can be
-// lost when the app quits or overtake another one.  Only write_later() is not.
+// lost when the app quits or overtake another one. Only write_later() is not.
 export class JsonFile {
     readonly file_path: string;
-    // Whether read() found a damaged file.  Then it either took everything from
+    // Whether read() found a damaged file. Then it either took everything from
     // the backup, or found nothing to use.
     damage: "none" | "restored" | "lost" = "none";
     readonly #backup_path: string;
@@ -30,7 +30,7 @@ export class JsonFile {
         this.#damaged_path = `${file_path}.damaged`;
     }
 
-    // Returns undefined if there is nothing to read.  A file that fails the
+    // Returns undefined if there is nothing to read. A file that fails the
     // check counts as damaged.
     read(
         is_valid: (value: Record<string, unknown>) => boolean = () => true,
@@ -76,7 +76,7 @@ export class JsonFile {
     }
 
     // For what the user must not wait for, because a slow disk can take seconds.
-    // The app can quit before this is done.  Leaves the backup as it was.
+    // The app can quit before this is done. Leaves the backup as it was.
     // Returns whether the file has this value, and nothing newer replaced it.
     async write_later(value: Record<string, unknown>): Promise<boolean> {
         this.#later_value = value;
@@ -160,7 +160,7 @@ function write_in_one_step(file_path: string, content: string): void {
     replace_file(temporary_path, file_path);
 }
 
-// Returns what to log.  A syntax error quotes the file, which can hold addresses
+// Returns what to log. A syntax error quotes the file, which can hold addresses
 // or a password for a proxy.
 export function describe_read_error(error: unknown): unknown {
     return error instanceof SyntaxError ? "It is not JSON." : error;

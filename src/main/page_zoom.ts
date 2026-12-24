@@ -4,7 +4,7 @@ import type {WebContents} from "electron/main";
 const ZOOM_STEP = 0.5;
 
 // Chromium shows a page at 25% to 500%, and these are the first levels that reach
-// that.  It keeps counting after them, so the user would have to come back all
+// that. It keeps counting after them, so the user would have to come back all
 // the way before the page changes again.
 const MINIMUM_ZOOM_LEVEL = -8;
 const MAX_ZOOM_LEVEL = 9;

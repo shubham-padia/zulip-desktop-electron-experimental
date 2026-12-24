@@ -2,8 +2,8 @@ import type {DownloadItem, WebContents} from "electron/main";
 
 import {PRESS_EVENT_TYPES} from "./press_events.ts";
 
-// Stops a page from asking where to save files again and again.  It has to wait
-// for the answer to its last question.  If the user did not want that file, it
+// Stops a page from asking where to save files again and again. It has to wait
+// for the answer to its last question. If the user did not want that file, it
 // also has to wait until they click or type something in the page.
 export class DownloadQuestionLimiter {
     readonly #waiting_contents = new Set<WebContents>();

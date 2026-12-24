@@ -1,4 +1,4 @@
-// The web app plays notification sounds itself.  Skip only those, so that
+// The web app plays notification sounds itself. Skip only those, so that
 // videos keep their sound.
 //
 // This runs in the web app's world, so it cannot use anything outside the

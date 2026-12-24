@@ -1,5 +1,5 @@
 // Prints the marks that are wrong on the published releases, as arguments for
-// "gh release edit".  Reads the output of this command:
+// "gh release edit". Reads the output of this command:
 //
 //     gh release list --exclude-drafts --json=tagName,isPrerelease,isLatest
 

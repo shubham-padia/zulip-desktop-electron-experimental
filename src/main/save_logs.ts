@@ -14,7 +14,7 @@ import {show_system_notification} from "./system_notifications.ts";
 import {make_zip} from "./zip.ts";
 
 // Saves everything that helps to find a problem in one file, which the user can
-// look at before sending it to anyone.  Returns its path, or null on failure.
+// look at before sending it to anyone. Returns its path, or null on failure.
 export function save_logs(logs_directory: string, settings: SettingsStore): string | null {
     try {
         const log_names = fs.readdirSync(logs_directory);

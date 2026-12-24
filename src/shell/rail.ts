@@ -99,7 +99,7 @@ function check_open_organization(): void {
 
 function follow_scrolling(): void {
     update_below();
-    // The browser reports scrolling before a new size.  The window, and not the
+    // The browser reports scrolling before a new size. The window, and not the
     // user, may have hidden the organization then.
     if (element.clientHeight === rail_height) {
         check_open_organization();
@@ -289,13 +289,13 @@ async function open_organization_menu(
     {organization_id}: OrganizationSummary,
 ): Promise<void> {
     await desktop_app.open_organization_menu({organization_id, x, y});
-    // The menu key has no button.  Whoever uses it is still in the rail.
+    // The menu key has no button. Whoever uses it is still in the rail.
     if (button !== -1) {
         await desktop_app.focus_page();
     }
 }
 
-// On macOS, Control+Return opens the menu.  The button gets a click from it too.
+// On macOS, Control+Return opens the menu. The button gets a click from it too.
 function is_menu_shortcut({ctrlKey}: MouseEvent): boolean {
     return get_platform() === "macos" && ctrlKey;
 }
@@ -305,8 +305,8 @@ function handle_move_key(event: KeyboardEvent, organization: OrganizationSummary
     if (!altKey || ctrlKey || metaKey || shiftKey || (key !== "ArrowUp" && key !== "ArrowDown")) {
         return;
     }
-    // This would also scroll the list, but only on macOS.  Elsewhere, Electron has
-    // to see the key.  Otherwise, it takes Alt for the key of the menu bar, which
+    // This would also scroll the list, but only on macOS. Elsewhere, Electron has
+    // to see the key. Otherwise, it takes Alt for the key of the menu bar, which
     // then gets the focus.
     if (get_platform() === "macos") {
         event.preventDefault();
@@ -346,7 +346,7 @@ function get_shortcut_text(digit: number): string {
     return get_platform() === "macos" ? `⌘${digit}` : `Ctrl+${digit}`;
 }
 
-// The label of the button hides the text above from screen readers.  This has
+// The label of the button hides the text above from screen readers. This has
 // the names of the keys that ARIA defines.
 function get_aria_shortcut(digit: number): string {
     return get_platform() === "macos" ? `Meta+${digit}` : `Control+${digit}`;
@@ -470,7 +470,7 @@ function render_tool_button({
                 return;
             }
             on_click();
-            // A key counts no clicks.  Whoever uses it is still in the rail.
+            // A key counts no clicks. Whoever uses it is still in the rail.
             if (is_page_next && detail > 0) {
                 requests.run_in_background(desktop_app.focus_page());
             }

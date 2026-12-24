@@ -83,7 +83,7 @@ export function make_update_source({
         return is_app_writable({platform, executable_path, app_image_path});
     }
 
-    // electron-updater has no time limit that works in Electron.  It also
+    // electron-updater has no time limit that works in Electron. It also
     // returns the same promise again until a request ends, so end the request.
     async function limit_silence<Result>(
         limit: number,

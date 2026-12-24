@@ -4,7 +4,7 @@ import path from "node:path";
 import {find_app_image} from "./app_image.ts";
 import * as json_file from "./json_file.ts";
 
-// An AppImage runs from a folder with the second name.  zulip-desktop saved that.
+// An AppImage runs from a folder with the second name. zulip-desktop saved that.
 const APP_IMAGE_LINE = /^Exec=.*(?:\.AppImage|\/\.mount_)/im;
 
 type Program = {environment: NodeJS.ProcessEnv; executable_path: string};
@@ -15,13 +15,13 @@ export async function write_autostart_entry(file_path: string, program: Program)
 }
 
 // An update gives the file of an AppImage a new name if the name contains the
-// version.  This keeps the rest of the entry, because desktops also note there
-// that the user has turned it off.  Users can delete the entry too, so this does
-// not create one.  It does not return before the file is written, because the
+// version. This keeps the rest of the entry, because desktops also note there
+// that the user has turned it off. Users can delete the entry too, so this does
+// not create one. It does not return before the file is written, because the
 // app may be about to exit.
 //
 // The entry of an AppImage also changes when the user has installed a package
-// instead.  The user may have written any other entry of a package.
+// instead. The user may have written any other entry of a package.
 export function update_autostart_entry(file_path: string, program: Program): void {
     let content;
     try {
@@ -49,7 +49,7 @@ function get_program_path(program: Program): string {
 }
 
 // Returns the content of a file that makes a Linux desktop start the program at
-// login.  See https://specifications.freedesktop.org/desktop-entry/latest/.
+// login. See https://specifications.freedesktop.org/desktop-entry/latest/.
 export function build_autostart_entry(program_path: string): string {
     return `[Desktop Entry]
 Type=Application

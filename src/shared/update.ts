@@ -5,7 +5,7 @@ export const DOWNLOAD_URL = "https://zulip.com/apps/";
 export type UpdateStatus =
     // This copy of the app cannot look for updates, such as a build from source.
     | {status: "unavailable"}
-    // The app has not found an update.  It may not have looked yet.
+    // The app has not found an update. It may not have looked yet.
     | {status: "idle"}
     | {status: "checking"}
     | {status: "up_to_date"}

@@ -43,14 +43,14 @@ const UNLOAD_LIMIT_MS = 1000;
 // Windows lets an app take five seconds before it offers to end it by force.
 const SAVE_MS = 500;
 
-// How long the other pages wait for the one on screen.  Their notifications wait
+// How long the other pages wait for the one on screen. Their notifications wait
 // too.
 const MAX_WAIT_MS = 5000;
 
 // Keeps one page for each organization in the store, and shows the page of the
 // active one in the area that the shell leaves free.
 // Emits "change" when something changes in one of the pages, and
-// "notification_clicked" after making the page that sent it active.  Passes on
+// "notification_clicked" after making the page that sent it active. Passes on
 // "new_messages" and "custom_css_missing" from every page.
 export class OrganizationPages extends EventEmitter<{
     change: [];
@@ -68,14 +68,14 @@ export class OrganizationPages extends EventEmitter<{
     readonly #load_queue = new LoadQueue({
         maximum_wait_milliseconds: MAX_WAIT_MS,
     });
-    // The IDs of the organizations whose page has closed itself.  They get a new
+    // The IDs of the organizations whose page has closed itself. They get a new
     // one after a while.
     readonly #closed_ids = new Set<string>();
     // These stay when a server moves and gets a new page.
     readonly #refreshers = new Map<string, OrganizationRefresher>();
     // When the user stopped using each page, like performance.now().
     readonly #left_at = new WeakMap<OrganizationPage, number>();
-    // The IDs of the organizations that were active since the start.  The last
+    // The IDs of the organizations that were active since the start. The last
     // one is active now.
     readonly #used_organization_ids = new Set<string>();
     #content_bounds: Rectangle | null = null;
@@ -139,13 +139,13 @@ export class OrganizationPages extends EventEmitter<{
         return this.#pages.values().some((page) => page.is_full_screen);
     }
 
-    // The page that the user is working with.  There is none while the shell needs
+    // The page that the user is working with. There is none while the shell needs
     // the whole window, for example to add an organization.
     get open_page(): OrganizationPage | undefined {
         return this.#content_bounds === null ? undefined : this.active_page;
     }
 
-    // The page whose place the window shows.  If the page has nothing to show, the
+    // The page whose place the window shows. If the page has nothing to show, the
     // shell takes that place, to explain what is wrong.
     get page_in_window(): OrganizationPage | undefined {
         return this.#is_organization_shown ? this.active_page : undefined;
@@ -226,14 +226,14 @@ export class OrganizationPages extends EventEmitter<{
         }
     }
 
-    // Call this before the app quits.  The web app saves a draft only once in a
+    // Call this before the app quits. The web app saves a draft only once in a
     // while and when its page goes away, and Electron does not tell the pages.
     async close_all(): Promise<void> {
         this.#closing ??= this.#close_all();
         await this.#closing;
     }
 
-    // Call this when the app has to end as soon as this returns.  Until then,
+    // Call this when the app has to end as soon as this returns. Until then,
     // the app cannot hear from the pages, so this can only give them some time.
     save_drafts_now(): void {
         const pages = this.#pages.values().toArray();
@@ -421,7 +421,7 @@ export class OrganizationPages extends EventEmitter<{
     }
 
     #replace_closed_page(organization_id: string, page: OrganizationPage): void {
-        // The keyboard would do nothing without this.  Electron already calls the
+        // The keyboard would do nothing without this. Electron already calls the
         // view of such a page hidden.
         if (this.#window.isFocused() && page === this.active_page) {
             this.#window.webContents.focus();
@@ -515,7 +515,7 @@ export class OrganizationPages extends EventEmitter<{
         } else {
             this.#add_to_window(page);
         }
-        // The keyboard would do nothing without this.  On macOS, Electron also says
+        // The keyboard would do nothing without this. On macOS, Electron also says
         // that a hidden page has the focus when it loads again after a crash, so
         // the page on screen must keep it.
         if (has_keyboard) {
@@ -537,7 +537,7 @@ export class OrganizationPages extends EventEmitter<{
     }
 
     // On a system in Arabic or Hebrew, Electron counts the position of a view, but
-    // not of a menu, from the right side of the window.  This doesn't depend on the
+    // not of a menu, from the right side of the window. This doesn't depend on the
     // language that the user chose for the app.
     #mirror(bounds: Rectangle): Rectangle {
         if (get_text_direction(app.getLocale()) === "ltr") {
@@ -557,7 +557,7 @@ export class OrganizationPages extends EventEmitter<{
         const bounds = page.is_full_screen ? {x: 0, y: 0, width, height} : this.#content_bounds;
         page.view.setBounds(this.#mirror(bounds));
         if (!this.#is_shown(page)) {
-            // The user can open a page that loads again after a crash.  If it has
+            // The user can open a page that loads again after a crash. If it has
             // loaded before the shell hides it, nothing else adds it.
             this.#add_to_window(page);
             page.view.setVisible(true);

@@ -4,7 +4,7 @@ import type {ShellState} from "../../../src/shared/shell_ipc.ts";
 
 import * as page_helpers from "./page_helpers.ts";
 
-// Notices when the app shows its window, and keeps the window hidden.  A test
+// Notices when the app shows its window, and keeps the window hidden. A test
 // must never take over the screen of the person who runs it.
 export async function record_window_shown(
     app: ElectronApplication,
@@ -53,7 +53,7 @@ export async function record_focus_calls(
     return async () => record.evaluate(({count}) => count);
 }
 
-// Like record_focus_calls, but for the shell and all pages.  Returns "shell" or
+// Like record_focus_calls, but for the shell and all pages. Returns "shell" or
 // "page" for each call.
 export async function record_focus_order(
     app: ElectronApplication,
@@ -91,7 +91,7 @@ export async function record_menus(app: ElectronApplication): Promise<RecordedMe
     const record = await app.evaluateHandle(({Menu}) => {
         const menus: (Electron.PopupOptions & {menu: Electron.Menu})[] = [];
         Menu.prototype.popup = function popup(this: Electron.Menu, options) {
-            // The options have the callback for when the menu closes.  If nothing
+            // The options have the callback for when the menu closes. If nothing
             // kept it, the request that waits for it would fail at a random time.
             menus.push({...options, menu: this});
         };
@@ -115,7 +115,7 @@ export async function record_menus(app: ElectronApplication): Promise<RecordedMe
 }
 
 // Collects the links that the app opens in the browser, instead of opening
-// them.  Pretends that the user is in the window, because the app ignores links
+// them. Pretends that the user is in the window, because the app ignores links
 // otherwise.
 export async function record_opened_links(
     app: ElectronApplication,
@@ -133,7 +133,7 @@ export async function record_opened_links(
     return async () => links.jsonValue();
 }
 
-// Answers the next file dialogs with this path, instead of showing them.  Null
+// Answers the next file dialogs with this path, instead of showing them. Null
 // closes them.
 export async function answer_file_dialogs(
     app: ElectronApplication,
@@ -200,7 +200,7 @@ export async function show_state(
 }
 
 // Answers each question of the app with the button of this name, instead of
-// showing a dialog.  Returns the questions.
+// showing a dialog. Returns the questions.
 export async function answer_questions(
     app: ElectronApplication,
     button: string,
@@ -221,7 +221,7 @@ export async function answer_questions(
     return async () => questions.jsonValue();
 }
 
-// Does as if the window opened, without taking over the screen.  Returns the
+// Does as if the window opened, without taking over the screen. Returns the
 // messages that the app then shows, without showing them.
 export async function read_start_messages(
     app: ElectronApplication,

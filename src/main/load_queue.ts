@@ -1,6 +1,6 @@
 type Load = () => Promise<unknown>;
 
-// Lets the page that the user is waiting for load before the others.  If all of
+// Lets the page that the user is waiting for load before the others. If all of
 // them loaded at once, the others would take the processor from it.
 export class LoadQueue {
     readonly #maximum_wait_milliseconds: number;
@@ -39,7 +39,7 @@ export class LoadQueue {
         return load;
     }
 
-    // Does nothing while the user is waiting for a page.  They load afterwards.
+    // Does nothing while the user is waiting for a page. They load afterwards.
     load_others(): void {
         if (this.#first_count > 0) {
             return;

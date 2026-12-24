@@ -195,7 +195,7 @@ test.describe("with two accounts on one server", () => {
 
 const moving_test = test.extend({
     // The second organization has followed the server of the first one to a new
-    // address.  The first one has not.
+    // address. The first one has not.
     async user_data_directory({user_data_directory, servers}, use) {
         const file_path = path.join(user_data_directory, "state", "organizations.json");
         const saved: unknown = JSON.parse(await fs.readFile(file_path, "utf8"));

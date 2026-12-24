@@ -3,7 +3,7 @@ import path from "node:path";
 
 import {expect} from "@playwright/test";
 
-// Each entry starts with the time and the level.  Only its last lines can be
+// Each entry starts with the time and the level. Only its last lines can be
 // something else, for example a stack trace.
 const START_OF_ENTRY = /^(?=\d{4}-\d{2}-\d{2}T\S+Z [A-Z]+ )/m;
 const PROBLEM = /^\S+ (?:ERROR|WARN) /;
@@ -18,7 +18,7 @@ const HARMLESS_PROBLEMS = [
 ];
 
 // Reads in the log file what went wrong in the app, so that a test fails if it
-// did not expect that, or if what it expected never happened.  The app also
+// did not expect that, or if what it expected never happened. The app also
 // writes the problems of the shell there.
 export class AppErrors {
     readonly #directory: string;

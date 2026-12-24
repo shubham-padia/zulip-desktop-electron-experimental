@@ -9,15 +9,15 @@ import type {Settings} from "../shared/settings.ts";
 import type {SettingsStore} from "./settings_store.ts";
 
 // Chromium goes around the proxy if it does not understand the address of the
-// script or the rules.  Nobody can have a server with this name.
+// script or the rules. Nobody can have a server with this name.
 const BLOCK_ALL_TRAFFIC: ProxyConfig = {
     mode: "fixed_servers",
     proxyRules: "proxy.invalid",
     proxyBypassRules: "<-loopback>",
 };
 
-// Sends all network traffic through the proxy that the user chose.  Create this
-// before the first session, so that no request goes around the proxy.  Emits
+// Sends all network traffic through the proxy that the user chose. Create this
+// before the first session, so that no request goes around the proxy. Emits
 // "change" when another proxy is in use.
 export class ProxySwitch extends EventEmitter<{change: []}> {
     readonly #sessions = new Set<Session>();
@@ -54,7 +54,7 @@ export class ProxySwitch extends EventEmitter<{change: []}> {
     }
 }
 
-// WebRTC, which calls use, does not go through a proxy by itself.  It would
+// WebRTC, which calls use, does not go through a proxy by itself. It would
 // show the address of the user to the other side.
 function restrict_webrtc(contents: WebContents, {proxy_mode}: Settings): void {
     contents.setWebRTCIPHandlingPolicy(

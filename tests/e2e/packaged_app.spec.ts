@@ -10,7 +10,7 @@ import package_json from "../../package.json" with {type: "json"};
 
 import {expect, test, test_switches} from "./lib/fixtures.ts";
 
-// Checks what "node --run package" makes.  The other tests cannot run it,
+// Checks what "node --run package" makes. The other tests cannot run it,
 // because the package does not let a debugger into the main process.
 
 const OUTPUT_DIRECTORY = path.join(import.meta.dirname, "../../dist");

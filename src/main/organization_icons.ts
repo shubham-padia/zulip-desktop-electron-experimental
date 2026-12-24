@@ -11,10 +11,10 @@ import type {Fetch} from "./server_settings.ts";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
-// Zulip makes icons of 100 pixels.  In memory, a picture has four bytes for each
+// Zulip makes icons of 100 pixels. In memory, a picture has four bytes for each
 // pixel, so a small file could take gigabytes.
 const MAX_SIDE_PIXELS = 2048;
-// The signature of a PNG, then the length 13 and the name IHDR.  The width and
+// The signature of a PNG, then the length 13 and the name IHDR. The width and
 // the height follow.
 const PNG_START = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
 
@@ -23,7 +23,7 @@ const PREVIEW_TIMEOUT_MS = 500;
 const TIME_BETWEEN_TRIES_MS = 5 * 60 * 1000;
 
 // Keeps a copy of each organization's icon, so that the list looks the same
-// while a server is down.  The shell never loads anything from a server.
+// while a server is down. The shell never loads anything from a server.
 // Emits "change" when an icon arrives.
 export class OrganizationIcons extends EventEmitter<{change: []}> {
     readonly directory: string;
@@ -59,7 +59,7 @@ export class OrganizationIcons extends EventEmitter<{change: []}> {
         return this.#file_names.get(icon_url ?? "") ?? null;
     }
 
-    // For an organization that is not in the store yet.  Does not wait long,
+    // For an organization that is not in the store yet. Does not wait long,
     // because the icon is only decoration.
     async fetch_file_name(icon_url: string | null): Promise<string | null> {
         if (icon_url !== null && !this.#file_names.has(icon_url)) {
@@ -88,7 +88,7 @@ export class OrganizationIcons extends EventEmitter<{change: []}> {
         }
     }
 
-    // Deletes the copies that no organization uses.  The address of an icon
+    // Deletes the copies that no organization uses. The address of an icon
     // changes with the icon.
     #find_copies(): void {
         let existing_names: string[];
@@ -156,8 +156,8 @@ export class OrganizationIcons extends EventEmitter<{change: []}> {
     }
 }
 
-// Zulip makes a PNG of each icon.  The start of another type can say one size
-// while the browser shows a larger one.  An SVG can contain scripts and links.
+// Zulip makes a PNG of each icon. The start of another type can say one size
+// while the browser shows a larger one. An SVG can contain scripts and links.
 function is_small_png(content: Uint8Array): boolean {
     const start = Buffer.from(content.subarray(0, PNG_START.length + 8));
     if (start.length < PNG_START.length + 8 || !start.subarray(0, -8).equals(PNG_START)) {

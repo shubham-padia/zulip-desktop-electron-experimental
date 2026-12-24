@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 
-// Whether the user may replace this copy of the app.  Otherwise, macOS asks for
-// an administrator's password, and an AppImage cannot update itself.  Also
+// Whether the user may replace this copy of the app. Otherwise, macOS asks for
+// an administrator's password, and an AppImage cannot update itself. Also
 // false for an app that runs from a disk image.
 export function is_app_writable({
     platform,

@@ -1,6 +1,6 @@
 const SIZE = 128;
 
-// Draws a number in a circle.  Returns a data: URL.
+// Draws a number in a circle. Returns a data: URL.
 export function draw_unread_image(unread_count: number): string {
     const canvas = document.createElement("canvas");
     canvas.width = SIZE;

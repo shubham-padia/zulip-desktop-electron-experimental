@@ -4,10 +4,10 @@ import {had_same_address} from "./organization_addresses.ts";
 import type {Organization} from "./organization_store.ts";
 
 // Some languages need characters that nobody can see, so a name can start with
-// one.  Unicode counts the empty Braille pattern as a symbol.
+// one. Unicode counts the empty Braille pattern as a symbol.
 const VISIBLE_CHARACTER = /[^\s\p{Control}\p{Default_Ignorable_Code_Point}\u{2800}]/u;
 
-// Tells several accounts on one server apart.  People with only one account
+// Tells several accounts on one server apart. People with only one account
 // there see no difference.
 
 export function has_other_account(
@@ -32,7 +32,7 @@ export function get_account_name(
     return is_name_used_twice ? user.email : user.full_name;
 }
 
-// What the shell shows on and beside the icon.  The mark is the first letter of
+// What the shell shows on and beside the icon. The mark is the first letter of
 // the name, or a number if two accounts have the same letter.
 export function describe_account(
     organization: Organization,

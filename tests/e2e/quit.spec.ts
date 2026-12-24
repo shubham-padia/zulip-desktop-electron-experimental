@@ -21,7 +21,7 @@ const HANGING_PAGE = `
 test.use({organization_names: ["First", "Second"], server_hostnames: ["first.localhost"]});
 
 // On a busy computer, Chromium can need more than a minute to end after the app
-// has done its part.  The same happens to an app that only opens a page.
+// has done its part. The same happens to an app that only opens a page.
 // Windows can also need half a minute to start the script below.
 test.describe.configure({timeout: 180_000});
 
@@ -41,7 +41,7 @@ async function end_windows_session(app: ElectronApplication): Promise<void> {
         ]);
         return;
     }
-    // Do what Electron does when it gets these messages.  The app cannot answer
+    // Do what Electron does when it gets these messages. The app cannot answer
     // the test then.
     const answer = app.evaluate(({BrowserWindow}) => {
         BrowserWindow.getAllWindows()[0]!.emit("session-end", {reasons: ["shutdown"]});
@@ -84,7 +84,7 @@ const ways_out = [
     {name: "ending the session on Windows", way_out: "session-end" as const},
     {name: "quitting the app", way_out: quit_app},
     {name: "closing the window", way_out: close_window},
-    // Linux asks every program to end like this before it shuts down.  Windows
+    // Linux asks every program to end like this before it shuts down. Windows
     // has no such signal.
     ...(process.platform === "win32"
         ? []

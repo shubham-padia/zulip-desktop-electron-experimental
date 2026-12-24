@@ -17,11 +17,11 @@ export type UpdateSource = {
         include_beta_versions: boolean;
     }) => Promise<{version: string} | undefined>;
     // Downloads the update that was found last, and resolves once it can be
-    // installed.  The app then also installs it when it quits.
+    // installed. The app then also installs it when it quits.
     download: () => Promise<void>;
     // Restarts the app, or throws if the update cannot be installed.
     install: () => Promise<void>;
-    // Keeps the app from installing the download when it quits.  Returns false
+    // Keeps the app from installing the download when it quits. Returns false
     // if it is too late for that.
     discard: () => boolean;
 };
@@ -29,7 +29,7 @@ export type UpdateSource = {
 // People keep the app open for weeks, so checking at startup is not enough.
 const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
-// Finds and downloads new versions of the app.  Emits "change" when the status
+// Finds and downloads new versions of the app. Emits "change" when the status
 // changes.
 export class Updater extends EventEmitter<{change: []}> {
     readonly updated_by_package_manager: boolean;
@@ -151,7 +151,7 @@ export class Updater extends EventEmitter<{change: []}> {
         return this.#include_beta_versions || !version.includes("-");
     }
 
-    // Whether to download this version without asking.  An update that keeps
+    // Whether to download this version without asking. An update that keeps
     // failing, or that needs a password, would bother the user again and again.
     #may_download(version: string): boolean {
         return (

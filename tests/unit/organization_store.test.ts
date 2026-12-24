@@ -168,7 +168,7 @@ test("moves organizations", (t) => {
     const [first, , third] = ["first", "second", "third"].map((name) =>
         store.add(example_organizations.make_server_settings({name})),
     );
-    // Nobody has chosen this one.  It is active because it is the first.
+    // Nobody has chosen this one. It is active because it is the first.
     assert.deepEqual(store.active_organization, first);
 
     store.move_by(third!.organization_id, -1);

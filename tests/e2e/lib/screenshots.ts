@@ -2,7 +2,7 @@ import type {ElectronApplication, TestInfo} from "@playwright/test";
 
 const TIMEOUT_MS = 2000;
 
-// Saves what the app showed when a test failed, in test-results/.  Playwright
+// Saves what the app showed when a test failed, in test-results/. Playwright
 // only does this by itself for pages in a browser.
 export async function save_screenshots(
     app: ElectronApplication,

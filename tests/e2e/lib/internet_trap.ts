@@ -7,7 +7,7 @@ import {expect} from "@playwright/test";
 const HTTPS_HOSTNAME = /\0\0\0.\0.\0\0.([\w.-]+\.[\w-]+)/s;
 const HTTP_HOSTNAME = /^Host: (.*)$/im;
 
-// What Chromium asks at every start.  The tests work without the answers.
+// What Chromium asks at every start. The tests work without the answers.
 const IGNORED_HOSTNAMES = [
     // The dictionaries of the spelling checker.
     "redirector.gvt1.com",
@@ -15,7 +15,7 @@ const IGNORED_HOSTNAMES = [
     "wpad",
 ];
 
-// Stands in for the whole internet, so that no test depends on it.  The app
+// Stands in for the whole internet, so that no test depends on it. The app
 // comes here for each name except localhost.
 class InternetTrap {
     #hostnames: string[] = [];

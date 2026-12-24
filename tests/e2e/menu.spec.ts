@@ -41,7 +41,7 @@ async function get_menu_item(
     }, label);
 }
 
-// The items for the page of an organization are off before this.  The default
+// The items for the page of an organization are off before this. The default
 // menu of Electron, which is there first, has no such item.
 async function wait_for_open_page(app: ElectronApplication): Promise<void> {
     await expect

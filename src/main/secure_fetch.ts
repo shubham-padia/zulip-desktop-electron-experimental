@@ -11,7 +11,7 @@ type SentRequest = EventEmitter & {
 const STATUSES_WITHOUT_BODY = new Set([204, 205, 304]);
 
 // Like fetch(), but fails if a server redirects from https to http, where
-// anybody on the network could answer.  The fetch() of Electron does not say
+// anybody on the network could answer. The fetch() of Electron does not say
 // where an answer comes from.
 export async function secure_fetch(
     make_request: (options: ClientRequestConstructorOptions) => SentRequest,

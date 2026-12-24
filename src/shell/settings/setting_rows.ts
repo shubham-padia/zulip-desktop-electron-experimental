@@ -83,7 +83,7 @@ export function build_setting_row({
     hint?: string | undefined;
     is_locked?: boolean;
     is_off?: boolean;
-    // Whether the control has the id.  Otherwise, it consists of several.
+    // Whether the control has the id. Otherwise, it consists of several.
     is_field?: boolean;
     control: unknown;
     error?: string | undefined;

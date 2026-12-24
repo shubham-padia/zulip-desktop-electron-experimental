@@ -18,7 +18,7 @@ type BundleFile = {
     relative_path: string;
 };
 
-// Finds the file in `bundle_directory` that `url` refers to.  Returns
+// Finds the file in `bundle_directory` that `url` refers to. Returns
 // undefined for a file outside that directory or of an unexpected type.
 export function find_bundle_file(bundle_directory: string, url: URL): BundleFile | undefined {
     if (url.host !== "shell") {

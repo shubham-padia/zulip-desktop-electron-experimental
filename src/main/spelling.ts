@@ -62,7 +62,7 @@ export function list_spelling_languages(
     };
 }
 
-// macOS and Windows keep one dictionary for the user.  On Linux, each session
+// macOS and Windows keep one dictionary for the user. On Linux, each session
 // has its own, but a word is not only right in one organization.
 export function add_to_dictionaries(word: string): void {
     const sessions = new Set(webContents.getAllWebContents().map((contents) => contents.session));

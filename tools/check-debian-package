@@ -4,7 +4,7 @@
 #
 #   tools/check-debian-package PACKAGE
 #
-# This needs Docker.  Everything happens in a container, which is then deleted.
+# This needs Docker. Everything happens in a container, which is then deleted.
 
 set -euo pipefail
 

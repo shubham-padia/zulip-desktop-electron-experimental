@@ -1,8 +1,8 @@
 // Returns how to pass on the text of a notification, so that people see it as
 // it is.
 //
-// Most desktops on Linux read this text as HTML, which can contain links.  Other
-// people choose the text, and Electron passes it on without a change.  In a snap
+// Most desktops on Linux read this text as HTML, which can contain links. Other
+// people choose the text, and Electron passes it on without a change. In a snap
 // or a Flatpak, it goes to a service that expects plain text.
 export function notification_text(
     text: string,

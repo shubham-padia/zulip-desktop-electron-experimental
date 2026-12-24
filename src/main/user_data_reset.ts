@@ -17,7 +17,7 @@ export function request_user_data_reset(user_data_directory: string): void {
     fs.writeFileSync(path.join(user_data_directory, MARKER_NAME), "");
 }
 
-// Call this before anything reads or writes files in the folder.  Returns the
+// Call this before anything reads or writes files in the folder. Returns the
 // problems with everything that it could not delete.
 export function reset_user_data_if_requested(user_data_directory: string): unknown[] {
     const marker_path = path.join(user_data_directory, MARKER_NAME);

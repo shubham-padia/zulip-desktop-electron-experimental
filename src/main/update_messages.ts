@@ -8,8 +8,8 @@ import type {Updater} from "./updater.ts";
 
 type Message = {title: string; body: string};
 
-// Returns the position of the button that the user chose.  Closing the dialog
-// chooses the last one.  Enter does the same, unless the dialog answers a click
+// Returns the position of the button that the user chose. Closing the dialog
+// chooses the last one. Enter does the same, unless the dialog answers a click
 // right away: somebody who is typing a message must not agree by accident.
 export type ShowDialog = (options: {
     message: string;

@@ -14,7 +14,7 @@ export async function restart_app({
     program: {environment: NodeJS.ProcessEnv; executable_path: string};
     arguments_: string[];
 }): Promise<void> {
-    // Quitting installs an update that is ready.  The app must not start again
+    // Quitting installs an update that is ready. The app must not start again
     // before that has finished, so leave the restart to the installer.
     if ((await updater?.install()) === true) {
         return;

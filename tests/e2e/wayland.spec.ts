@@ -6,7 +6,7 @@ import readline from "node:readline";
 import {REPOSITORY_ROOT, expect, test, test_switches} from "./lib/fixtures.ts";
 
 // Playwright makes Chromium draw a hidden window, which hides the bug that this
-// looks for.  So the app runs without it, and prints what it asks of the screen.
+// looks for. So the app runs without it, and prints what it asks of the screen.
 test("the app shows its window", async ({user_data_directory}) => {
     const app = spawn(
         String(createRequire(import.meta.url)("electron")),

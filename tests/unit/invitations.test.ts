@@ -20,7 +20,7 @@ class FakePage {
     }
 }
 
-// Starts with two accounts on one server.  The second one is active.
+// Starts with two accounts on one server. The second one is active.
 function set_up(t: TestContext): {
     organizations: OrganizationStore;
     first: FakePage;

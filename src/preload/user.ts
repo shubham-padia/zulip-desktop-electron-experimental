@@ -1,7 +1,7 @@
 import {send_page_message} from "./page_messages.ts";
 
 // Tells the main process who is logged in, so that people can tell two accounts
-// on one server apart.  The web app does not say that, but its page can ask the
+// on one server apart. The web app does not say that, but its page can ask the
 // server.
 export async function report_user(): Promise<void> {
     try {

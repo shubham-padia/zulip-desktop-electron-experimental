@@ -15,7 +15,7 @@ defaults:
     shell: bash
 
 env:
-  # Only a new tag makes a release.  A run that somebody starts by hand signs
+  # Only a new tag makes a release. A run that somebody starts by hand signs
   # everything and uploads nothing, even if it runs on a tag.
   PUBLISH: ${{ case(github.event_name == 'push' && startsWith(github.ref, 'refs/tags/'), 'always', 'never') }}
 
@@ -78,7 +78,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       # This lets LXD reach the network through the runner's firewall, and
-      # lets the runner use LXD.  snapcraft needs both.
+      # lets the runner use LXD. snapcraft needs both.
       - uses: canonical/setup-lxd@8c6a87bfb56aa48f3fb9b830baa18562d8bfd4ee # v1
       - name: Set up snapcraft
         run: sudo snap install snapcraft --channel=8.x/stable --classic
@@ -91,7 +91,7 @@ jobs:
         run: pnpm exec electron-builder --config electron-builder.release.yml --linux --publish="$PUBLISH"
 
       # electron-builder writes this file for the Debian package, and makes the
-      # AppImage from the same folder at the same time.  An AppImage with it
+      # AppImage from the same folder at the same time. An AppImage with it
       # would try to update itself with a Debian package.
       - name: Check that the AppImage has no package type
         run: |
@@ -160,7 +160,7 @@ jobs:
     needs: prepare
     runs-on: windows-latest
     # Bound to the federated credential on the code signing app registration;
-    # changing it breaks Azure authentication.  Kept separate from
+    # changing it breaks Azure authentication. Kept separate from
     # release-macos so that only this job's OIDC subject matches that
     # credential.
     environment: release-windows

@@ -15,8 +15,8 @@ type LinkAction = "open_here" | "open_in_browser";
 // Decides what to do when a page itself navigates somewhere else, for example
 // because the user clicked a link.
 //
-// Redirects from a server are not decided here.  Some servers sit behind a
-// login page on another site, and send the user there with a redirect.  On
+// Redirects from a server are not decided here. Some servers sit behind a
+// login page on another site, and send the user there with a redirect. On
 // that site, let the user move around until it sends them back.
 export function get_action_for_navigation({
     organization_url,
@@ -117,7 +117,7 @@ export function is_browser_login_link({
 
 type NewWindowAction = "download" | "open_in_browser";
 
-// Decides what to do when a page asks for a new window.  The browser may not be
+// Decides what to do when a page asks for a new window. The browser may not be
 // logged in to the organization, so the app itself downloads uploaded files.
 export function get_action_for_new_window({
     organization_url,
@@ -140,8 +140,8 @@ export function is_uploaded_file(organization_url: string, target_url: string): 
 }
 
 // If the user is no longer logged in, a server answers with its login page
-// instead of an upload.  That page can lead on to another site, where the
-// organization logs people in.  Any other address can have the file, because a
+// instead of an upload. That page can lead on to another site, where the
+// organization logs people in. Any other address can have the file, because a
 // server may keep its uploads elsewhere.
 export function leads_from_upload_to_login(
     organization_url: string,

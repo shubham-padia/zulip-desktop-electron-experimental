@@ -50,7 +50,7 @@ type PageContents = Pick<
 };
 
 // Follows whether the page of an organization loads and runs, and tries again
-// when it does not.  Emits "change" when one of its public fields changes.
+// when it does not. Emits "change" when one of its public fields changes.
 export class PageConnection extends EventEmitter<{
     change: [];
     // There is a new page, which can also be on another site.
@@ -59,7 +59,7 @@ export class PageConnection extends EventEmitter<{
     recovered: [];
 }> {
     current: Connection = {status: "loading"};
-    // In milliseconds, like Date.now().  Null while no try is planned, or while
+    // In milliseconds, like Date.now(). Null while no try is planned, or while
     // the app is trying.
     next_try_at: number | null = null;
     readonly #contents: PageContents;
@@ -88,7 +88,7 @@ export class PageConnection extends EventEmitter<{
         this.#watch_contents();
     }
 
-    // Returns when the page has loaded, or could not load.  Does nothing if the
+    // Returns when the page has loaded, or could not load. Does nothing if the
     // user has already opened something in the page.
     async load_first_page(): Promise<void> {
         if (!this.#has_started_loading) {
@@ -96,7 +96,7 @@ export class PageConnection extends EventEmitter<{
         }
     }
 
-    // Shows a view of the web app.  If the web app is already there, this does
+    // Shows a view of the web app. If the web app is already there, this does
     // not load it again.
     open(url: string): void {
         if (this.current.status === "unresponsive") {
@@ -113,7 +113,7 @@ export class PageConnection extends EventEmitter<{
     // For a user who does not want to wait any longer.
     retry_now(): void {
         if (this.current.status === "unresponsive") {
-            // Nothing else stops such a page.  It loads again after the crash.
+            // Nothing else stops such a page. It loads again after the crash.
             this.#end_process();
         } else {
             this.retry_failed();
@@ -318,7 +318,7 @@ export class PageConnection extends EventEmitter<{
         await this.load(this.#return_url ?? this.#organization_url);
     }
 
-    // The page stays hidden until the site answers.  Loading the organization
+    // The page stays hidden until the site answers. Loading the organization
     // instead would replace the explanation with the page before.
     async #retry_login_site(url: string): Promise<void> {
         this.#stop_retrying();

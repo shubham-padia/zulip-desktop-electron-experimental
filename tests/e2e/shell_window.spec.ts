@@ -17,7 +17,7 @@ test("shell cannot use Node.js or leave its page", async ({app, shell}) => {
         window.open("https://example.com/");
         window.location.assign("https://example.com/");
     });
-    // There is no event for a blocked navigation.  This goes through the
+    // There is no event for a blocked navigation. This goes through the
     // main process, so it finishes after the navigation was blocked.
     expect(await app.evaluate(({webContents}) => webContents.getAllWebContents().length)).toBe(1);
     expect(shell.url()).toBe(url);
@@ -25,7 +25,7 @@ test("shell cannot use Node.js or leave its page", async ({app, shell}) => {
 });
 
 // Otherwise, the organization list could not come back once a page covers the
-// whole window.  Playwright makes every page visible, so a test cannot see that.
+// whole window. Playwright makes every page visible, so a test cannot see that.
 test("the shell goes on when a page covers it", async ({app, shell}) => {
     await expect(shell.getByRole("main")).toBeAttached();
     const is_throttled = await app.evaluate(({BrowserWindow}) =>

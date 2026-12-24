@@ -1,4 +1,4 @@
-// Finds the first language that the user reads and that is available.  Accepts
+// Finds the first language that the user reads and that is available. Accepts
 // one from another country, but not in another script: people who read
 // "zh-HK" can read "zh-TW", but maybe not "zh-Hans".
 export function find_closest_language(

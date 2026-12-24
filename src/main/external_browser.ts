@@ -29,9 +29,9 @@ async function open_url(url: URL): Promise<void> {
     }
 
     // Any other scheme can start a program with an argument that the author of
-    // the link chose, which is not safe for every program.  Browsers know which
+    // the link chose, which is not safe for every program. Browsers know which
     // schemes are dangerous and ask the user first, so send the link through
-    // the browser.  See CVE-2020-10857.
+    // the browser. See CVE-2020-10857.
     const directory = await fs.mkdtemp(path.join(os.tmpdir(), "zulip-redirect-"));
     try {
         const file_path = path.join(directory, "redirect.html");

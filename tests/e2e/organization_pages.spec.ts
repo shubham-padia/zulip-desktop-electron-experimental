@@ -545,7 +545,7 @@ test("a page without its own background is readable in the dark theme", async ({
     const page = await page_helpers.wait_for_shown_page(app, servers[0]!.url);
     const web_contents = await page_helpers.get_web_contents(app, servers[0]!.url);
     await shell.evaluate(async () => desktop_app.update_settings({theme: "dark"}));
-    // The page is empty in this corner.  Chromium may not have drawn it yet.
+    // The page is empty in this corner. Chromium may not have drawn it yet.
     await expect(async () => {
         const corner = await web_contents.evaluate(async (contents) => {
             const image = await contents.capturePage({x: 0, y: 0, width: 1, height: 1});

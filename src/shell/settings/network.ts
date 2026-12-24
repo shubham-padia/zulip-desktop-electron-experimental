@@ -21,7 +21,7 @@ type FieldName = Exclude<keyof ProxySettings, "proxy_mode">;
 
 const FIELD_NAMES: readonly FieldName[] = ["proxy_pac_url", "proxy_rules", "proxy_bypass_rules"];
 
-// What the user has changed and not saved yet.  A proxy that is only half
+// What the user has changed and not saved yet. A proxy that is only half
 // typed would cut the connection to every organization.
 let draft: Partial<ProxySettings> = {};
 // Why the main process has not accepted the draft.
@@ -169,7 +169,7 @@ function get_field_name(name: FieldName): string {
     return names[name];
 }
 
-// The buttons belong to all fields, so the search finds all rows or none.  It
+// The buttons belong to all fields, so the search finds all rows or none. It
 // also finds the fields while they are not there.
 function get_search_text(): string {
     return [

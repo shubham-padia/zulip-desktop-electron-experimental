@@ -7,7 +7,7 @@ import type {ChosenFiles} from "../shared/shell_ipc.ts";
 import * as folder_test from "./folder_test.ts";
 import type {SettingsStore} from "./settings_store.ts";
 
-// The user can delete or move these at any time, or disconnect the disk.  A
+// The user can delete or move these at any time, or disconnect the disk. A
 // network disk can take long to answer, so nothing else waits for this.
 export async function check_chosen_files({
     current: {download_directory, custom_css_path},

@@ -29,7 +29,7 @@ import {PRESS_EVENT_TYPES} from "./press_events.ts";
 import * as server_address from "./server_address.ts";
 import type {SettingsStore} from "./settings_store.ts";
 
-// The web app of one organization.  It keeps running while another
+// The web app of one organization. It keeps running while another
 // organization is on screen, so that its notifications and unread count work.
 // Emits "change" when one of its public fields changes, and "new_messages" when
 // the unread count grows.
@@ -61,11 +61,11 @@ export class OrganizationPage extends EventEmitter<{
     is_full_screen = false;
     // From a crash until the page has loaded again.
     is_process_gone = false;
-    // The web app sends a count while it loads, which is not news.  It sends
+    // The web app sends a count while it loads, which is not news. It sends
     // none if there are no unread messages.
     #has_loaded = false;
     #has_content = false;
-    // The last count of the web app, also after it has reloaded itself.  Then it
+    // The last count of the web app, also after it has reloaded itself. Then it
     // may only send its first count when it has loaded.
     #known_unread_count = 0;
     readonly #settings: SettingsStore;
@@ -92,10 +92,10 @@ export class OrganizationPage extends EventEmitter<{
         idle_monitor: IdleMonitor;
         // Whether the user could be clicking in the page right now.
         is_in_use: () => boolean;
-        // A session has a single permission policy.  Organizations can share
+        // A session has a single permission policy. Organizations can share
         // one, so this has to accept the origins of all of them.
         is_known_origin: (origin: string) => boolean;
-        // Shows a link in the organization that it leads to.  Returns false if
+        // Shows a link in the organization that it leads to. Returns false if
         // it does not lead to one in the app.
         open_in_app: (url: string) => boolean;
         // Returns null unless there is another account on the same server.
@@ -124,7 +124,7 @@ export class OrganizationPage extends EventEmitter<{
                 // Another organization that loads must not take the keyboard away.
                 focusOnNavigation: false,
                 // A dialog of a page covers the window, also while another
-                // organization is on screen.  With this, the user can stop a page
+                // organization is on screen. With this, the user can stop a page
                 // that opens one after another.
                 safeDialogs: true,
                 safeDialogsMessage: $t({
@@ -203,7 +203,7 @@ export class OrganizationPage extends EventEmitter<{
         return this.#connection.current;
     }
 
-    // In milliseconds, like Date.now().  Null while no try is planned, or while
+    // In milliseconds, like Date.now(). Null while no try is planned, or while
     // the app is trying.
     get next_try_at(): number | null {
         return this.#connection.next_try_at;
@@ -300,7 +300,7 @@ export class OrganizationPage extends EventEmitter<{
         this.open_view(new URL("#settings", this.url).href);
     }
 
-    // Shows a view of the web app.  If the web app is already there, this does
+    // Shows a view of the web app. If the web app is already there, this does
     // not load it again.
     open_view(url: string): void {
         this.#connection.open(url);
@@ -344,7 +344,7 @@ export class OrganizationPage extends EventEmitter<{
         this.view.webContents.close();
     }
 
-    // Call this when the window has left the full screen.  Electron does not tell
+    // Call this when the window has left the full screen. Electron does not tell
     // the page, which would go on to show only its video.
     async leave_full_screen(): Promise<void> {
         if (!this.is_full_screen) {
@@ -399,7 +399,7 @@ export class OrganizationPage extends EventEmitter<{
         void this.#connection.load(new URL("/login/", this.url).href);
     }
 
-    // An invitation can be the first page.  If it has expired, it has no link to
+    // An invitation can be the first page. If it has expired, it has no link to
     // the login page, and going back must not lead to it again.
     #replace_with_login_page(): void {
         const contents = this.view.webContents;
@@ -426,7 +426,7 @@ export class OrganizationPage extends EventEmitter<{
             this.#has_content = false;
             this.update_background_color();
             this.was_used = false;
-            // The web app adds this when it reloads itself.  Any other page sends
+            // The web app adds this when it reloads itself. Any other page sends
             // its first count while it loads, or none if everything was read.
             const search_parameters = URL.parse(contents.getURL())?.searchParams;
             if (search_parameters?.get("state_data") !== "deferred") {

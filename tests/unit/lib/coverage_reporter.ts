@@ -8,7 +8,7 @@ const SOURCE_DIRECTORY = path.join(import.meta.dirname, "../../../src");
 const PAGE_DIRECTORIES = ["preload/", "shell/"];
 
 // The unit tests run every line of the other files, as they do for most files
-// of zulip/zulip.  Test a new file instead of adding it here, unless it needs
+// of zulip/zulip. Test a new file instead of adding it here, unless it needs
 // Electron.
 const NOT_FULLY_COVERED = new Set([
     "main/add_organization.ts",

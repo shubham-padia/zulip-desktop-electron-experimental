@@ -4,7 +4,7 @@ import * as z from "zod/mini";
 
 import type {Settings} from "../shared/settings.ts";
 
-// zulip-desktop checks these types too.  Ignoring a value could make the app go
+// zulip-desktop checks these types too. Ignoring a value could make the app go
 // around a proxy, or turn updates on.
 export const legacy_settings_schema = z.partial(
     z.looseObject({
@@ -36,7 +36,7 @@ export const legacy_settings_schema = z.partial(
     }),
 );
 
-// zulip-desktop used other names for its settings.  They are still in the
+// zulip-desktop used other names for its settings. They are still in the
 // configuration files that administrators deploy.
 const NEW_NAMES: ReadonlyMap<string, keyof Settings> = new Map([
     ["appLanguage", "language"],
@@ -100,7 +100,7 @@ export function convert_legacy_settings(
     return proxy_mode === undefined ? settings : {...settings, proxy_mode};
 }
 
-// Converts the settings that zulip-desktop saved for a user.  It wrote some
+// Converts the settings that zulip-desktop saved for a user. It wrote some
 // defaults into the file, and those do not say what the user wants.
 export function convert_legacy_user_settings(
     legacy_settings: Record<string, unknown>,
@@ -122,7 +122,7 @@ export function convert_legacy_user_settings(
 }
 
 // zulip-desktop connects directly if a manual proxy has no address, or one for
-// its script that Chromium does not understand.  Its switch for a manual proxy
+// its script that Chromium does not understand. Its switch for a manual proxy
 // saves at once, before the user has filled in an address.
 function is_proxy_unused({
     proxyPAC: pac_url = "",

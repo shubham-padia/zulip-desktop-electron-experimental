@@ -1,4 +1,4 @@
-// Reads an answer from a server that is not trusted.  Without a limit, it could
+// Reads an answer from a server that is not trusted. Without a limit, it could
 // send data without end and fill the memory.
 export async function read_response(
     {body}: {body: ReadableStream<Uint8Array> | null},

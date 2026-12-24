@@ -16,7 +16,7 @@ const TRANSLATIONS_DIRECTORY = path.join(import.meta.dirname, "../../translation
 const messages_schema = z.record(z.string(), z.string());
 
 // Shows the text of the app in the language that the user chose, or in that of
-// the computer.  Create this before anything that has text, so that its
+// the computer. Create this before anything that has text, so that its
 // listener for new settings runs first.
 export class AppLanguage {
     translation: Translation;

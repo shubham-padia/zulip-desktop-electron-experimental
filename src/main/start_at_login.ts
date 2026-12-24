@@ -11,7 +11,7 @@ export function start_at_login(settings: SettingsStore): void {
     if (!app.isPackaged) {
         return;
     }
-    // People can also turn this off in the settings of their computer.  Leave it
+    // People can also turn this off in the settings of their computer. Leave it
     // as it is there, unless the administrator has decided.
     if (settings.locked_names.includes("start_at_login")) {
         void set_start_at_login(settings.current.start_at_login);
@@ -33,7 +33,7 @@ export async function do_not_start_at_login(): Promise<void> {
     }
 }
 
-// Call this while an update gives the file of the AppImage a new name.  If it
+// Call this while an update gives the file of the AppImage a new name. If it
 // happens as the app quits, nothing starts the app afterwards, so the next login
 // needs the new name.
 export function follow_renamed_app_image(settings: SettingsStore, app_image_path: string): void {
@@ -83,7 +83,7 @@ async function change_start_at_login(change: () => void | Promise<void>): Promis
     await last_change;
 }
 
-// zulip-desktop used the same name, so the app takes over its file.  It is the name
+// zulip-desktop used the same name, so the app takes over its file. It is the name
 // of the program, in lower case.
 function get_autostart_file_path(): string {
     return path.join(app.getPath("appData"), "autostart", "zulip.desktop");

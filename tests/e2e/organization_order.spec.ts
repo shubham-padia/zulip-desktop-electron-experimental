@@ -208,7 +208,7 @@ test("says when a new order could not be saved", async ({
     await expect(shell.locator(".org").nth(1)).toHaveAccessibleName("Second");
     await expect(shell.locator(".rail [aria-live]")).toBeEmpty();
 
-    // This one is at the top already.  So the problem is still there.
+    // This one is at the top already. So the problem is still there.
     await shell.evaluate(async () =>
         desktop_app.move_organization({organization_id: "id-of-First", step_count: -1}),
     );

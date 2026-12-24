@@ -30,7 +30,7 @@ export function register_shell_scheme(): void {
     ]);
 }
 
-// Serves the shell and the icons of organizations from a scheme of our own.  A
+// Serves the shell and the icons of organizations from a scheme of our own. A
 // file: URL would give the shell access to every file that the user can read.
 export function serve_shell({
     bundle_directory,

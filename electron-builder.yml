@@ -4,7 +4,7 @@ appId: org.zulip.zulip-electron
 copyright: Copyright © Kandra Labs, Inc.
 
 # These names select the data directory, and the package that an update
-# replaces, so they have to stay the same as in zulip-desktop.  A build from
+# replaces, so they have to stay the same as in zulip-desktop. A build from
 # source must not have them, or it would use the data of the installed app.
 extraMetadata:
   name: zulip
@@ -26,14 +26,14 @@ electronFuses:
   enableEmbeddedAsarIntegrityValidation: true
   onlyLoadAppFromAsar: true
   grantFileProtocolExtraPrivileges: false
-  # Encrypting the cookies cannot be undone.  People who go back to
+  # Encrypting the cookies cannot be undone. People who go back to
   # zulip-desktop would have to log in again.
   enableCookieEncryption: false
   # Changing the fuses breaks the signature that Apple silicon requires, and a
   # local build has no other one.
   resetAdHocDarwinSignature: true
 
-# electron-builder finds the repository in the "origin" remote.  The app looks
+# electron-builder finds the repository in the "origin" remote. The app looks
 # for updates in the same place.
 publish:
   provider: github
@@ -97,7 +97,7 @@ deb:
   afterInstall: packaging/deb-after-install.sh
   fpm:
     # The app does not start without these libraries, but electron-builder does
-    # not name them.  The first has a new name since Debian 13 and Ubuntu 24.04.
+    # not name them. The first has a new name since Debian 13 and Ubuntu 24.04.
     - --depends=libasound2t64 | libasound2
     - --depends=libgbm1
     - --before-install=packaging/deb-before-install.sh

@@ -10,7 +10,7 @@ import {
 
 const MAX_WAIT_MS = 5000;
 
-// The organizations that the administrator of the computer has chosen.  The
+// The organizations that the administrator of the computer has chosen. The
 // app adds them for the user, who has to keep at least one account on each.
 export class ManagedOrganizations {
     readonly #fetch: Fetch;
@@ -48,7 +48,7 @@ export class ManagedOrganizations {
             );
     }
 
-    // Asks the servers first, because one can call itself something else.  One
+    // Asks the servers first, because one can call itself something else. One
     // that does not answer is in the list all the same, so that the user can see
     // what is wrong.
     async add_missing(): Promise<void> {
@@ -72,7 +72,7 @@ export class ManagedOrganizations {
                     url,
                 );
             } catch (error) {
-                // The disk may be full.  The next start tries again.
+                // The disk may be full. The next start tries again.
                 console.error("Could not save an organization of the administrator.", error);
             }
         }
@@ -82,8 +82,8 @@ export class ManagedOrganizations {
         const organization =
             this.#organizations.organizations.find(({url}) => url === server_settings.url) ??
             this.#organizations.add(server_settings);
-        // The server may call itself something else.  Without this, the user could
-        // remove the organization until the server answers again.  The other
+        // The server may call itself something else. Without this, the user could
+        // remove the organization until the server answers again. The other
         // accounts there need it too, so that the user can choose which one stays.
         for (const account of this.#organizations.organizations) {
             if (had_same_address(account, organization) && !this.is_managed(account)) {

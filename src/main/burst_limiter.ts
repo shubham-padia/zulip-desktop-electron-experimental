@@ -1,4 +1,4 @@
-// Limits how often a page can do something in a short time.  Nobody clicks this
+// Limits how often a page can do something in a short time. Nobody clicks this
 // often, but a script can.
 export class BurstLimiter {
     readonly #maximum: number;

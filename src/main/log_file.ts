@@ -39,12 +39,12 @@ class LogFile {
             fs.appendFileSync(this.#file_path, line, {mode: 0o600});
             this.#size += Buffer.byteLength(line);
         } catch {
-            // The disk may be full.  Reporting that would come back here.
+            // The disk may be full. Reporting that would come back here.
         }
     }
 }
 
-// A page can cause messages without end, for example by opening links.  They
+// A page can cause messages without end, for example by opening links. They
 // would push everything else out of the file, and keep the app busy.
 class LineLimiter {
     #line_count = 0;
@@ -85,7 +85,7 @@ export function write_log_file(directory: string, log_console: LogConsole = cons
     }
 }
 
-// Logs what goes wrong in the shell.  Never use this for the page of an
+// Logs what goes wrong in the shell. Never use this for the page of an
 // organization, whose messages can have private content.
 export function log_shell_problems(shell: WebContents): void {
     shell.on("console-message", ({level, message, sourceId: source, lineNumber: line}) => {

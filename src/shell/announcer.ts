@@ -4,7 +4,7 @@ declare const document: Document & {ariaNotify: (announcement: string) => void};
 const LIVE_REGIONS = '[aria-live], [role="alert"], [role="status"]';
 
 // Orca, the screen reader on Linux, only follows the live regions of one page in
-// a window, which is an organization's page as soon as there is one.  But it says
+// a window, which is an organization's page as soon as there is one. But it says
 // every notification, whichever page it comes from.
 export function announce_live_regions(root: HTMLElement): void {
     const observer = new MutationObserver((mutations) => {

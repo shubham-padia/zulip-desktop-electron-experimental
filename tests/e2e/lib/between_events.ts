@@ -4,8 +4,8 @@ type Code = {source: string; value: unknown};
 type Target = Pick<JSHandle, "evaluate" | "evaluateHandle"> | ElectronApplication;
 
 // Playwright runs the code of a test through the debugger, which can interrupt
-// the app in the middle of a function.  A click there could start to save a file
-// that the app is saving.  Nothing that a user does can come at such a time, so
+// the app in the middle of a function. A click there could start to save a file
+// that the app is saving. Nothing that a user does can come at such a time, so
 // this makes the code wait until the app has finished what it does.
 export function run_between_events(target: Target): void {
     const evaluate: (run: typeof run_later, code: Code) => Promise<unknown> =

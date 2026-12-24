@@ -5,7 +5,7 @@ import * as z from "zod/mini";
 import * as json_file from "./json_file.ts";
 import {convert_legacy_settings, legacy_settings_schema} from "./legacy_settings.ts";
 
-// What the administrator of the computer has chosen.  The user cannot change
+// What the administrator of the computer has chosen. The user cannot change
 // the settings, or remove the organizations.
 type ManagedConfiguration = {
     settings: Record<string, unknown>;
@@ -21,7 +21,7 @@ const EMPTY_CONFIGURATION: ManagedConfiguration = {
 };
 
 // The file may have named a proxy that the user must not go around, or turned
-// updates off.  A manual proxy without an address blocks all traffic.
+// updates off. A manual proxy without an address blocks all traffic.
 const DAMAGED_CONFIGURATION: ManagedConfiguration = {
     settings: {proxy_mode: "manual", proxy_pac_url: "", proxy_rules: "", auto_update: false},
     organization_addresses: [],
@@ -61,7 +61,7 @@ export function get_managed_configuration_path(platform: NodeJS.Platform): strin
 
 export function read_managed_configuration(file_path: string): ManagedConfiguration {
     try {
-        // Administrators deploy the same file for zulip-desktop.  Some editors
+        // Administrators deploy the same file for zulip-desktop. Some editors
         // on Windows put a byte order mark at the start.
         const content = fs.readFileSync(file_path, "utf8").replace(BYTE_ORDER_MARK, "");
         const {presetOrganizations: addresses = [], ...legacy_settings} = file_schema.parse(

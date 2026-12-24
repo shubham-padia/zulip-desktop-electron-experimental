@@ -4,7 +4,7 @@ export type Connection = PageFailure | {status: "loading"} | {status: "ready"};
 export type PageFailure =
     | ServerFailure
     // The organization logs people in on another site, and that one has the
-    // problem.  The Zulip server cannot tell when it is over, so the app tries
+    // problem. The Zulip server cannot tell when it is over, so the app tries
     // the other site again, or leaves that to the user.
     | {status: "login_site_failure"; failure: LoadFailure; is_retried: boolean}
     | {status: "crashed"}

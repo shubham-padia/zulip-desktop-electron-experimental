@@ -92,7 +92,7 @@ const unread_image_schema = z.object({
 
 export type UnreadImage = z.infer<typeof unread_image_schema>;
 
-// Everything that the shell displays.  The main process sends all of it again
+// Everything that the shell displays. The main process sends all of it again
 // after each change, so that the shell never has to keep its own copy in step.
 export type ShellState = {
     organizations: readonly OrganizationSummary[];
@@ -105,7 +105,7 @@ export type ShellState = {
     settings: Settings;
     // The settings that the user cannot change.
     locked_settings: readonly SettingName[];
-    // The administrator wants a manual proxy, but does not say which.  The app
+    // The administrator wants a manual proxy, but does not say which. The app
     // connects directly until the user enters an address.
     is_proxy_left_to_user: boolean;
     // The app connects to nothing then.
@@ -130,13 +130,13 @@ export type ShellRequests = {
     get_languages: {params: undefined; result: readonly Language[]};
     find_organization: {params: {address: string}; result: FindOrganizationResult};
     // Takes the URL of an organization that find_organization has found, and the
-    // address that led to it.  That can be an invitation, which this opens.
+    // address that led to it. That can be an invitation, which this opens.
     // Returns why the organization could not be saved, or null.
     add_organization: {params: {url: string; address: string}; result: SaveFailure | null};
     // Opens the invitation at this address in an organization that is already
-    // there.  Returns false if there is none, or if the user is not logged out.
+    // there. Returns false if there is none, or if the user is not logged out.
     open_invitation: {params: {address: string}; result: boolean};
-    // Adds the server of this organization once more, for another login.  The
+    // Adds the server of this organization once more, for another login. The
     // address can be an invitation for that, which this opens.
     add_account: {params: {organization_id: string; address: string}; result: SaveFailure | null};
     // For when the computer is online again.
@@ -177,7 +177,7 @@ export type ShellRequests = {
     // These open a dialog, and change the setting if the user chooses something.
     choose_download_directory: {params: undefined; result: undefined};
     choose_custom_css: {params: undefined; result: undefined};
-    // Saves a file with the logs in the download folder.  Returns whether that
+    // Saves a file with the logs in the download folder. Returns whether that
     // worked.
     save_logs: {params: undefined; result: boolean};
     // Shows the last saved file in its folder.
@@ -254,9 +254,9 @@ export function get_shell_request_channel(name: ShellRequestName): string {
 
 export const SHELL_STATE_CHANNEL = "shell-state";
 
-// What the main process asks of the shell.  "add_organization" opens
+// What the main process asks of the shell. "add_organization" opens
 // the form, and "show_organization" closes anything that covers the active
-// organization.  "switch_area" moves the keyboard between the rail and what is
+// organization. "switch_area" moves the keyboard between the rail and what is
 // beside it.
 export type ShellCommand =
     | "add_organization"

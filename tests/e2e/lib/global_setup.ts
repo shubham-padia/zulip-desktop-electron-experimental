@@ -7,7 +7,7 @@ import {FAILED_START_VARIABLE} from "./failed_start.ts";
 
 const ELECTRON_DIRECTORY = path.join(import.meta.dirname, "../../../node_modules/electron");
 
-// Runs once, before the tests start the app.  macOS shows an alert each time
+// Runs once, before the tests start the app. macOS shows an alert each time
 // that an incomplete copy of Electron starts, so find that out without
 // starting it.
 export default function global_setup(): () => void {

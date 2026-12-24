@@ -35,8 +35,8 @@ export async function confirm_reset(
     return answer === 0;
 }
 
-// Restarts the app as if it had just been installed.  This deletes every login
-// and draft on this computer, so ask the user first.  Throws if the app may not
+// Restarts the app as if it had just been installed. This deletes every login
+// and draft on this computer, so ask the user first. Throws if the app may not
 // write to its folder.
 export function reset_app(settings: SettingsStore, updater: Updater | undefined): void {
     user_data_reset.request_user_data_reset(app.getPath("userData"));

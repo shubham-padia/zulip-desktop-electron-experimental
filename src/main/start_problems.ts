@@ -38,7 +38,7 @@ export function show_start_problems(window: BrowserWindow, start_results: StartR
     });
 }
 
-// The user may never open the window during this run.  So each function runs just
+// The user may never open the window during this run. So each function runs just
 // before its dialog appears, and only then makes sure that the next start does not
 // tell the user again.
 function find_start_problems({

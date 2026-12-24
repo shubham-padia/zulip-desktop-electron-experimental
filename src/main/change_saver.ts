@@ -8,8 +8,8 @@ import {get_error_code} from "./error_code.ts";
 const NOT_ALLOWED_CODES = new Set(["EACCES", "EPERM", "EROFS"]);
 
 // Runs the changes that a person makes, and remembers the last one that could
-// not be saved.  The stores write to the disk before anything else changes, so
-// a failed change has no effect.  Emits "change" when `failure` changes.
+// not be saved. The stores write to the disk before anything else changes, so
+// a failed change has no effect. Emits "change" when `failure` changes.
 export class ChangeSaver extends EventEmitter<{change: []}> {
     failure: SaveFailure | null = null;
     #retry: (() => void) | undefined;

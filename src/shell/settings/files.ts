@@ -22,7 +22,7 @@ export function check_chosen_files({
     );
 }
 
-// Takes a request that lets the user choose a file or folder.  They may choose
+// Takes a request that lets the user choose a file or folder. They may choose
 // the same one again, for example after creating it.
 export async function check_after_choice(request: Promise<void>): Promise<void> {
     await request;

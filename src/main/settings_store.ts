@@ -15,7 +15,7 @@ import type {JsonFile} from "./json_file.ts";
 import {report_change} from "./report_change.ts";
 
 // Each feature that follows the settings adds one listener, and so does the page of
-// each organization.  Node.js warns about a leak from the eleventh one on, unless it
+// each organization. Node.js warns about a leak from the eleventh one on, unless it
 // knows a higher limit.
 const MAX_LISTENERS = 200;
 
@@ -28,16 +28,16 @@ const proxy_settings_schema = z.partial(
     }),
 );
 
-// Owns the user's settings.  Emits "change" after each update, so that every
+// Owns the user's settings. Emits "change" after each update, so that every
 // feature can follow the settings while the app runs.
 export class SettingsStore extends EventEmitter<{change: [current: Settings, previous: Settings]}> {
     readonly locked_names: readonly SettingName[];
     readonly #file: JsonFile;
     readonly #managed_settings: Record<string, unknown>;
-    // What the user chose.  It is kept even where the administrator overrides
+    // What the user chose. It is kept even where the administrator overrides
     // it, so that it applies again if the administrator stops doing so.
     #user_settings: Settings;
-    // Settings of a newer version of the app.  They stay in the file.
+    // Settings of a newer version of the app. They stay in the file.
     readonly #unknown_settings: Record<string, unknown>;
 
     constructor(
@@ -110,7 +110,7 @@ function has_valid_proxy(stored: Record<string, unknown>): boolean {
 }
 
 // Returns the settings in a file that any version of the app may have written,
-// or that someone has edited by hand.  An invalid value is dropped on its own,
+// or that someone has edited by hand. An invalid value is dropped on its own,
 // so that the user keeps the other settings.
 function get_valid_settings(stored: Record<string, unknown>): Record<string, unknown> {
     const values = new Map(

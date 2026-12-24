@@ -7,7 +7,7 @@ type FakeNotifications = {
 };
 
 // A real notification would appear on the screen of the person who runs the
-// tests, so this replaces the class that the preload script uses.  Loading the
+// tests, so this replaces the class that the preload script uses. Loading the
 // page brings the real one back.
 export async function replace_notifications(
     app: ElectronApplication,

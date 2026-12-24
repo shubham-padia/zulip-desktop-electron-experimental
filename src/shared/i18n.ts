@@ -15,7 +15,7 @@ export function set_language(locale: string, messages: Record<string, string>): 
     intl = make_intl(locale, messages);
 }
 
-// Tag every string that a user can see with this.  A tool collects the tagged
+// Tag every string that a user can see with this. A tool collects the tagged
 // strings for the translators, so defaultMessage has to be a literal.
 export function $t(
     descriptor: MessageDescriptor & {defaultMessage: string},
@@ -28,7 +28,7 @@ export function $t(
 const START_OF_NAME = "\u{2068}";
 const END_OF_NAME = "\u{2069}";
 
-// Use this for a name in a sentence on the screen.  Otherwise, a name in Arabic
+// Use this for a name in a sentence on the screen. Otherwise, a name in Arabic
 // or Hebrew can move the punctuation and the words beside it.
 export function isolate(name: string): string {
     return `${START_OF_NAME}${name}${END_OF_NAME}`;
@@ -39,8 +39,8 @@ export function remove_isolation(text: string): string {
     return text.replaceAll(START_OF_NAME, "").replaceAll(END_OF_NAME, "");
 }
 
-// Like $t, for a message with tags such as <z-link>text</z-link>.  Each function
-// gets the text inside its tag.  Returns the parts of the message in order.
+// Like $t, for a message with tags such as <z-link>text</z-link>. Each function
+// gets the text inside its tag. Returns the parts of the message in order.
 export function $t_html(
     descriptor: MessageDescriptor & {defaultMessage: string},
     tags: Record<string, (text: string) => object>,

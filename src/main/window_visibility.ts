@@ -11,7 +11,7 @@ export function show_window(window: BrowserWindow): void {
 }
 
 // Closing the window keeps the app running, so that notifications still
-// arrive.  Quitting closes the pages first, because the end of what the user is
+// arrive. Quitting closes the pages first, because the end of what the user is
 // typing would be lost otherwise.
 export function handle_closing(
     window: BrowserWindow,
@@ -80,7 +80,7 @@ export function handle_closing(
 
 function hide_window(window: BrowserWindow): void {
     if (process.platform === "darwin") {
-        // This gives the focus to the previous app.  macOS shows the window
+        // This gives the focus to the previous app. macOS shows the window
         // again when the user switches back with the keyboard.
         app.hide();
     } else {

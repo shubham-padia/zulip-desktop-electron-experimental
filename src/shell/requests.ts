@@ -6,7 +6,7 @@ import {redraw} from "./redraw.ts";
 
 const pending_settings = new PendingSettings();
 
-// Sends a request whose answer does not matter here.  The main process logs why
+// Sends a request whose answer does not matter here. The main process logs why
 // a request failed.
 export function run_in_background(request: Promise<unknown>): void {
     void log_failure(request);

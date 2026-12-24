@@ -1,4 +1,4 @@
-// Calls the listeners of a store after it has saved a change.  An error in one
+// Calls the listeners of a store after it has saved a change. An error in one
 // of them must not look as if the change was not saved, or stop the others.
 export function report_change<Arguments extends unknown[]>(
     listeners: ((...arguments_: Arguments) => void)[],

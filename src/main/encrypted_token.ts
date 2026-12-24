@@ -6,7 +6,7 @@ const AUTH_TAG_LENGTH = 16;
 // Decrypts what the browser copies to the clipboard after a login there: the
 // IV, the ciphertext and the tag in hexadecimal.
 //
-// Returns undefined for anything that was not encrypted with this key.  So
+// Returns undefined for anything that was not encrypted with this key. So
 // this reveals nothing else that the user has copied, no matter which key the
 // page chooses.
 export function decrypt_token(key: Uint8Array, clipboard_text: string): string | undefined {

@@ -6,7 +6,7 @@ import {LOGIN_TOKEN_CHANNEL, LOGIN_TOKEN_KEY_LENGTH} from "../shared/organizatio
 import type {ClipboardDecrypter} from "./electron_bridge.ts";
 
 // The login page sends this key to the browser, where the user logs in and
-// copies a token that is encrypted with it.  The web app asks for a version,
+// copies a token that is encrypted with it. The web app asks for a version,
 // but there is only this one.
 export function decrypt_clipboard(): ClipboardDecrypter {
     const key = crypto.getRandomValues(new Uint8Array(LOGIN_TOKEN_KEY_LENGTH));

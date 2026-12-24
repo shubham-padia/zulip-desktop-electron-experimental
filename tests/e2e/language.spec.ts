@@ -66,7 +66,7 @@ test.describe("with an organization", () => {
     });
 });
 
-// Electron tells the same position when it mirrors the page.  The page itself
+// Electron tells the same position when it mirrors the page. The page itself
 // knows where it is on the screen.
 async function distance_from_window(app: ElectronApplication, page: Page): Promise<number> {
     const screen_x = page.evaluate(

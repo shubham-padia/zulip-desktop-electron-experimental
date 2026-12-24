@@ -28,7 +28,7 @@ const organization_schema = z.looseObject({
     administrator_address: z.optional(z.string()),
     // The addresses that the server has moved away from.
     earlier_urls: z.optional(z.array(z.url({protocol: /^https?$/}))),
-    // Who was logged in the last time.  The page says it again, so a damaged
+    // Who was logged in the last time. The page says it again, so a damaged
     // one must not hide the organization.
     user: z.catch(z.optional(z.looseObject({full_name: z.string(), email: z.string()})), undefined),
 });
@@ -59,14 +59,14 @@ function is_complete(value: Record<string, unknown>): boolean {
     );
 }
 
-// Owns the list of organizations, in the order that the user sees.  Emits
+// Owns the list of organizations, in the order that the user sees. Emits
 // "change" after each change to the organizations or the choice of active
 // organization.
 export class OrganizationStore extends EventEmitter<{change: []}> {
     readonly #file: JsonFile;
     // Includes fields that a newer version may have written.
     readonly #stored_data: Record<string, unknown>;
-    // Entries that this version cannot read.  They stay in the file until the
+    // Entries that this version cannot read. They stay in the file until the
     // user knows about them.
     #unreadable_organizations: readonly unknown[] = [];
     readonly #is_list_lost: boolean;
@@ -126,7 +126,7 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
         return organization;
     }
 
-    // Adds the server of an organization once more.  Without the addresses, the
+    // Adds the server of an organization once more. Without the addresses, the
     // app would not know that the administrator has chosen this server too.
     add_account({
         url,
@@ -155,7 +155,7 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
         }
     }
 
-    // Saves the first name at once.  A page could keep the disk busy with new
+    // Saves the first name at once. A page could keep the disk busy with new
     // ones, so they wait for the next change or for save_unsaved().
     set_user(organization_id: string, {full_name, email}: User): void {
         const organization = this.get(organization_id);
@@ -185,7 +185,7 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
         }
     }
 
-    // Moves an organization down the list, or up if the number is negative.  It
+    // Moves an organization down the list, or up if the number is negative. It
     // stops at the ends.
     move_by(organization_id: string, step_count: number): void {
         const {old_position, new_position} = this.#find_move(organization_id, step_count);
@@ -226,7 +226,7 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
         ]);
     }
 
-    // For when the user knows that some are missing.  A copy of the damaged file
+    // For when the user knows that some are missing. A copy of the damaged file
     // stays.
     forget_unreadable(): void {
         const unreadable_organizations = this.#unreadable_organizations;
@@ -295,7 +295,7 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
         for (const stored of stored_organizations) {
             const result = organization_schema.safeParse(stored);
             if (result.success) {
-                // Somebody may have copied an entry by hand.  With the same ID,
+                // Somebody may have copied an entry by hand. With the same ID,
                 // each of the two would close the page of the other.
                 const organization_id = organization_ids.has(result.data.organization_id)
                     ? randomUUID()

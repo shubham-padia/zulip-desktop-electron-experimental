@@ -1,5 +1,5 @@
 // The paths that Zulip puts in the invitations that it sends, and in those that
-// people share.  Its keys have 24 characters, and once had 40.
+// people share. Its keys have 24 characters, and once had 40.
 const INVITATION_PATH = /^\/(?:accounts\/do_confirm|join)\/(?:[\da-z]{24}|[\da-z]{40})\/?$/;
 
 // Like parse_server_address, but also understands the name of an organization on

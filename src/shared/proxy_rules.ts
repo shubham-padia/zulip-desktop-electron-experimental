@@ -34,7 +34,7 @@ export function get_schemes_without_proxy(rules: string): ProxiedScheme[] {
     return covered.has("socks") ? [] : SCHEMES.filter((scheme) => !covered.has(scheme));
 }
 
-// The first server has to be a proxy.  "direct://" after it is a choice of the
+// The first server has to be a proxy. "direct://" after it is a choice of the
 // user, for when the proxy does not answer.
 function is_proxy_list(text: string): boolean {
     const [first_server = "", ...other_servers] = text.split(",").map((server) => server.trim());

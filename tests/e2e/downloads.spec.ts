@@ -41,7 +41,7 @@ async function open_uploads(page: Page, upload_paths: string[]): Promise<void> {
 }
 
 // Chooses a path for each download that has none, because the dialog would need
-// a person.  A test must call this before any download that the app asks about.
+// a person. A test must call this before any download that the app asks about.
 async function answer_download_questions(
     app: ElectronApplication,
     organization_url: string,

@@ -14,7 +14,7 @@ import {on_event} from "./web_app_commands.ts";
 import {hide_website_frame} from "./website_frame.ts";
 
 // Unlike the main process, this file runs next to the web app, so it only
-// translates between electron_bridge and messages.  The main process checks
+// translates between electron_bridge and messages. The main process checks
 // the messages.
 
 const electron_bridge: ElectronBridge = {
@@ -38,7 +38,7 @@ const electron_bridge: ElectronBridge = {
     decrypt_clipboard,
 };
 
-// An organization's view can show another site while the user logs in.  That
+// An organization's view can show another site while the user logs in. That
 // site must not reach the app.
 if (window.location.origin === get_switch_value(ORGANIZATION_ORIGIN_SWITCH)) {
     hide_website_frame();

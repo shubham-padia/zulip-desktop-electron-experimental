@@ -1,4 +1,4 @@
-// Where the user is in the settings.  It stays the same until the app quits.
+// Where the user is in the settings. It stays the same until the app quits.
 
 import * as current_view from "../current_view.ts";
 import {redraw} from "../redraw.ts";
@@ -43,7 +43,7 @@ export function search_settings(new_query: string): void {
 }
 
 // Settings open where the user left them, unless there is a reason for another
-// section.  If they are already open, this must not discard what the user has
+// section. If they are already open, this must not discard what the user has
 // typed.
 export function open_settings(new_section_id = section_id): void {
     if (current_view.get_current_view() === "settings" && new_section_id === section_id) {

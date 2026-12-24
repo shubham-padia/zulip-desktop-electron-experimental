@@ -1,6 +1,6 @@
 name: Release marks
 
-# Installed apps get the release that GitHub calls the latest.  By default, that
+# Installed apps get the release that GitHub calls the latest. By default, that
 # is the one that was published last, even if it fixes an old version, or is a
 # beta version whose mark got lost.
 on:

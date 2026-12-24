@@ -16,7 +16,7 @@ export const new_notification: ElectronBridge["new_notification"] = (title, opti
         ...options,
         body: notification_text(body, process),
         // A new notification replaces the one with the same tag, also if it
-        // comes from another session.  Two accounts on one server get the same
+        // comes from another session. Two accounts on one server get the same
         // messages, and the web app uses the ID of the message.
         tag: tag === "" ? "" : `${get_switch_value(ORGANIZATION_ID_SWITCH)}:${tag}`,
         // The web app plays a sound itself.
@@ -43,7 +43,7 @@ export const new_notification: ElectronBridge["new_notification"] = (title, opti
         icon,
         lang,
         tag,
-        // Not the full one.  A server must not learn about the other account.
+        // Not the full one. A server must not learn about the other account.
         title,
         close() {
             notification.close();

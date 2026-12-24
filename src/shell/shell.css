@@ -6,7 +6,7 @@ html {
 }
 
 /* Until the shell knows which theme the user chose, the window has the color of the
-   rail.  With a dark color scheme, Chromium would draw its own color over that. */
+   rail. With a dark color scheme, Chromium would draw its own color over that. */
 .app[hidden] {
     display: none;
 }

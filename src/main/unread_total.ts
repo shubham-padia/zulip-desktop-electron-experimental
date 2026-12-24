@@ -10,11 +10,11 @@ type UnreadSource = {
     on: (event: "change", listener: () => void) => unknown;
 };
 
-// The number of unread messages in all organizations.  Emits "change" when the
+// The number of unread messages in all organizations. Emits "change" when the
 // number changes, and again when the picture of it is ready.
 export class UnreadTotal extends EventEmitter<{change: []}> {
     count = 0;
-    // The number as a picture, for places that can only show a picture.  Null
+    // The number as a picture, for places that can only show a picture. Null
     // until the shell has drawn it.
     image: NativeImage | null = null;
 

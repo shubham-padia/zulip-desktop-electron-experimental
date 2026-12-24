@@ -9,7 +9,7 @@ export const settings_schema = z.object({
     // Null means the language of the computer.
     language: z.nullable(z.string()),
     start_at_login: z.boolean(),
-    // How the app itself looks.  Each organization has its own setting.
+    // How the app itself looks. Each organization has its own setting.
     theme: theme_schema,
     show_organization_list: z.boolean(),
     start_hidden: z.boolean(),
@@ -31,13 +31,13 @@ export const settings_schema = z.object({
     // A file that changes how organizations look.
     custom_css_path: z.nullable(z.string()),
     check_spelling: z.boolean(),
-    // Null means the languages of the computer.  macOS ignores this, and
+    // Null means the languages of the computer. macOS ignores this, and
     // detects the language.
     spelling_languages: z.nullable(z.array(z.string())),
     proxy_mode: z.enum(["direct", "system", "manual"]),
     // These three only apply to the "manual" mode, in the formats that
     // https://www.electronjs.org/docs/latest/api/structures/proxy-config
-    // describes.  The rules do nothing if there is a PAC script.
+    // describes. The rules do nothing if there is a PAC script.
     proxy_pac_url: z.string(),
     proxy_rules: z.string(),
     proxy_bypass_rules: z.string(),

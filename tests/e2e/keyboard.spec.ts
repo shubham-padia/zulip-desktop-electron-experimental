@@ -58,7 +58,7 @@ async function end(child: ChildProcess): Promise<void> {
 test.use({organization_names: ["On screen", "In the background"]});
 
 // Playwright tells every page that it has the focus, and sends keys directly to
-// a page.  So this starts the app without Playwright, and presses a real key.
+// a page. So this starts the app without Playwright, and presses a real key.
 // Its window takes the focus.
 test("the keyboard reaches the page that the user sees", async ({
     servers,

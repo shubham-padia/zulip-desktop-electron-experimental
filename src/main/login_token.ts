@@ -7,7 +7,7 @@ import {decrypt_token} from "./encrypted_token.ts";
 const CHECK_INTERVAL_MS = 1000;
 
 // Waits until the user has logged in with the browser and copied the token for
-// this key from there.  Returns undefined if the page goes away first.
+// this key from there. Returns undefined if the page goes away first.
 //
 // Only reads the clipboard while the user is on the page that asks for it.
 export async function wait_for_login_token(

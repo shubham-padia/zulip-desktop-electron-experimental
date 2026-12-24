@@ -20,7 +20,7 @@ import {show_system_notification} from "./system_notifications.ts";
 // A page could start downloads without end while the user is elsewhere.
 const REFUSAL_INTERVAL_MS = 10_000;
 
-// How many files a page can save in this time without a question.  Otherwise a
+// How many files a page can save in this time without a question. Otherwise a
 // server could fill the folder with files, and some of them could be programs.
 const MAX_UNASKED_DOWNLOADS = 10;
 const UNASKED_INTERVAL_MS = 60_000;
@@ -88,7 +88,7 @@ export function handle_downloads(
         }
         // Electron asks where to save a file that has no path.
         item.setSaveDialogOptions({
-            // Otherwise, the title is the address of the file.  That can contain
+            // Otherwise, the title is the address of the file. That can contain
             // secrets, such as the key of a bot.
             title: $t({defaultMessage: "Select download location"}),
             defaultPath: file_path,

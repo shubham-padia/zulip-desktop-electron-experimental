@@ -16,7 +16,7 @@ import * as spelling from "./spelling.ts";
 
 const MAX_LOOK_UP_LABEL_LENGTH = 30;
 
-// Shows a menu when the user right-clicks in a page.  `get_page_position` says
+// Shows a menu when the user right-clicks in a page. `get_page_position` says
 // where the page is in the window.
 export function show_context_menus(
     contents: WebContents,

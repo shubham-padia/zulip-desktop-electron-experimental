@@ -1,6 +1,6 @@
 // Moves an organization in the rail while the user drags it.
 //
-// The page of an organization is a native view on top of this page.  So the
+// The page of an organization is a native view on top of this page. So the
 // dragged one never leaves the rail, and this does not use the drag and drop of
 // HTML, because the page of the organization would accept the drop.
 
@@ -44,7 +44,7 @@ let is_click_from_drag = false;
 let is_focus_new = false;
 
 // A press moves the focus from the page to the shell before the shell hears of
-// the press.  So this tells who had the focus before.
+// the press. So this tells who had the focus before.
 export function initialize(): void {
     window.addEventListener("focus", () => {
         is_focus_new = true;
@@ -110,7 +110,7 @@ export function is_end_of_drag(click: MouseEvent): boolean {
     return is_click_from_drag && click.detail > 0;
 }
 
-// Call this before the rail draws a list.  If it is not the one that the drag
+// Call this before the rail draws a list. If it is not the one that the drag
 // started with, the drag is over.
 export function end_drag_if_list_changed(organizations: readonly OrganizationSummary[]): void {
     const is_same_list =

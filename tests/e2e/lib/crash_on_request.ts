@@ -1,7 +1,7 @@
 import {BrowserWindow, type WebContents, app} from "electron/main";
 
 // The app loads this before its own code, for a test that runs without
-// Playwright.  A page chooses a title to say what should happen.
+// Playwright. A page chooses a title to say what should happen.
 app.on("web-contents-created", (_event, contents) => {
     let is_crashing = false;
     contents.on("page-title-updated", (_title_event, title) => {

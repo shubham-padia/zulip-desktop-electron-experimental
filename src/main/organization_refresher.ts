@@ -30,7 +30,7 @@ export class OrganizationRefresher {
         organization_id: string;
         organizations: OrganizationStore;
         fetch: Fetch;
-        // Following a server to a new address closes the page.  This says whether
+        // Following a server to a new address closes the page. This says whether
         // that is possible without losing what the user has written in it.
         may_move: () => boolean;
     }) {
@@ -100,7 +100,7 @@ export class OrganizationRefresher {
         }
     }
 
-    // Two accounts on one server move together.  But an organization that the
+    // Two accounts on one server move together. But an organization that the
     // user already has at the new address is a different one.
     #can_move_to(new_url: string): boolean {
         const organization = this.#organizations.get(this.#organization_id);
