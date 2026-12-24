@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import {expect, make_read_only, test} from "./lib/fixtures.ts";
-import {add_organization, wait_for_page} from "./lib/pages.ts";
+import {add_organization, stop_clock, wait_for_page} from "./lib/pages.ts";
 import {show_state} from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["Example"]});
@@ -90,11 +90,9 @@ test("says how to leave the full screen, also in the settings", async ({app, she
     await expect(shell.getByRole("main")).toBeFocused();
 });
 
-test("says how to leave the full screen after a video", async ({app, shell}) => {
+test("says how to leave the full screen after a video", async ({app, servers, shell}) => {
     const notice = shell.locator(".notice");
-    // Only runFor() lets the time pass after this.
-    await shell.clock.install({time: 0});
-    await shell.clock.pauseAt(1000);
+    await stop_clock(app, shell, servers);
     await show_state(app, shell, {is_full_screen: true, is_page_full_screen: true});
     // The window stays in full screen if the user goes to another organization.
     await show_state(app, shell, {is_full_screen: true, is_page_full_screen: false});
@@ -107,12 +105,11 @@ test("says how to leave the full screen after a video", async ({app, shell}) => 
 
 test("a video brings back no notice about a full screen that the user chose", async ({
     app,
+    servers,
     shell,
 }) => {
     const notice = shell.locator(".notice");
-    // Only runFor() lets the time pass after this.
-    await shell.clock.install({time: 0});
-    await shell.clock.pauseAt(1000);
+    await stop_clock(app, shell, servers);
     await show_state(app, shell, {is_full_screen: true, is_page_full_screen: false});
     await expect(notice).toContainText("to exit full screen.");
     await show_state(app, shell, {is_full_screen: true, is_page_full_screen: true});

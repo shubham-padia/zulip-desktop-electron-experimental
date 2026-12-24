@@ -1,5 +1,7 @@
 import {type ElectronApplication, type JSHandle, type Page, expect} from "@playwright/test";
 
+import type {FakeZulipServer} from "./fake_zulip_server.ts";
+
 export const SECOND_ACCOUNT_ID = "id-of-second-account";
 
 // Adds an organization, for a test that is not about the form for it.
@@ -18,6 +20,21 @@ export async function wait_for_page(app: ElectronApplication, origin: string): P
         expect(page, `a page of ${origin}`).toBeDefined();
     }).toPass();
     return page!;
+}
+
+// Stops the time in the shell, which starts again at one second.  Then only
+// clock.runFor() lets it pass.  Playwright does this in the pages of the
+// organizations too, and fails in one that has only begun to load.
+export async function stop_clock(
+    app: ElectronApplication,
+    shell: Page,
+    servers: FakeZulipServer[],
+): Promise<void> {
+    for (const server of servers) {
+        await wait_for_page(app, server.url);
+    }
+    await shell.clock.install({time: 0});
+    await shell.clock.pauseAt(1000);
 }
 
 // Returns what the main process has for a page, to do what Playwright cannot do

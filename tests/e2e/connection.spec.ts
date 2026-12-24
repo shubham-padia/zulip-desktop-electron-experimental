@@ -5,6 +5,7 @@ import {
     add_organization,
     crash_page,
     get_web_contents,
+    stop_clock,
     wait_for_page,
     wait_for_shown_page,
 } from "./lib/pages.ts";
@@ -513,7 +514,12 @@ test("reconnects at once when the computer is online again", async ({app, shell,
     await expect(problem).toBeHidden();
 });
 
-test("offers to reload a page whose server never answers", async ({app, shell, start_server}) => {
+test("offers to reload a page whose server never answers", async ({
+    app,
+    servers,
+    shell,
+    start_server,
+}) => {
     const server = await start_server("New");
     server.page_gate = new Promise(() => undefined);
     await add_organization(shell, server.url);
@@ -528,10 +534,10 @@ test("offers to reload a page whose server never answers", async ({app, shell, s
     await expect(page).not.toHaveAttribute("aria-busy");
     const reload_button = page.getByRole("button", {name: "Reload"});
     await expect(reload_button).toBeHidden();
-    // The time starts again at zero, and only runFor() lets it pass.
+    // A request that arrives later would get its answer without the button.
+    await expect.poll(() => server.user_agents.has("/")).toBe(true);
     const loading_milliseconds = await shell.evaluate(() => performance.now());
-    await shell.clock.install({time: 0});
-    await shell.clock.pauseAt(1000);
+    await stop_clock(app, shell, servers);
     await shell.clock.runFor(13_000);
     // A look at the settings does not start the time from the beginning.
     await shell.getByRole("button", {name: "Settings", exact: true}).click();
@@ -540,8 +546,6 @@ test("offers to reload a page whose server never answers", async ({app, shell, s
     await expect(reload_button).toBeHidden();
     await shell.clock.runFor(1000 + loading_milliseconds);
     await expect(page.getByRole("status")).toContainText("This is taking longer than usual.");
-    // A request that arrives later would get its answer without the button.
-    await expect.poll(() => server.user_agents.has("/")).toBe(true);
     const {promise: page_gate, resolve: open_gate} = Promise.withResolvers<undefined>();
     server.page_gate = page_gate;
     await reload_button.click();
