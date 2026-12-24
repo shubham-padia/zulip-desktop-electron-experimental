@@ -486,6 +486,23 @@ test("reloads an organization while the shell explains a problem", async ({
     await expect.poll(async () => get_menu_item(app, "Reload")).toMatchObject({enabled: false});
 });
 
+test("goes back and forward in the history of the active organization", async ({app, servers}) => {
+    const [first_page, second_page] = await Promise.all(
+        servers.map(async ({url}) => wait_for_page(app, url)),
+    );
+    for (const page of [first_page!, second_page!]) {
+        await page.evaluate(() => {
+            window.location.hash = "#narrow/is/dm";
+        });
+    }
+    await wait_for_open_page(app);
+    await click_menu_item(app, "Back");
+    await expect(first_page!).toHaveURL(`${servers[0]!.url}/`);
+    await click_menu_item(app, "Forward");
+    await expect(first_page!).toHaveURL(`${servers[0]!.url}/#narrow/is/dm`);
+    await expect(second_page!).toHaveURL(`${servers[1]!.url}/#narrow/is/dm`);
+});
+
 test("opens the release notes of the installed version", async ({app}) => {
     await wait_for_open_page(app);
     const opened_links = await record_opened_links(app);
