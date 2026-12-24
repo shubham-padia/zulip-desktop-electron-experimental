@@ -18,8 +18,11 @@ Playwright reaches the main process through a debugger, which could interrupt th
 app in the middle of a function. `tests/e2e/lib/between_events.ts` makes the code
 in `app.evaluate()` wait for the app, like a click of a user.
 
-On Ubuntu, Electron from `node_modules` can't use the sandbox of Chromium, so the
-app doesn't start. This allows it until the next restart, for every program:
+## The sandbox on Ubuntu
+
+On Ubuntu 24.04 or later, Electron from `node_modules` can't use the sandbox of
+Chromium, so the app doesn't start. This allows it until the next restart, for
+every program:
 
 ```bash
 sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0

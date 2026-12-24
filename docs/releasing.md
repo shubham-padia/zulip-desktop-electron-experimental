@@ -11,18 +11,30 @@ data directory as an installed copy of Zulip, so start it with a throwaway
 one:
 
 ```bash
+# macOS
 dist/mac-arm64/Zulip.app/Contents/MacOS/Zulip --user-data-dir=/tmp/zulip-test
+# Linux
+dist/linux-unpacked/zulip --user-data-dir=/tmp/zulip-test
 ```
 
 `node --run test-package` makes the app and checks that it starts.
 
-To make the installers for your system, run
-`pnpm exec electron-builder --publish=never` after a build. The `origin` remote
-has to be a repository on GitHub, because the installed app looks for updates
-there. The options are in `electron-builder.yml`. After each change to the
-packaging, GitHub installs, starts and removes the app with both installers for
-Windows, and installs and removes the package for Debian. To do the latter on
-your computer, run `tools/check-debian-package` with the `.deb`. It needs Docker.
+To make the installers for your system:
+
+```bash
+node --run build
+pnpm exec electron-builder --publish=never
+```
+
+On Linux, this also makes a snap, which needs `snapcraft`. Name one kind to make
+only that, such as `--linux deb`. The `origin` remote has to be a repository on
+GitHub, because the installed app looks for updates there. The options are in
+`electron-builder.yml`.
+
+After each change to the packaging, GitHub installs, starts and removes the app
+with both installers for Windows, and installs and removes the package for
+Debian. To do the latter on your computer, run `tools/check-debian-package` with
+the `.deb`. It needs Docker.
 
 ## Make a release
 

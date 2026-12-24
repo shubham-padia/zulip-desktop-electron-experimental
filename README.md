@@ -18,7 +18,8 @@ pnpm install
 node --run start
 ```
 
-It keeps its data apart from an installed copy of Zulip.
+It keeps its data apart from an installed copy of Zulip. On Ubuntu, it does not
+start until you [allow the sandbox](docs/testing.md#the-sandbox-on-ubuntu).
 
 ## Documentation
 
