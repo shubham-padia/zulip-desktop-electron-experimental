@@ -253,3 +253,33 @@ test("keeps the zoom of each organization after a restart", async ({
         await stop_app(new_app);
     }
 });
+
+test("the user is still logged in after a restart, where they were", async ({
+    app,
+    shell,
+    start_server,
+    user_data_directory,
+}) => {
+    const server = await start_server("Example");
+    await shell.getByRole("button", {name: "Add organization"}).click();
+    await shell.getByLabel("Organization URL").fill(server.url);
+    await shell.getByRole("button", {name: "Connect"}).click();
+    const page = await wait_for_page(app, server.url);
+    await page.evaluate(async () =>
+        cookieStore.set({name: "login", value: "secret", expires: Date.now() + 86_400_000}),
+    );
+    await quit(app, quit_app);
+
+    const new_app = await start_app(test_switches(user_data_directory));
+    try {
+        const new_shell = await wait_for_page(new_app, "app://shell");
+        await expect(new_shell.getByRole("button", {name: "Example"})).toHaveAttribute(
+            "aria-current",
+            "page",
+        );
+        const new_page = await wait_for_page(new_app, server.url);
+        expect(await new_page.evaluate(() => document.cookie)).toBe("login=secret");
+    } finally {
+        await stop_app(new_app);
+    }
+});
