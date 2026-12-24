@@ -4,7 +4,7 @@ import {app} from "electron/main";
 
 import type {ChosenFiles} from "../shared/shell_ipc.ts";
 
-import {get_folder_test_path} from "./folder_test.ts";
+import * as folder_test from "./folder_test.ts";
 import type {SettingsStore} from "./settings_store.ts";
 
 // The user can delete or move these at any time, or disconnect the disk.  A
@@ -34,7 +34,7 @@ async function does_succeed(action: () => Promise<unknown>): Promise<boolean> {
 }
 
 async function write_test_file(directory: string): Promise<void> {
-    const test_path = get_folder_test_path(directory);
+    const test_path = folder_test.get_folder_test_path(directory);
     await fs.writeFile(test_path, "", {flag: "wx"});
     await fs.rm(test_path, {force: true});
 }

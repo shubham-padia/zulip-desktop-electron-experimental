@@ -2,8 +2,8 @@ import type {Page} from "@playwright/test";
 
 import {replace_notifications} from "./lib/fake_notifications.ts";
 import {expect, test} from "./lib/fixtures.ts";
-import {wait_for_page} from "./lib/page_helpers.ts";
-import {record_window_shown} from "./lib/stand_ins.ts";
+import * as page_helpers from "./lib/page_helpers.ts";
+import * as stand_ins from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["First", "Second"]});
 
@@ -30,7 +30,7 @@ test("Do Not Disturb stops notifications without changing the setting", async ({
     shell,
     servers,
 }) => {
-    const page = await wait_for_page(app, servers[0]!.url);
+    const page = await page_helpers.wait_for_page(app, servers[0]!.url);
     const permission = async (): Promise<string> => page.evaluate(() => Notification.permission);
     expect(await permission()).toBe("granted");
 
@@ -46,9 +46,9 @@ test("Do Not Disturb stops notifications without changing the setting", async ({
 });
 
 test("clicking a silent notification shows its organization", async ({app, shell, servers}) => {
-    await wait_for_page(app, servers[0]!.url);
-    const page = await wait_for_page(app, servers[1]!.url);
-    const is_window_shown = await record_window_shown(app);
+    await page_helpers.wait_for_page(app, servers[0]!.url);
+    const page = await page_helpers.wait_for_page(app, servers[1]!.url);
+    const is_window_shown = await stand_ins.record_window_shown(app);
     await shell.getByRole("button", {name: "Add organization"}).click();
 
     const notifications = await replace_notifications(app, "id-of-Second");
@@ -74,7 +74,7 @@ test("clicking a silent notification shows its organization", async ({app, shell
 });
 
 test("people see the text of a notification as it is", async ({app, servers}) => {
-    const page = await wait_for_page(app, servers[0]!.url);
+    const page = await page_helpers.wait_for_page(app, servers[0]!.url);
     const notifications = await replace_notifications(app, "id-of-First");
     const text = "a < b <b>c</b>";
     const body = await page.evaluate(
@@ -90,8 +90,8 @@ test("people see the text of a notification as it is", async ({app, servers}) =>
 });
 
 test("a page cannot flood the desktop with notifications", async ({app, servers}) => {
-    const page = await wait_for_page(app, servers[0]!.url);
-    const other_page = await wait_for_page(app, servers[1]!.url);
+    const page = await page_helpers.wait_for_page(app, servers[0]!.url);
+    const other_page = await page_helpers.wait_for_page(app, servers[1]!.url);
     // The app gets the same request for each notification, but this shows
     // nothing on the screen of the person who runs the tests.
     const answers = await page.evaluate(async () => {
@@ -105,7 +105,7 @@ test("a page cannot flood the desktop with notifications", async ({app, servers}
 });
 
 test("muting affects notification sounds and not videos", async ({app, shell, servers}) => {
-    const page = await wait_for_page(app, servers[0]!.url);
+    const page = await page_helpers.wait_for_page(app, servers[0]!.url);
     // The fake server has no sounds, so a play() that is not skipped fails.
     async function try_to_play(path: string): Promise<string> {
         return page.evaluate(async (src) => {

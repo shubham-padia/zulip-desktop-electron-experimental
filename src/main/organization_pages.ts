@@ -14,15 +14,10 @@ import {
 import {is_failure} from "../shared/connection.ts";
 import {get_text_direction} from "../shared/text_direction.ts";
 
-import {
-    get_account_name,
-    get_display_name,
-    has_other_account,
-    is_named_as_logged_out,
-} from "./account_names.ts";
+import * as account_names from "./account_names.ts";
 import {show_context_menus} from "./context_menu.ts";
 import {IdleMonitor} from "./idle_monitor.ts";
-import {is_web_app_link} from "./links.ts";
+import * as links from "./links.ts";
 import {LoadQueue} from "./load_queue.ts";
 import {had_same_address} from "./organization_addresses.ts";
 import {OrganizationPage} from "./organization_page.ts";
@@ -191,16 +186,20 @@ export class OrganizationPages extends EventEmitter<{
 
     // Tells two accounts on one server apart.
     display_name(organization: Organization): string {
-        return get_display_name(organization, this.#organizations.organizations, {
+        return account_names.get_display_name(organization, this.#organizations.organizations, {
             is_logged_out: this.get(organization.organization_id)?.is_logged_out ?? false,
         });
     }
 
     // Whether get_display_name() already says that nobody is logged in.
     is_named_as_logged_out(organization: Organization): boolean {
-        return is_named_as_logged_out(organization, this.#organizations.organizations, {
-            is_logged_out: this.get(organization.organization_id)?.is_logged_out ?? false,
-        });
+        return account_names.is_named_as_logged_out(
+            organization,
+            this.#organizations.organizations,
+            {
+                is_logged_out: this.get(organization.organization_id)?.is_logged_out ?? false,
+            },
+        );
     }
 
     retry_failed_connections(): void {
@@ -444,15 +443,16 @@ export class OrganizationPages extends EventEmitter<{
     #get_account_name(organization_id: string): string | null {
         const {organizations} = this.#organizations;
         const organization = this.#organizations.get(organization_id);
-        return organization !== undefined && has_other_account(organization, organizations)
-            ? get_account_name(organization, organizations)
+        return organization !== undefined &&
+            account_names.has_other_account(organization, organizations)
+            ? account_names.get_account_name(organization, organizations)
             : null;
     }
 
     // The user can have several accounts on the server of a link.
     #open_in_app(link: string, from_organization_id: string): boolean {
         const possible_organizations = this.#organizations.organizations.filter(({url}) =>
-            is_web_app_link(url, link),
+            links.is_web_app_link(url, link),
         );
         const from_organization = this.#organizations.get(from_organization_id);
         // While only one of two accounts has followed a server to its new address,

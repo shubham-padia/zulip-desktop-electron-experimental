@@ -3,11 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {test} from "node:test";
 
-import {
-    build_autostart_entry,
-    update_autostart_entry,
-    write_autostart_entry,
-} from "../../src/main/autostart_entry.ts";
+import * as autostart_entry from "../../src/main/autostart_entry.ts";
 
 import {make_temporary_directory} from "./lib/temporary_directory.ts";
 
@@ -25,7 +21,8 @@ test("quotes the path of the program", () => {
         "/home/me/back\\slash": String.raw`"/home/me/back\\\\slash"`,
     };
     for (const [program_path, expected] of Object.entries(cases)) {
-        const exec_line = build_autostart_entry(program_path)
+        const exec_line = autostart_entry
+            .build_autostart_entry(program_path)
             .split("\n")
             .find((line) => line.startsWith("Exec="));
         assert.equal(exec_line, `Exec=${expected}`);
@@ -34,22 +31,25 @@ test("quotes the path of the program", () => {
 
 test("starts the app, and not the AppImage of another program", async (t) => {
     const file_path = path.join(make_temporary_directory(t), "autostart", "zulip.desktop");
-    await write_autostart_entry(file_path, APP_IMAGE);
+    await autostart_entry.write_autostart_entry(file_path, APP_IMAGE);
     assert.match(fs.readFileSync(file_path, "utf8"), /^Exec="\/home\/me\/Zulip-6.0.1.AppImage"$/m);
 
-    await write_autostart_entry(file_path, {...APP_IMAGE, executable_path: "/opt/Zulip/zulip"});
+    await autostart_entry.write_autostart_entry(file_path, {
+        ...APP_IMAGE,
+        executable_path: "/opt/Zulip/zulip",
+    });
     assert.match(fs.readFileSync(file_path, "utf8"), /^Exec="\/opt\/Zulip\/zulip"$/m);
 });
 
 test("follows an AppImage that an update has renamed", (t) => {
     const file_path = path.join(make_temporary_directory(t), "zulip.desktop");
-    update_autostart_entry(file_path, APP_IMAGE);
+    autostart_entry.update_autostart_entry(file_path, APP_IMAGE);
     assert.equal(fs.existsSync(file_path), false);
 
     // Some desktops turn an entry off in this way.
-    const old_entry = `${build_autostart_entry("/home/me/Zulip-6.0.0.AppImage")}Hidden=true\n`;
+    const old_entry = `${autostart_entry.build_autostart_entry("/home/me/Zulip-6.0.0.AppImage")}Hidden=true\n`;
     fs.writeFileSync(file_path, old_entry);
-    update_autostart_entry(file_path, APP_IMAGE);
+    autostart_entry.update_autostart_entry(file_path, APP_IMAGE);
     assert.equal(fs.readFileSync(file_path, "utf8"), old_entry.replace("6.0.0", "6.0.1"));
 });
 
@@ -65,7 +65,7 @@ Exec=/tmp/.mount_ZulipXyz/zulip
 StartupNotify=false
 Terminal=false`;
     fs.writeFileSync(file_path, old_entry);
-    update_autostart_entry(file_path, APP_IMAGE);
+    autostart_entry.update_autostart_entry(file_path, APP_IMAGE);
     assert.equal(
         fs.readFileSync(file_path, "utf8"),
         old_entry.replace("/tmp/.mount_ZulipXyz/zulip", '"/home/me/Zulip-6.0.1.AppImage"'),
@@ -78,14 +78,14 @@ test("starts the package that has replaced an AppImage", (t) => {
     const new_entry = `[Desktop Entry]\nExec="/opt/Zulip/zulip"\nHidden=true\n`;
     for (const command of ['"/home/me/Zulip-6.0.0.AppImage"', "/tmp/.mount_ZulipXyz/zulip"]) {
         fs.writeFileSync(file_path, `[Desktop Entry]\nExec=${command}\nHidden=true\n`);
-        update_autostart_entry(file_path, program);
+        autostart_entry.update_autostart_entry(file_path, program);
         assert.equal(fs.readFileSync(file_path, "utf8"), new_entry);
     }
 
     // The user may have changed the entry of a package by hand.
     const own_entry = "[Desktop Entry]\nExec=/opt/Zulip/zulip --hidden\n";
     fs.writeFileSync(file_path, own_entry);
-    update_autostart_entry(file_path, program);
+    autostart_entry.update_autostart_entry(file_path, program);
     assert.equal(fs.readFileSync(file_path, "utf8"), own_entry);
 });
 
@@ -93,6 +93,6 @@ test("reports an entry that it cannot read", (t) => {
     // Nobody can read a folder like a file.
     const file_path = make_temporary_directory(t);
     assert.throws(() => {
-        update_autostart_entry(file_path, APP_IMAGE);
+        autostart_entry.update_autostart_entry(file_path, APP_IMAGE);
     }, /EISDIR/);
 });

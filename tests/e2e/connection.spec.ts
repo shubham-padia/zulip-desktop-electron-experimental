@@ -1,27 +1,15 @@
 import type {OrganizationSummary} from "../../src/shared/shell_ipc.ts";
 
 import {expect, test} from "./lib/fixtures.ts";
-import {
-    add_organization,
-    crash_page,
-    get_web_contents,
-    stop_clock,
-    wait_for_page,
-    wait_for_shown_page,
-} from "./lib/page_helpers.ts";
-import {
-    answer_questions,
-    pretend_window_is_focused,
-    record_focus_calls,
-    show_state,
-} from "./lib/stand_ins.ts";
+import * as page_helpers from "./lib/page_helpers.ts";
+import * as stand_ins from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["Broken", "Working"]});
 
 test("reconnects to an organization without touching the others", async ({app, shell, servers}) => {
     const [broken_server, working_server] = servers;
-    const broken_page = await wait_for_page(app, broken_server!.url);
-    const working_page = await wait_for_page(app, working_server!.url);
+    const broken_page = await page_helpers.wait_for_page(app, broken_server!.url);
+    const working_page = await page_helpers.wait_for_page(app, working_server!.url);
     await working_page.evaluate(() => {
         document.title = "Not loaded again";
     });
@@ -49,7 +37,7 @@ test("reconnects to an organization without touching the others", async ({app, s
 
 test("lets the user try again after the server was down", async ({app, shell, servers}) => {
     const [server] = servers;
-    const page = await wait_for_page(app, server!.url);
+    const page = await page_helpers.wait_for_page(app, server!.url);
     await server!.stop();
     await page.evaluate(() => {
         window.location.reload();
@@ -70,7 +58,7 @@ test("blames the site to log in if only that one has a problem", async ({
     const [server] = servers;
     const login_site = await start_server("Login", "login.localhost");
     server!.redirects.set("/accounts/login/social/", `${login_site.url}/`);
-    const page = await wait_for_page(app, server!.url);
+    const page = await page_helpers.wait_for_page(app, server!.url);
     const log_in = async (): Promise<void> =>
         page.evaluate(() => {
             window.location.assign("/accounts/login/social/");
@@ -90,7 +78,7 @@ test("blames the site to log in if only that one has a problem", async ({
     await log_in();
     await expect(problem).toContainText("Trying again in");
     await login_site.start();
-    await wait_for_shown_page(app, login_site.url);
+    await page_helpers.wait_for_shown_page(app, login_site.url);
     await expect(problem).toBeHidden();
 });
 
@@ -105,29 +93,29 @@ test("shows how the site to log in checks the browser", async ({
     server!.redirects.set("/accounts/login/social/", `${login_site.url}/`);
     login_site.status = 503;
     login_site.page_html = `<button onclick="location.reload()">I'm not a robot</button>`;
-    const page = await wait_for_page(app, server!.url);
+    const page = await page_helpers.wait_for_page(app, server!.url);
     await page.evaluate(() => {
         window.location.assign("/accounts/login/social/");
     });
-    await wait_for_shown_page(app, login_site.url);
+    await page_helpers.wait_for_shown_page(app, login_site.url);
     await expect(shell.getByRole("main")).toBeHidden();
 
     login_site.status = 200;
     login_site.page_html = "<h1>Log in</h1>";
     await page.getByRole("button", {name: "I'm not a robot"}).click();
     await expect(page.getByRole("heading", {name: "Log in"})).toBeVisible();
-    await wait_for_shown_page(app, login_site.url);
+    await page_helpers.wait_for_shown_page(app, login_site.url);
 });
 
 test("explains a bad certificate of the site to log in", async ({app, shell, servers}) => {
-    await Promise.all(servers.map(async ({url}) => wait_for_page(app, url)));
+    await Promise.all(servers.map(async ({url}) => page_helpers.wait_for_page(app, url)));
     const {organizations} = await shell.evaluate(async () => desktop_app.get_state());
     const connection = {
         status: "login_site_failure",
         failure: {status: "untrusted_certificate", error: "net::ERR_CERT_AUTHORITY_INVALID"},
         is_retried: false,
     } as const;
-    await show_state(app, shell, {
+    await stand_ins.show_state(app, shell, {
         organizations: organizations.map((organization) => ({...organization, connection})),
     });
     const problem = shell.getByRole("main");
@@ -138,7 +126,7 @@ test("explains a bad certificate of the site to log in", async ({app, shell, ser
 });
 
 test("explains what is wrong, and when the app tries again", async ({app, shell, servers}) => {
-    await Promise.all(servers.map(async ({url}) => wait_for_page(app, url)));
+    await Promise.all(servers.map(async ({url}) => page_helpers.wait_for_page(app, url)));
     const {organizations} = await shell.evaluate(async () => desktop_app.get_state());
     const connection = {
         status: "untrusted_certificate",
@@ -147,7 +135,7 @@ test("explains what is wrong, and when the app tries again", async ({app, shell,
     // It is null while the app tries.
     async function show_next_try(seconds: number | null): Promise<void> {
         const next_try_at = seconds === null ? null : Date.now() + seconds * 1000;
-        await show_state(app, shell, {
+        await stand_ins.show_state(app, shell, {
             organizations: organizations.map((organization) => ({
                 ...organization,
                 connection,
@@ -188,8 +176,8 @@ test("explains what is wrong, and when the app tries again", async ({app, shell,
 
 test("tells an expired certificate from one that starts later", async ({app, shell, servers}) => {
     const [{url} = {url: ""}] = servers;
-    await wait_for_page(app, url);
-    const web_contents = await get_web_contents(app, url);
+    await page_helpers.wait_for_page(app, url);
+    const web_contents = await page_helpers.get_web_contents(app, url);
     // Chromium only checks the dates if it trusts the certificate, and nobody
     // sells one with wrong dates.
     async function refuse_certificate(valid_from: number): Promise<void> {
@@ -214,12 +202,12 @@ test("says which organization is loading", async ({app, shell, start_server}) =>
     const server = await start_server("Slow");
     const answer = Promise.withResolvers<undefined>();
     server.page_gate = answer.promise;
-    await add_organization(shell, server.url);
+    await page_helpers.add_organization(shell, server.url);
     await expect(shell.getByRole("main")).toHaveText(/^\s*Loading .*Slow/u);
     await expect(shell.getByRole("main")).toHaveAccessibleName(/^Loading .*Slow/u);
 
     answer.resolve(undefined);
-    await wait_for_shown_page(app, server.url);
+    await page_helpers.wait_for_shown_page(app, server.url);
     await expect(shell.getByRole("main")).toBeHidden();
 });
 
@@ -230,8 +218,8 @@ test("loads a missing icon once the server is back", async ({app, shell, start_s
         const {organizations} = await shell.evaluate(async () => desktop_app.get_state());
         return organizations.find(({name}) => name === "New");
     };
-    await add_organization(shell, server.url);
-    const page = await wait_for_page(app, server.url);
+    await page_helpers.add_organization(shell, server.url);
+    const page = await page_helpers.wait_for_page(app, server.url);
     await expect.poll(async () => (await new_organization())?.connection.status).toBe("ready");
     expect((await new_organization())!.icon_url).toBeNull();
 
@@ -251,7 +239,7 @@ test("loads a missing icon once the server is back", async ({app, shell, start_s
 
 test("helps with a proxy when a server does not answer", async ({app, shell, servers}) => {
     const [server] = servers;
-    const page = await wait_for_page(app, server!.url);
+    const page = await page_helpers.wait_for_page(app, server!.url);
     await server!.stop();
     await page.evaluate(() => {
         window.location.reload();
@@ -262,7 +250,7 @@ test("helps with a proxy when a server does not answer", async ({app, shell, ser
 
 test("ignores a late answer after the page works again", async ({app, shell, servers}) => {
     const [server] = servers;
-    const page = await wait_for_page(app, server!.url);
+    const page = await page_helpers.wait_for_page(app, server!.url);
     const retry_button = shell.getByRole("button", {name: "Try now"});
     server!.status = 503;
     await page.reload();
@@ -297,7 +285,7 @@ test("ignores a late answer after the page works again", async ({app, shell, ser
 
 test("ignores a check that the page has overtaken", async ({app, shell, servers}) => {
     const [server] = servers;
-    const page = await wait_for_page(app, server!.url);
+    const page = await page_helpers.wait_for_page(app, server!.url);
     const retry_button = shell.getByRole("button", {name: "Try now"});
     server!.status = 503;
     await page.reload();
@@ -314,7 +302,7 @@ test("ignores a check that the page has overtaken", async ({app, shell, servers}
 
 test("leaves an address that keeps failing", async ({app, shell, servers}) => {
     const [server] = servers;
-    const page = await wait_for_page(app, server!.url);
+    const page = await page_helpers.wait_for_page(app, server!.url);
     server!.broken_paths.add("/broken");
     await page.goto(`${server!.url}/broken`);
     await expect(shell.getByRole("button", {name: "Try now"})).toBeVisible();
@@ -330,11 +318,11 @@ test("the shell gets the keyboard when a page crashes", async ({
 }) => {
     app_errors.expect("The page of an organization stopped working (");
     const {url} = servers[0]!;
-    await wait_for_shown_page(app, url);
-    await pretend_window_is_focused(app);
-    const focus_calls = await record_focus_calls(app, "app://shell");
-    const web_contents = await get_web_contents(app, url);
-    await crash_page(web_contents);
+    await page_helpers.wait_for_shown_page(app, url);
+    await stand_ins.pretend_window_is_focused(app);
+    const focus_calls = await stand_ins.record_focus_calls(app, "app://shell");
+    const web_contents = await page_helpers.get_web_contents(app, url);
+    await page_helpers.crash_page(web_contents);
     await expect(shell.getByRole("heading", {name: "Stopped working"})).toBeVisible();
     await expect.poll(focus_calls).toBeGreaterThan(0);
 });
@@ -342,11 +330,11 @@ test("the shell gets the keyboard when a page crashes", async ({
 test("leaves an address that keeps crashing", async ({app, shell, servers, app_errors}) => {
     app_errors.expect("The page of an organization stopped working (");
     const {url} = servers[0]!;
-    const page = await wait_for_page(app, url);
-    const web_contents = await get_web_contents(app, url);
+    const page = await page_helpers.wait_for_page(app, url);
+    const web_contents = await page_helpers.get_web_contents(app, url);
     const problem = shell.getByRole("heading", {name: "Stopped working"});
     async function crash(): Promise<void> {
-        await crash_page(web_contents);
+        await page_helpers.crash_page(web_contents);
         await expect(problem).toBeVisible();
     }
     const current_url = async (): Promise<string> =>
@@ -367,9 +355,9 @@ test("leaves an address that keeps crashing", async ({app, shell, servers, app_e
 test("sends nothing to a page that crashed", async ({app, shell, servers, app_errors}) => {
     app_errors.expect("The page of an organization stopped working (");
     const {url} = servers[0]!;
-    await wait_for_page(app, url);
-    const web_contents = await get_web_contents(app, url);
-    await crash_page(web_contents);
+    await page_helpers.wait_for_page(app, url);
+    const web_contents = await page_helpers.get_web_contents(app, url);
+    await page_helpers.crash_page(web_contents);
     await expect(shell.getByRole("heading", {name: "Stopped working"})).toBeVisible();
     // The app would log a problem if it told that page.
     const quiet_button = shell.getByRole("button", {name: "Do not disturb"});
@@ -380,9 +368,9 @@ test("sends nothing to a page that crashed", async ({app, shell, servers, app_er
 test("waits longer each time a page crashes", async ({app, shell, servers, app_errors}) => {
     app_errors.expect("The page of an organization stopped working (");
     const {url} = servers[0]!;
-    await wait_for_page(app, url);
+    await page_helpers.wait_for_page(app, url);
     // Remembers how long the app wants to wait, and does not wait.
-    const web_contents = await get_web_contents(app, url);
+    const web_contents = await page_helpers.get_web_contents(app, url);
     const waits = await web_contents.evaluateHandle((contents) => {
         const record: number[] = [];
         const original_set_timeout = setTimeout;
@@ -414,8 +402,8 @@ test("waits longer each time a page crashes", async ({app, shell, servers, app_e
 
 test("waits for a page that does not respond", async ({app, shell, servers}) => {
     const {url} = servers[0]!;
-    await wait_for_page(app, url);
-    const web_contents = await get_web_contents(app, url);
+    await page_helpers.wait_for_page(app, url);
+    const web_contents = await page_helpers.get_web_contents(app, url);
     async function emit(event: "responsive" | "unresponsive"): Promise<void> {
         await web_contents.evaluate((contents, event_name) => {
             contents.emit(event_name);
@@ -430,8 +418,8 @@ test("waits for a page that does not respond", async ({app, shell, servers}) => 
 test("ends a page that does not respond", async ({app, shell, servers, app_errors}) => {
     app_errors.expect("The page of an organization stopped working (");
     const {url} = servers[0]!;
-    await wait_for_page(app, url);
-    const web_contents = await get_web_contents(app, url);
+    await page_helpers.wait_for_page(app, url);
+    const web_contents = await page_helpers.get_web_contents(app, url);
     await web_contents.evaluate(async (contents) => {
         await contents.executeJavaScript("setTimeout(() => { for (;;); }); undefined");
         // Chromium notices it only half a minute after a click on the page.
@@ -452,8 +440,8 @@ test("ends a page that does not respond", async ({app, shell, servers, app_error
 
 test("recovers without taking the focus", async ({app, shell, servers}) => {
     const [server] = servers;
-    const page = await wait_for_page(app, server!.url);
-    const focus_calls = await record_focus_calls(app, server!.url);
+    const page = await page_helpers.wait_for_page(app, server!.url);
+    const focus_calls = await stand_ins.record_focus_calls(app, server!.url);
     const retry_button = shell.getByRole("button", {name: "Try now"});
     server!.status = 503;
     await page.reload();
@@ -466,9 +454,9 @@ test("recovers without taking the focus", async ({app, shell, servers}) => {
 test("forgets a page that crashes while it closes", async ({app, shell, servers, app_errors}) => {
     app_errors.expect("The page of an organization stopped working (");
     const {url} = servers[1]!;
-    await wait_for_page(app, url);
-    await answer_questions(app, "Disconnect");
-    const web_contents = await get_web_contents(app, url);
+    await page_helpers.wait_for_page(app, url);
+    await stand_ins.answer_questions(app, "Disconnect");
+    const web_contents = await page_helpers.get_web_contents(app, url);
     const errors = await web_contents.evaluateHandle((contents) => {
         const messages: string[] = [];
         process.on("unhandledRejection", (error) => {
@@ -498,7 +486,7 @@ test("forgets a page that crashes while it closes", async ({app, shell, servers,
 
 test("reconnects at once when the computer is online again", async ({app, shell, servers}) => {
     const [server] = servers;
-    const page = await wait_for_page(app, server!.url);
+    const page = await page_helpers.wait_for_page(app, server!.url);
     const problem = shell.getByRole("heading", {name: "Server error"});
     // The app must not try again because enough time has passed.
     await app.evaluate(() => {
@@ -522,7 +510,7 @@ test("offers to reload a page whose server never answers", async ({
 }) => {
     const server = await start_server("New");
     server.page_gate = new Promise(() => undefined);
-    await add_organization(shell, server.url);
+    await page_helpers.add_organization(shell, server.url);
     await shell.evaluate(async () => {
         const {organizations} = await desktop_app.get_state();
         const {organization_id} = organizations.at(-1)!;
@@ -537,7 +525,7 @@ test("offers to reload a page whose server never answers", async ({
     // A request that arrives later would get its answer without the button.
     await expect.poll(() => server.user_agents.has("/")).toBe(true);
     const loading_milliseconds = await shell.evaluate(() => performance.now());
-    await stop_clock(app, shell, servers);
+    await page_helpers.stop_clock(app, shell, servers);
     await shell.clock.runFor(13_000);
     // A look at the settings does not start the time from the beginning.
     await shell.getByRole("button", {name: "Settings", exact: true}).click();
@@ -553,7 +541,7 @@ test("offers to reload a page whose server never answers", async ({
     await shell.clock.runFor(15_000);
     await expect(reload_button).toBeVisible();
     open_gate(undefined);
-    const web_app = await wait_for_shown_page(app, server.url);
+    const web_app = await page_helpers.wait_for_shown_page(app, server.url);
 
     // The time starts again for the next loading.
     server.status = 503;
@@ -565,5 +553,5 @@ test("offers to reload a page whose server never answers", async ({
     await expect(page).toContainText("Loading");
     await expect(reload_button).toBeHidden();
     open_next_gate(undefined);
-    await wait_for_shown_page(app, server.url);
+    await page_helpers.wait_for_shown_page(app, server.url);
 });

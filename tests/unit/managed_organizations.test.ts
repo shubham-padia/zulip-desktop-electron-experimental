@@ -5,7 +5,7 @@ import {inspect} from "node:util";
 import {ManagedOrganizations} from "../../src/main/managed_organizations.ts";
 import type {OrganizationStore} from "../../src/main/organization_store.ts";
 
-import {make_organization_store, make_server_settings} from "./lib/example_organizations.ts";
+import * as example_organizations from "./lib/example_organizations.ts";
 
 function make_response(url: string): Response {
     return Response.json({realm_uri: url, realm_name: url, realm_icon: "/icon.png"});
@@ -20,7 +20,7 @@ function urls(store: OrganizationStore): string[] {
 }
 
 test("adds the organizations in order, once", async (t) => {
-    const store = make_organization_store(t);
+    const store = example_organizations.make_organization_store(t);
     const addresses = ["https://b.example.com", "a.example.com"];
     const managed_organizations = new ManagedOrganizations(fetch, store, addresses);
     await managed_organizations.add_missing();
@@ -32,7 +32,7 @@ test("adds the organizations in order, once", async (t) => {
 
 test("leaves out an address that is not valid", async (t) => {
     const log_error = t.mock.method(console, "error", () => undefined);
-    const store = make_organization_store(t);
+    const store = example_organizations.make_organization_store(t);
     const addresses = ["https://", "https://a.example.com"];
     await new ManagedOrganizations(fetch, store, addresses).add_missing();
     assert.deepEqual(urls(store), ["https://a.example.com"]);
@@ -43,26 +43,32 @@ test("leaves out an address that is not valid", async (t) => {
 });
 
 test("does not take a short name for an organization on Zulip Cloud", async (t) => {
-    const store = make_organization_store(t);
+    const store = example_organizations.make_organization_store(t);
     await new ManagedOrganizations(fetch, store, ["zulip"]).add_missing();
     assert.deepEqual(urls(store), ["https://zulip"]);
 });
 
 test("knows which organizations are managed", (t) => {
-    const store = make_organization_store(t);
-    const managed = store.add(make_server_settings({url: "https://a.example.com"}));
-    const own = store.add(make_server_settings({url: "https://a.example.com.evil.example"}));
+    const store = example_organizations.make_organization_store(t);
+    const managed = store.add(
+        example_organizations.make_server_settings({url: "https://a.example.com"}),
+    );
+    const own = store.add(
+        example_organizations.make_server_settings({url: "https://a.example.com.evil.example"}),
+    );
     const managed_organizations = new ManagedOrganizations(fetch, store, ["a.example.com"]);
     assert.equal(managed_organizations.is_managed(managed), true);
     assert.equal(managed_organizations.is_managed(own), false);
 });
 
 test("lets the user disconnect all but the last account on a server", (t) => {
-    const store = make_organization_store(t);
+    const store = example_organizations.make_organization_store(t);
     const [first, second] = ["https://a.example.com", "https://a.example.com"].map((url) =>
-        store.add(make_server_settings({url})),
+        store.add(example_organizations.make_server_settings({url})),
     );
-    const own = store.add(make_server_settings({url: "https://own.example.com"}));
+    const own = store.add(
+        example_organizations.make_server_settings({url: "https://own.example.com"}),
+    );
     const managed_organizations = new ManagedOrganizations(fetch, store, ["a.example.com"]);
     assert.deepEqual(
         store.organizations.map((organization) =>
@@ -94,9 +100,9 @@ const OTHER_ADDRESSES = {
 };
 for (const [name, addresses] of Object.entries(OTHER_ADDRESSES)) {
     test(`lets the user keep only a second account if the server ${name}`, (t) => {
-        const store = make_organization_store(t);
+        const store = example_organizations.make_organization_store(t);
         const first = store.add({
-            ...make_server_settings({url: "https://a.example.com"}),
+            ...example_organizations.make_server_settings({url: "https://a.example.com"}),
             ...addresses,
         });
         const second = store.add_account(first);
@@ -110,10 +116,16 @@ for (const [name, addresses] of Object.entries(OTHER_ADDRESSES)) {
 }
 
 test("lets the user keep either account if the administrator chooses the server later", async (t) => {
-    const store = make_organization_store(t);
-    const first = store.add(make_server_settings({url: "https://a.example.com"}));
-    const second = store.add(make_server_settings({url: "https://a.example.com"}));
-    const own = store.add(make_server_settings({url: "https://own.example.com"}));
+    const store = example_organizations.make_organization_store(t);
+    const first = store.add(
+        example_organizations.make_server_settings({url: "https://a.example.com"}),
+    );
+    const second = store.add(
+        example_organizations.make_server_settings({url: "https://a.example.com"}),
+    );
+    const own = store.add(
+        example_organizations.make_server_settings({url: "https://own.example.com"}),
+    );
     // This account has not found out yet that the server has moved.
     store.update(second.organization_id, {
         url: "https://old.example.com",
@@ -138,8 +150,10 @@ test("lets the user keep either account if the administrator chooses the server 
 });
 
 test("remembers which server an address leads to", async (t) => {
-    const store = make_organization_store(t);
-    const {organization_id} = store.add(make_server_settings({url: "https://new.example.com"}));
+    const store = example_organizations.make_organization_store(t);
+    const {organization_id} = store.add(
+        example_organizations.make_server_settings({url: "https://new.example.com"}),
+    );
     let request_count = 0;
     let change_count = 0;
     store.on("change", () => {
@@ -174,7 +188,7 @@ test("remembers which server an address leads to", async (t) => {
 
 test("adds an organization whose server does not answer", async (t) => {
     const log_error = t.mock.method(console, "error", () => undefined);
-    const store = make_organization_store(t);
+    const store = example_organizations.make_organization_store(t);
     const managed_organizations = new ManagedOrganizations(
         async (url) => {
             if (url.startsWith("https://blog.example.com")) {
@@ -207,7 +221,7 @@ test("adds an organization whose server does not answer", async (t) => {
 });
 
 test("adds the other organizations when one cannot be saved", async (t) => {
-    const store = make_organization_store(t);
+    const store = example_organizations.make_organization_store(t);
     const log_error = t.mock.method(console, "error", () => undefined);
     const add = t.mock.method(store, "add");
     add.mock.mockImplementationOnce(() => {
@@ -223,8 +237,10 @@ test("adds the other organizations when one cannot be saved", async (t) => {
 });
 
 test("still manages an organization whose server has moved", async (t) => {
-    const store = make_organization_store(t);
-    const {organization_id} = store.add(make_server_settings({url: "https://a.example.com"}));
+    const store = example_organizations.make_organization_store(t);
+    const {organization_id} = store.add(
+        example_organizations.make_server_settings({url: "https://a.example.com"}),
+    );
     store.update(organization_id, {
         url: "https://c.example.com",
         earlier_urls: ["https://a.example.com", "https://b.example.com"],

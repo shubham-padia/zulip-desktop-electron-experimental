@@ -7,12 +7,12 @@ import {$t, isolate} from "../shared/i18n.ts";
 import type {SaveFailure} from "../shared/save_failure.ts";
 import type {OrganizationSummary, ShellState} from "../shared/shell_ipc.ts";
 
-import {get_current_view} from "./current_view.ts";
+import * as current_view from "./current_view.ts";
 import {render_icon} from "./icons.ts";
-import {get_display_url} from "./organization_ui.ts";
+import * as organization_ui from "./organization_ui.ts";
 import {get_platform} from "./platform.ts";
 import {redraw} from "./redraw.ts";
-import {run_in_background} from "./requests.ts";
+import * as requests from "./requests.ts";
 import {describe_save_failure} from "./save_failure.ts";
 
 const FULL_SCREEN_NOTICE_MS = 3000;
@@ -76,20 +76,20 @@ function render_save_failure_notice(failure: SaveFailure): TemplateResult {
             type="button"
             class="button"
             @click=${() => {
-                run_in_background(desktop_app.retry_save());
+                requests.run_in_background(desktop_app.retry_save());
             }}
         >
             ${$t({defaultMessage: "Try again"})}
         </button>
         ${render_close_button(() => {
-            run_in_background(desktop_app.dismiss_save_failure());
+            requests.run_in_background(desktop_app.dismiss_save_failure());
         })}
     </div>`;
 }
 
 function should_show_outdated_server_notice(active: OrganizationSummary): boolean {
     return (
-        get_current_view() === "organization" &&
+        current_view.get_current_view() === "organization" &&
         active.outdated_version !== null &&
         active.connection.status !== "loading" &&
         !is_failure(active.connection) &&
@@ -108,7 +108,7 @@ function get_outdated_server_notice({
                 defaultMessage:
                     "{address} runs an outdated Zulip Server version {version}. It may not fully work in this app.",
             },
-            {address: isolate(get_display_url(url)), version: outdated_version!},
+            {address: isolate(organization_ui.get_display_url(url)), version: outdated_version!},
         ),
         close() {
             dismissed_organization_ids.add(organization_id);

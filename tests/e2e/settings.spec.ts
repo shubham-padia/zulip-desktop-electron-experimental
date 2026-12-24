@@ -6,8 +6,8 @@ import type {Locator} from "@playwright/test";
 import {type Settings, setting_name_schema} from "../../src/shared/settings.ts";
 
 import {expect, test} from "./lib/fixtures.ts";
-import {wait_for_page} from "./lib/page_helpers.ts";
-import {answer_file_dialogs, answer_questions, show_state} from "./lib/stand_ins.ts";
+import * as page_helpers from "./lib/page_helpers.ts";
+import * as stand_ins from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["First", "Second", "Third", "Fourth"]});
 
@@ -128,7 +128,7 @@ test("scrolls the shortcuts with the keyboard", async ({app, shell}) => {
 });
 
 test("opens the settings of the organization", async ({app, shell, servers}) => {
-    const page = await wait_for_page(app, servers[0]!.url);
+    const page = await page_helpers.wait_for_page(app, servers[0]!.url);
     await shell.getByRole("button", {name: "Settings", exact: true}).click();
     await shell.getByRole("button", {name: /First.* settings/u}).click();
     await page.waitForURL(`${servers[0]!.url}/#settings`);
@@ -140,7 +140,7 @@ test("shows the organization's settings also from the page to add another one", 
     shell,
     servers,
 }) => {
-    const page = await wait_for_page(app, servers[0]!.url);
+    const page = await page_helpers.wait_for_page(app, servers[0]!.url);
     await shell.getByRole("button", {name: "Add organization"}).click();
     const address = shell.getByLabel("Organization URL");
     await expect(address).toBeVisible();
@@ -168,12 +168,12 @@ test("disconnects an organization", async ({app, shell}) => {
     ]);
 
     // After Cancel, the focus stays when the organization goes away later.
-    const questions = await answer_questions(app, "Cancel");
+    const questions = await stand_ins.answer_questions(app, "Cancel");
     await disconnect_button("Fourth").click();
     await expect.poll(questions).toHaveLength(1);
     const search = shell.getByLabel("Search settings");
     await search.focus();
-    await answer_questions(app, "Disconnect");
+    await stand_ins.answer_questions(app, "Disconnect");
     await shell.evaluate(async () =>
         desktop_app.disconnect_organization({organization_id: "id-of-Fourth"}),
     );
@@ -241,7 +241,7 @@ test("notices when it cannot save to the folder for downloads", async ({
 }) => {
     const directory = path.join(user_data_directory, "downloads");
     await fs.mkdir(directory);
-    await answer_file_dialogs(app, directory);
+    await stand_ins.answer_file_dialogs(app, directory);
     await shell.getByRole("button", {name: "Settings", exact: true}).click();
     await shell.getByRole("button", {name: "Files"}).click();
     await shell.getByRole("button", {name: "Change the downloads folder"}).click();
@@ -262,13 +262,13 @@ test("notices when it cannot save to the folder for downloads", async ({
     ).toHaveAccessibleDescription(/^Zulip can't save to this folder/);
 
     // The user cannot choose another folder than the administrator's.
-    await show_state(app, shell, {locked_settings: ["download_directory"]});
+    await stand_ins.show_state(app, shell, {locked_settings: ["download_directory"]});
     await expect(
         shell.getByText(
             "Zulip can't save to this folder, so files are saved to your downloads folder.",
         ),
     ).toBeVisible();
-    await show_state(app, shell, {locked_settings: []});
+    await stand_ins.show_state(app, shell, {locked_settings: []});
 
     // The same folder can come back.
     await fs.mkdir(directory);
@@ -279,7 +279,7 @@ test("notices when it cannot save to the folder for downloads", async ({
 test("nobody can change what the administrator has set", async ({app, shell}) => {
     const {settings} = await shell.evaluate(async () => desktop_app.get_state());
     await shell.getByRole("button", {name: "Settings", exact: true}).click();
-    await show_state(app, shell, {
+    await stand_ins.show_state(app, shell, {
         locked_settings: setting_name_schema.options,
         settings: {...settings, language: "de-AT", proxy_mode: "manual", custom_css_path: "a.css"},
         update: {status: "idle"},

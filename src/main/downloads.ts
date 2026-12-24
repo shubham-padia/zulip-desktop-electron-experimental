@@ -8,11 +8,11 @@ import {$t, isolate} from "../shared/i18n.ts";
 import {may_notify, may_play_notification_sounds} from "../shared/settings.ts";
 
 import {BurstLimiter} from "./burst_limiter.ts";
-import {choose_download_path, get_path_key} from "./download_path.ts";
+import * as download_path from "./download_path.ts";
 import {DownloadQuestionLimiter} from "./download_question_limiter.ts";
 import {get_error_code} from "./error_code.ts";
-import {check_folder} from "./folder_test.ts";
-import {get_file_name_from_url, is_uploaded_file, leads_from_upload_to_login} from "./links.ts";
+import * as folder_test from "./folder_test.ts";
+import * as links from "./links.ts";
 import {mark_as_downloaded} from "./mark_as_downloaded.ts";
 import type {SettingsStore} from "./settings_store.ts";
 import {show_system_notification} from "./system_notifications.ts";
@@ -65,11 +65,12 @@ export function handle_downloads(
         contents: WebContents,
         {is_expected}: {is_expected: boolean},
     ): boolean {
-        const file_path = choose_download_path(
+        const file_path = download_path.choose_download_path(
             get_download_directory(settings),
             // Chromium has already removed any folder from this name.
             item.getFilename(),
-            (candidate) => paths_in_use.has(get_path_key(candidate)) || fs.existsSync(candidate),
+            (candidate) =>
+                paths_in_use.has(download_path.get_path_key(candidate)) || fs.existsSync(candidate),
         );
         if (
             is_expected &&
@@ -78,9 +79,9 @@ export function handle_downloads(
             may_save_unasked(contents)
         ) {
             item.setSavePath(file_path);
-            paths_in_use.add(get_path_key(file_path));
+            paths_in_use.add(download_path.get_path_key(file_path));
             item.once("done", () => {
-                paths_in_use.delete(get_path_key(file_path));
+                paths_in_use.delete(download_path.get_path_key(file_path));
             });
             return true;
         }
@@ -108,9 +109,9 @@ export function handle_downloads(
             const [first_url = item.getURL()] = item.getURLChain();
             const is_login_page =
                 organization !== undefined &&
-                leads_from_upload_to_login(organization.url, item.getURLChain());
+                links.leads_from_upload_to_login(organization.url, item.getURLChain());
             const file_name = is_login_page
-                ? get_file_name_from_url(first_url)
+                ? links.get_file_name_from_url(first_url)
                 : item.getFilename();
             if (organization?.was_just_in_use !== true) {
                 console.error("Ignoring a download that nobody clicked.");
@@ -161,7 +162,7 @@ function is_own_upload(
               // Electron does not say which frame had the link.
               contents.mainFrame.framesInSubtree.every((frame) => frame.origin === origin)
             : initiator_origin === origin;
-    return is_own_request && is_uploaded_file(organization_url, first_url);
+    return is_own_request && links.is_uploaded_file(organization_url, first_url);
 }
 
 export function get_download_directory(settings: SettingsStore): string {
@@ -182,7 +183,7 @@ export function get_download_directory(settings: SettingsStore): string {
 // The folder may be on a disk that is not connected, or that is read-only.
 function is_usable_directory(directory: string): boolean {
     try {
-        check_folder(directory);
+        folder_test.check_folder(directory);
         return true;
     } catch {
         return false;

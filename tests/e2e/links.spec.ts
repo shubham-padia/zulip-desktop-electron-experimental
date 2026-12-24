@@ -5,19 +5,15 @@ import {fileURLToPath} from "node:url";
 import type {Page} from "@playwright/test";
 
 import {expect, test} from "./lib/fixtures.ts";
-import {
-    SECOND_ACCOUNT_ID,
-    wait_for_accounts,
-    wait_for_page,
-    wait_for_shown_page,
-} from "./lib/page_helpers.ts";
-import {record_opened_links} from "./lib/stand_ins.ts";
+import * as page_helpers from "./lib/page_helpers.ts";
+import {SECOND_ACCOUNT_ID} from "./lib/page_helpers.ts";
+import * as stand_ins from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["Example"]});
 
 test("links to other sites open in the browser", async ({app, servers}) => {
-    const opened_links = await record_opened_links(app);
-    const page = await wait_for_shown_page(app, servers[0]!.url);
+    const opened_links = await stand_ins.record_opened_links(app);
+    const page = await page_helpers.wait_for_shown_page(app, servers[0]!.url);
     await page.setContent(`
         <a href="https://example.com/same-window">Same window</a>
         <a href="https://example.com/new-window" target="_blank">New window</a>
@@ -33,8 +29,8 @@ test("links to other sites open in the browser", async ({app, servers}) => {
 });
 
 test("links that could start a program go through the browser", async ({app, servers}) => {
-    const opened_links = await record_opened_links(app);
-    const page = await wait_for_shown_page(app, servers[0]!.url);
+    const opened_links = await stand_ins.record_opened_links(app);
+    const page = await page_helpers.wait_for_shown_page(app, servers[0]!.url);
     await page.evaluate(() => {
         window.open('dangerous-scheme:"><script>alert(1)</script>');
     });
@@ -46,7 +42,7 @@ test("links that could start a program go through the browser", async ({app, ser
 
 test("a server can send the user to another site to log in", async ({app, servers}) => {
     const [server] = servers;
-    const page = await wait_for_page(app, server!.url);
+    const page = await page_helpers.wait_for_page(app, server!.url);
     const login_url = `${server!.url.replace("localhost", "127.0.0.1")}/login-site`;
     server!.redirects.set("/start-login", login_url);
     await page.evaluate(() => {
@@ -57,8 +53,8 @@ test("a server can send the user to another site to log in", async ({app, server
 
 test("a page cannot open links while the user is elsewhere", async ({app, servers, app_errors}) => {
     app_errors.expect("Ignoring a link that nobody clicked.");
-    const opened_links = await record_opened_links(app);
-    const page = await wait_for_shown_page(app, servers[0]!.url);
+    const opened_links = await stand_ins.record_opened_links(app);
+    const page = await page_helpers.wait_for_shown_page(app, servers[0]!.url);
     async function open_link(link: string, is_window_focused: boolean): Promise<void> {
         await app.evaluate(({BrowserWindow}, is_focused) => {
             BrowserWindow.getAllWindows()[0]!.isFocused = () => is_focused;
@@ -73,8 +69,8 @@ test("a page cannot open links while the user is elsewhere", async ({app, server
 });
 
 test("a link to the same organization stays in the app", async ({app, servers}) => {
-    const opened_links = await record_opened_links(app);
-    const page = await wait_for_shown_page(app, servers[0]!.url);
+    const opened_links = await stand_ins.record_opened_links(app);
+    const page = await page_helpers.wait_for_shown_page(app, servers[0]!.url);
     const message_url = `${servers[0]!.url}/#narrow/channel/1-general/near/5`;
     await page.evaluate((url) => {
         window.open(url);
@@ -87,10 +83,10 @@ test.describe("with two organizations", () => {
     test.use({organization_names: ["First", "Second"]});
 
     test("a link opens in an organization that could not load", async ({app, shell, servers}) => {
-        await record_opened_links(app);
+        await stand_ins.record_opened_links(app);
         const [first_server, second_server] = servers;
-        const first_page = await wait_for_shown_page(app, first_server!.url);
-        const second_page = await wait_for_page(app, second_server!.url);
+        const first_page = await page_helpers.wait_for_shown_page(app, first_server!.url);
+        const second_page = await page_helpers.wait_for_page(app, second_server!.url);
         async function second_status(): Promise<string> {
             const state = await shell.evaluate(async () => desktop_app.get_state());
             return state.organizations[1]!.connection.status;
@@ -111,13 +107,13 @@ test.describe("with two organizations", () => {
         slow_page.resolve(undefined);
         await second_page.waitForURL(message_url);
         await expect.poll(second_status).toBe("ready");
-        await wait_for_shown_page(app, second_server!.url);
+        await page_helpers.wait_for_shown_page(app, second_server!.url);
     });
 
     test("a link to another organization opens there", async ({app, shell, servers}) => {
-        const opened_links = await record_opened_links(app);
-        const first_page = await wait_for_shown_page(app, servers[0]!.url);
-        const second_page = await wait_for_page(app, servers[1]!.url);
+        const opened_links = await stand_ins.record_opened_links(app);
+        const first_page = await page_helpers.wait_for_shown_page(app, servers[0]!.url);
+        const second_page = await page_helpers.wait_for_page(app, servers[1]!.url);
         await second_page.evaluate(() => {
             document.title = "Not loaded again";
         });
@@ -137,9 +133,9 @@ test.describe("with two organizations", () => {
 
     test("only the organization on screen can open links", async ({app, servers, app_errors}) => {
         app_errors.expect("Ignoring a link that nobody clicked.");
-        const opened_links = await record_opened_links(app);
-        const first_page = await wait_for_shown_page(app, servers[0]!.url);
-        const second_page = await wait_for_page(app, servers[1]!.url);
+        const opened_links = await stand_ins.record_opened_links(app);
+        const first_page = await page_helpers.wait_for_shown_page(app, servers[0]!.url);
+        const second_page = await page_helpers.wait_for_page(app, servers[1]!.url);
         // The user cannot click anything on this page.
         await second_page.evaluate(() => {
             window.open("https://example.com/hidden");
@@ -173,9 +169,9 @@ test.describe("with two accounts on one server", () => {
 
     test("a link opens in the account that the user works with", async ({app, shell, servers}) => {
         const [other_server, server] = servers;
-        const opened_links = await record_opened_links(app);
-        const {first_page, second_page} = await wait_for_accounts(app, server!.url);
-        const other_page = await wait_for_shown_page(app, other_server!.url);
+        const opened_links = await stand_ins.record_opened_links(app);
+        const {first_page, second_page} = await page_helpers.wait_for_accounts(app, server!.url);
+        const other_page = await page_helpers.wait_for_shown_page(app, other_server!.url);
         const message_url = (id: number): string => `${server!.url}/#narrow/near/${id}`;
 
         // The user has used neither account since the start.
@@ -223,12 +219,12 @@ moving_test.describe("while only one of two accounts has moved", () => {
     moving_test.use({organization_names: ["Old address", "New address"]});
 
     moving_test("a link stays in its account", async ({app, shell, servers}) => {
-        const opened_links = await record_opened_links(app);
+        const opened_links = await stand_ins.record_opened_links(app);
         const urls = servers.map(({url}) => url);
         for (const [index, url] of urls.entries()) {
             const row = shell.locator(".org").nth(index);
             await row.click();
-            const page = await wait_for_shown_page(app, url);
+            const page = await page_helpers.wait_for_shown_page(app, url);
             const view = `/#narrow/channel/1-general/near/${index + 5}`;
             await page.evaluate(
                 (link) => {

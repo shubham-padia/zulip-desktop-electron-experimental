@@ -3,10 +3,10 @@ import {type BrowserWindow, dialog} from "electron/main";
 import {$t} from "../shared/i18n.ts";
 
 import type {JsonFile} from "./json_file.ts";
-import {isolate_in_dialog} from "./message_dialog.ts";
+import * as message_dialog from "./message_dialog.ts";
 import type {OrganizationStore} from "./organization_store.ts";
 import type {SettingsStore} from "./settings_store.ts";
-import {record_import_report} from "./zulip_desktop_import.ts";
+import * as zulip_desktop_import from "./zulip_desktop_import.ts";
 
 type StartProblem = {message: string; detail: string};
 
@@ -82,7 +82,7 @@ function find_start_problems({
     }
     if (is_something_missing) {
         problems.push(() => {
-            record_import_report(import_file);
+            zulip_desktop_import.record_import_report(import_file);
             return get_import_problem(zulip_desktop_directory);
         });
     }
@@ -120,7 +120,7 @@ function get_damaged_settings_problem(
                     defaultMessage:
                         "Your settings are damaged, so Zulip uses the last ones that it saved. Check them, above all the proxy. The damaged settings are still in {directory}.",
                 },
-                {directory: isolate_in_dialog(directory)},
+                {directory: message_dialog.isolate_in_dialog(directory)},
             ),
         };
     }
@@ -131,7 +131,7 @@ function get_damaged_settings_problem(
                 defaultMessage:
                     "Your settings are damaged, so Zulip uses the default for those that it can't read. Check them, above all the proxy. The damaged settings are still in {directory}.",
             },
-            {directory: isolate_in_dialog(directory)},
+            {directory: message_dialog.isolate_in_dialog(directory)},
         ),
     };
 }
@@ -144,7 +144,7 @@ function get_lost_list_problem(directory: string): StartProblem {
                 defaultMessage:
                     "The list of your organizations is damaged. You may have to add your previous organizations again. The damaged list is still in {directory}.",
             },
-            {directory: isolate_in_dialog(directory)},
+            {directory: message_dialog.isolate_in_dialog(directory)},
         ),
     };
 }
@@ -157,7 +157,7 @@ function get_import_problem(zulip_desktop_directory: string): StartProblem {
                 defaultMessage:
                     "Zulip couldn't import everything from its previous version. You can add the missing organizations again. The old list is still in {directory}.",
             },
-            {directory: isolate_in_dialog(zulip_desktop_directory)},
+            {directory: message_dialog.isolate_in_dialog(zulip_desktop_directory)},
         ),
     };
 }

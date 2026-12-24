@@ -2,8 +2,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import {expect, make_read_only, test} from "./lib/fixtures.ts";
-import {add_organization, stop_clock, wait_for_page} from "./lib/page_helpers.ts";
-import {show_state} from "./lib/stand_ins.ts";
+import * as page_helpers from "./lib/page_helpers.ts";
+import * as stand_ins from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["Example"]});
 
@@ -43,7 +43,7 @@ test("a new organization ends the notice about an earlier problem", async ({
         await fs.chmod(state_directory, 0o700);
     }
     const server = await start_server("New");
-    await add_organization(shell, server.url);
+    await page_helpers.add_organization(shell, server.url);
     await expect(shell.getByRole("button", {name: "New"})).toBeVisible();
     await expect(shell.getByRole("alert")).toBeHidden();
 });
@@ -52,7 +52,7 @@ test("warns about an old server", async ({app, shell, servers}) => {
     const [server] = servers;
     server!.zulip_version = "3.4";
     server!.feature_level = 30;
-    const page = await wait_for_page(app, server!.url);
+    const page = await page_helpers.wait_for_page(app, server!.url);
     await page.reload();
     const notice = shell.locator(".notice");
     await expect(notice).toContainText("outdated Zulip Server version 3.4");
@@ -65,14 +65,17 @@ test("says how to leave the full screen, also in the settings", async ({app, she
     const [server] = servers;
     server!.zulip_version = "3.4";
     server!.feature_level = 30;
-    const page = await wait_for_page(app, server!.url);
+    const page = await page_helpers.wait_for_page(app, server!.url);
     await page.reload();
     const notice = shell.locator(".notice");
     await expect(notice).toContainText("outdated");
     // A real full screen would cover the screen of whoever runs the tests.
     const set_full_screen = async (is_full_screen: boolean): Promise<void> =>
-        show_state(app, shell, {is_full_screen});
-    await show_state(app, shell, {is_full_screen: true, save_failure: {reason: "failed"}});
+        stand_ins.show_state(app, shell, {is_full_screen});
+    await stand_ins.show_state(app, shell, {
+        is_full_screen: true,
+        save_failure: {reason: "failed"},
+    });
     await expect(shell.getByRole("alert")).toBeVisible();
     await expect(notice).toHaveCount(1);
     await set_full_screen(true);
@@ -92,10 +95,10 @@ test("says how to leave the full screen, also in the settings", async ({app, she
 
 test("says how to leave the full screen after a video", async ({app, servers, shell}) => {
     const notice = shell.locator(".notice");
-    await stop_clock(app, shell, servers);
-    await show_state(app, shell, {is_full_screen: true, is_page_full_screen: true});
+    await page_helpers.stop_clock(app, shell, servers);
+    await stand_ins.show_state(app, shell, {is_full_screen: true, is_page_full_screen: true});
     // The window stays in full screen if the user goes to another organization.
-    await show_state(app, shell, {is_full_screen: true, is_page_full_screen: false});
+    await stand_ins.show_state(app, shell, {is_full_screen: true, is_page_full_screen: false});
     // At the end of most videos, the window leaves the full screen a moment later.
     await shell.clock.runFor(500);
     await expect(notice).toBeHidden();
@@ -109,13 +112,13 @@ test("a video brings back no notice about a full screen that the user chose", as
     shell,
 }) => {
     const notice = shell.locator(".notice");
-    await stop_clock(app, shell, servers);
-    await show_state(app, shell, {is_full_screen: true, is_page_full_screen: false});
+    await page_helpers.stop_clock(app, shell, servers);
+    await stand_ins.show_state(app, shell, {is_full_screen: true, is_page_full_screen: false});
     await expect(notice).toContainText("to exit full screen.");
-    await show_state(app, shell, {is_full_screen: true, is_page_full_screen: true});
+    await stand_ins.show_state(app, shell, {is_full_screen: true, is_page_full_screen: true});
     await expect(notice).toBeHidden();
     // The other notice shows that the video has ended for the shell.
-    await show_state(app, shell, {
+    await stand_ins.show_state(app, shell, {
         is_full_screen: true,
         is_page_full_screen: false,
         save_failure: {reason: "failed"},
@@ -123,10 +126,10 @@ test("a video brings back no notice about a full screen that the user chose", as
     await expect(shell.getByRole("alert")).toBeVisible();
     // A notice would wait, because the window could still leave the full screen.
     await shell.clock.runFor(1500);
-    await show_state(app, shell, {is_full_screen: true, is_page_full_screen: false});
+    await stand_ins.show_state(app, shell, {is_full_screen: true, is_page_full_screen: false});
     await expect(notice).toBeHidden();
 
-    await show_state(app, shell, {is_full_screen: false, is_page_full_screen: false});
-    await show_state(app, shell, {is_full_screen: true, is_page_full_screen: false});
+    await stand_ins.show_state(app, shell, {is_full_screen: false, is_page_full_screen: false});
+    await stand_ins.show_state(app, shell, {is_full_screen: true, is_page_full_screen: false});
     await expect(notice).toContainText("to exit full screen.");
 });

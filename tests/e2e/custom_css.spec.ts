@@ -3,12 +3,12 @@ import path from "node:path";
 
 import type {ElectronApplication, Page} from "@playwright/test";
 
-import {isolate_in_dialog} from "../../src/main/message_dialog.ts";
+import * as message_dialog from "../../src/main/message_dialog.ts";
 
 import type {FakeZulipServer} from "./lib/fake_zulip_server.ts";
 import {expect, test} from "./lib/fixtures.ts";
-import {get_web_contents, wait_for_page} from "./lib/page_helpers.ts";
-import {answer_file_dialogs, pretend_window_is_focused} from "./lib/stand_ins.ts";
+import * as page_helpers from "./lib/page_helpers.ts";
+import * as stand_ins from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["Example"]});
 
@@ -18,14 +18,14 @@ test("the user can change how organizations look", async ({
     shell,
     user_data_directory,
 }) => {
-    const page = await wait_for_page(app, servers[0]!.url);
+    const page = await page_helpers.wait_for_page(app, servers[0]!.url);
     const body = page.locator("body");
     await shell.getByRole("button", {name: "Settings", exact: true}).click();
     await shell.getByRole("button", {name: "Advanced"}).click();
     const set_css = async (file_name: string, color: string): Promise<void> => {
         const css_path = path.join(user_data_directory, file_name);
         await fs.writeFile(css_path, `body { background-color: ${color} !important; }`);
-        await answer_file_dialogs(app, css_path);
+        await stand_ins.answer_file_dialogs(app, css_path);
         await shell.getByRole("button", {name: /^(Select file|Change the CSS file)$/}).click();
     };
     await set_css("first.css", "rgb(1, 2, 3)");
@@ -67,8 +67,8 @@ test("a page that changes before it has the CSS is no error", async ({
     shell,
     user_data_directory,
 }) => {
-    const page = await wait_for_page(app, servers[0]!.url);
-    const contents = await get_web_contents(app, servers[0]!.url);
+    const page = await page_helpers.wait_for_page(app, servers[0]!.url);
+    const contents = await page_helpers.get_web_contents(app, servers[0]!.url);
     const insert_count = await contents.evaluateHandle((organization_contents) => {
         const count = {value: 0};
         const insert_css = organization_contents.insertCSS.bind(organization_contents);
@@ -106,7 +106,7 @@ test("the website's header stays hidden when a login page comes back", async ({
         async (own_path) => desktop_app.update_settings({custom_css_path: own_path}),
         css_path,
     );
-    const page = await wait_for_page(app, server!.url);
+    const page = await page_helpers.wait_for_page(app, server!.url);
     server!.page_html = `<div class="portico-wrap"><div class="header">Website</div>Log in</div>`;
     await page.goto(`${server!.url}/login/`);
     await expect(page.getByText("Website")).toBeHidden();
@@ -169,7 +169,7 @@ test.describe("when the CSS file is gone", () => {
     }
 
     async function pretend_window_gets_focus(app: ElectronApplication): Promise<void> {
-        await pretend_window_is_focused(app);
+        await stand_ins.pretend_window_is_focused(app);
         await app.evaluate(({BrowserWindow}) => {
             BrowserWindow.getAllWindows()[0]!.emit("focus");
         });
@@ -188,7 +188,7 @@ test.describe("when the CSS file is gone", () => {
         app_errors,
     }) => {
         app_errors.expect("Could not use the custom CSS");
-        await Promise.all(servers.map(async ({url}) => wait_for_page(app, url)));
+        await Promise.all(servers.map(async ({url}) => page_helpers.wait_for_page(app, url)));
         const dialogs = await record_dialogs(app);
         const css_path = await choose_missing_css(shell, servers, user_data_directory);
         expect(await current_css_path(shell)).toBe(css_path);
@@ -199,7 +199,7 @@ test.describe("when the CSS file is gone", () => {
             .poll(dialogs)
             .toEqual([
                 "Custom CSS file not found.",
-                `Zulip stopped using ${isolate_in_dialog(css_path)}.`,
+                `Zulip stopped using ${message_dialog.isolate_in_dialog(css_path)}.`,
             ]);
         expect(await current_css_path(shell)).toBeNull();
     });
@@ -212,7 +212,9 @@ test.describe("when the CSS file is gone", () => {
         app_errors,
     }) => {
         app_errors.expect("Could not use the custom CSS");
-        const pages = await Promise.all(servers.map(async ({url}) => wait_for_page(app, url)));
+        const pages = await Promise.all(
+            servers.map(async ({url}) => page_helpers.wait_for_page(app, url)),
+        );
         const dialogs = await record_dialogs(app);
         const css_path = await choose_missing_css(shell, servers, user_data_directory);
         await fs.writeFile(css_path, "body { background-color: rgb(1, 2, 3) !important; }");

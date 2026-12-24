@@ -1,6 +1,6 @@
 import type {OrganizationPage} from "./organization_page.ts";
 import type {OrganizationStore} from "./organization_store.ts";
-import {parse_invitation} from "./server_address.ts";
+import * as server_address from "./server_address.ts";
 
 type InvitedPage = Pick<
     OrganizationPage,
@@ -22,7 +22,7 @@ export function open_invitation(
     pages: Pages,
 ): boolean {
     const invited = organizations.organizations.flatMap(({organization_id, url}) => {
-        const invitation = parse_invitation(address, url);
+        const invitation = server_address.parse_invitation(address, url);
         const page = pages.get(organization_id);
         return invitation !== undefined && page?.is_replaceable === true
             ? {organization_id, invitation, page}
@@ -45,7 +45,7 @@ export function open_invitation_in_new_page(address: string, pages: Pages): void
     if (active_page === undefined) {
         return;
     }
-    const invitation = parse_invitation(address, active_page.url);
+    const invitation = server_address.parse_invitation(address, active_page.url);
     if (invitation !== undefined) {
         active_page.open_view(invitation);
     }

@@ -2,7 +2,7 @@ import type {ElectronApplication, Page} from "@playwright/test";
 
 import type {ShellState} from "../../../src/shared/shell_ipc.ts";
 
-import {get_web_contents, wait_for_page} from "./page_helpers.ts";
+import * as page_helpers from "./page_helpers.ts";
 
 // Notices when the app shows its window, and keeps the window hidden.  A test
 // must never take over the screen of the person who runs it.
@@ -42,7 +42,7 @@ export async function record_focus_calls(
     app: ElectronApplication,
     origin: string,
 ): Promise<() => Promise<number>> {
-    const web_contents = await get_web_contents(app, origin);
+    const web_contents = await page_helpers.get_web_contents(app, origin);
     const record = await web_contents.evaluateHandle((contents) => {
         const new_record = {count: 0};
         contents.focus = () => {
@@ -227,7 +227,7 @@ export async function read_start_messages(
     app: ElectronApplication,
 ): Promise<Electron.MessageBoxOptions[]> {
     // The window is ready for this once it loads its page.
-    await wait_for_page(app, "app://shell");
+    await page_helpers.wait_for_page(app, "app://shell");
     return app.evaluate(async ({BrowserWindow, dialog}) => {
         const messages: Electron.MessageBoxOptions[] = [];
         const show_message = async (

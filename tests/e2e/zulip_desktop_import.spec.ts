@@ -3,8 +3,8 @@ import os from "node:os";
 import path from "node:path";
 
 import {test as base, delete_directory, expect} from "./lib/fixtures.ts";
-import {wait_for_page} from "./lib/page_helpers.ts";
-import {read_start_messages} from "./lib/stand_ins.ts";
+import * as page_helpers from "./lib/page_helpers.ts";
+import * as stand_ins from "./lib/stand_ins.ts";
 
 const OLD_BOUNDS = {x: 120, y: 90, width: 800, height: 500};
 
@@ -61,7 +61,7 @@ test("the first start takes over from zulip-desktop", async ({app, shell, server
     ).toEqual(OLD_BOUNDS);
 
     // The page has to use the session that holds the user's login.
-    const page = await wait_for_page(app, servers[0]!.url);
+    const page = await page_helpers.wait_for_page(app, servers[0]!.url);
     await page.evaluate(async () => cookieStore.set("login", "secret"));
     const cookie_names = await app.evaluate(async ({session}) => {
         const cookies = await session.fromPartition("persist:webviewsession").cookies.get({});
@@ -71,7 +71,7 @@ test("the first start takes over from zulip-desktop", async ({app, shell, server
 });
 
 test("the icons come from the servers", async ({app, servers, user_data_directory}) => {
-    await wait_for_page(app, servers[0]!.url);
+    await page_helpers.wait_for_page(app, servers[0]!.url);
     await expect(async () => {
         const content = await fs.readFile(
             path.join(user_data_directory, "state", "organizations.json"),
@@ -104,7 +104,7 @@ test.describe("with an organization that cannot be read", () => {
     }) => {
         app_errors.expect("Not importing an organization that cannot be read.");
         await expect(shell.getByRole("button", {name: "Second"})).toBeVisible();
-        expect(await read_start_messages(app)).toEqual([
+        expect(await stand_ins.read_start_messages(app)).toEqual([
             expect.objectContaining({
                 message: "Some of your organizations are missing",
                 detail: expect.stringContaining(path.join(user_data_directory, "config")),
@@ -124,7 +124,7 @@ test.describe("with settings that cannot be read", () => {
     }) => {
         app_errors.expect("settings.json, because it cannot be read.");
         await expect(shell.getByRole("button", {name: "First"})).toBeVisible();
-        expect(await read_start_messages(app)).toEqual([
+        expect(await stand_ins.read_start_messages(app)).toEqual([
             expect.objectContaining({
                 message: "Some of your settings are lost",
                 detail: expect.stringContaining(path.join(user_data_directory, "config")),

@@ -1,6 +1,6 @@
 import {type Session, app, webContents} from "electron/main";
 
-import {get_language_display_name} from "../shared/language_name.ts";
+import * as language_name from "../shared/language_name.ts";
 import type {SpellingLanguages} from "../shared/shell_ipc.ts";
 
 import type {SettingsStore} from "./settings_store.ts";
@@ -57,7 +57,7 @@ export function list_spelling_languages(
     }
     return {
         available: session.availableSpellCheckerLanguages
-            .map((locale) => ({locale, name: get_language_display_name(locale)}))
+            .map((locale) => ({locale, name: language_name.get_language_display_name(locale)}))
             .toSorted((a, b) => a.name.localeCompare(b.name)),
         chosen: get_wanted_languages(settings, session),
     };

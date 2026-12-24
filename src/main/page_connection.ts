@@ -5,7 +5,7 @@ import type {Certificate, RenderProcessGoneDetails, Session, WebContents} from "
 import type {Connection, LoadFailure, PageFailure} from "../shared/connection.ts";
 import {get_failure_from_error, is_failure} from "../shared/connection.ts";
 
-import {is_own_url} from "./links.ts";
+import * as links from "./links.ts";
 import {get_retry_delay} from "./retry_delay.ts";
 import {fetch_server_settings} from "./server_settings.ts";
 
@@ -236,7 +236,7 @@ export class PageConnection extends EventEmitter<{
     }
 
     #is_own_url(url: string): boolean {
-        return is_own_url(this.#organization_url, url);
+        return links.is_own_url(this.#organization_url, url);
     }
 
     // Says more about a failure to load an address.

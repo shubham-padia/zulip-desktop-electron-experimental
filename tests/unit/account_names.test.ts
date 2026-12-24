@@ -1,17 +1,17 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
 
-import {describe_account, get_display_name} from "../../src/main/account_names.ts";
+import * as account_names from "../../src/main/account_names.ts";
 import type {Organization} from "../../src/main/organization_store.ts";
 
-import {make_server_settings} from "./lib/example_organizations.ts";
+import * as example_organizations from "./lib/example_organizations.ts";
 
 function make_organization(
     organization_id: string,
     changes: Partial<Organization> = {},
 ): Organization {
     return {
-        ...make_server_settings(),
+        ...example_organizations.make_server_settings(),
         organization_id,
         session_partition: `persist:${organization_id}`,
         ...changes,
@@ -21,10 +21,9 @@ function make_organization(
 // Without the invisible marks around each name.
 function display_names(organizations: Organization[], is_logged_out = false): string[] {
     return organizations.map((organization) =>
-        get_display_name(organization, organizations, {is_logged_out}).replaceAll(
-            /[\u{2068}\u{2069}]/gu,
-            "",
-        ),
+        account_names
+            .get_display_name(organization, organizations, {is_logged_out})
+            .replaceAll(/[\u{2068}\u{2069}]/gu, ""),
     );
 }
 
@@ -91,7 +90,9 @@ test("describes an account with a letter and the email address", () => {
         make_organization("4", {user: ADA, url: "https://other.example.com"}),
     ];
     assert.deepEqual(
-        organizations.map((organization) => describe_account(organization, organizations)),
+        organizations.map((organization) =>
+            account_names.describe_account(organization, organizations),
+        ),
         [
             {mark: `E${ACUTE_ACCENT}`, email: "ada@example.com"},
             {mark: "", email: "grace@example.com"},
@@ -112,7 +113,9 @@ test("takes the first letter that people can see", () => {
         make_organization("4", {user: {...ADA, full_name: `${EMPTY_BRAILLE_PATTERN}zoe`}}),
     ];
     assert.deepEqual(
-        organizations.map((organization) => describe_account(organization, organizations)?.mark),
+        organizations.map(
+            (organization) => account_names.describe_account(organization, organizations)?.mark,
+        ),
         ["A", "G", "", "Z"],
     );
 });
@@ -123,7 +126,7 @@ test("numbers the accounts if two have the same letter", () => {
     const other = make_organization("c", {user: GRACE});
     function marks(organizations: Organization[]): (string | undefined)[] {
         return organizations.map(
-            (organization) => describe_account(organization, organizations)?.mark,
+            (organization) => account_names.describe_account(organization, organizations)?.mark,
         );
     }
     assert.deepEqual(marks([personal, other]), ["A", "G"]);

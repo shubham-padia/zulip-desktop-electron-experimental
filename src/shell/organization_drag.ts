@@ -9,7 +9,7 @@ import assert from "minimalistic-assert";
 import type {OrganizationSummary} from "../shared/shell_ipc.ts";
 
 import {redraw} from "./redraw.ts";
-import {run_in_background} from "./requests.ts";
+import * as requests from "./requests.ts";
 
 // A press that moves less is a click.
 const START_DISTANCE = 5;
@@ -45,7 +45,7 @@ let is_focus_new = false;
 
 // A press moves the focus from the page to the shell before the shell hears of
 // the press.  So this tells who had the focus before.
-export function initialize_organization_drag(): void {
+export function initialize(): void {
     window.addEventListener("focus", () => {
         is_focus_new = true;
     });
@@ -140,7 +140,7 @@ function follow_pointer(event: PointerEvent): void {
         is_click_from_drag = true;
         // Not every system does this after a press, and Escape has to arrive.
         drag.rows[drag.index]!.focus({preventScroll: true});
-        run_in_background(desktop_app.focus_shell());
+        requests.run_in_background(desktop_app.focus_shell());
         redraw();
         scroll_near_edge(performance.now());
         // The list can have changed since the press.
@@ -217,7 +217,7 @@ function forget_drag(): void {
     drag?.listeners.abort();
     const rows = drag?.rows ?? [];
     if (is_dragging() && drag?.was_page_focused === true) {
-        run_in_background(desktop_app.focus_page());
+        requests.run_in_background(desktop_app.focus_page());
     }
     drag = undefined;
     for (const row of rows) {

@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import {find_app_image} from "./app_image.ts";
-import {is_file_missing} from "./json_file.ts";
+import * as json_file from "./json_file.ts";
 
 // An AppImage runs from a folder with the second name.  zulip-desktop saved that.
 const APP_IMAGE_LINE = /^Exec=.*(?:\.AppImage|\/\.mount_)/im;
@@ -27,7 +27,7 @@ export function update_autostart_entry(file_path: string, program: Program): voi
     try {
         content = fs.readFileSync(file_path, "utf8");
     } catch (error) {
-        if (is_file_missing(error)) {
+        if (json_file.is_file_missing(error)) {
             return;
         }
         throw error;

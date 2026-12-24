@@ -1,4 +1,4 @@
-import {parse_invitation} from "./server_address.ts";
+import * as server_address from "./server_address.ts";
 
 // Returns undefined for an address on any other server.
 function parse_own_url(organization_url: string, url: string): URL | undefined {
@@ -94,7 +94,7 @@ export function has_nothing_to_lose({
             url.pathname === "/register/" ||
             is_waiting_for_email({organization_url, page_url}) ||
             // These stay when an invitation has expired.
-            parse_invitation(page_url, organization_url) !== undefined)
+            server_address.parse_invitation(page_url, organization_url) !== undefined)
     );
 }
 

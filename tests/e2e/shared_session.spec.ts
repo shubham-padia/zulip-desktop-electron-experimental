@@ -1,8 +1,8 @@
 import type {ElectronApplication, Page} from "@playwright/test";
 
 import {expect, test} from "./lib/fixtures.ts";
-import {wait_for_page} from "./lib/page_helpers.ts";
-import {answer_questions} from "./lib/stand_ins.ts";
+import * as page_helpers from "./lib/page_helpers.ts";
+import * as stand_ins from "./lib/stand_ins.ts";
 
 test.use({
     organization_names: ["First", "Second"],
@@ -25,7 +25,7 @@ async function login_cookies(app: ElectronApplication): Promise<string[]> {
 }
 
 async function disconnect_first_organization(app: ElectronApplication, shell: Page): Promise<void> {
-    await answer_questions(app, "Disconnect");
+    await stand_ins.answer_questions(app, "Disconnect");
     await shell.evaluate(async () =>
         desktop_app.disconnect_organization({organization_id: "id-of-First"}),
     );
@@ -38,15 +38,15 @@ async function draft_of(page: Page, url: string): Promise<string | null> {
 
 test("organizations in one session have the same permissions", async ({app, servers}) => {
     for (const server of servers) {
-        const page = await wait_for_page(app, server.url);
+        const page = await page_helpers.wait_for_page(app, server.url);
         expect(await page.evaluate(() => Notification.permission)).toBe("granted");
     }
 });
 
 test("removing an organization keeps the others in its session", async ({app, shell, servers}) => {
     const [first_url, second_url] = servers.map(({url}) => url);
-    const first_page = await wait_for_page(app, first_url!);
-    const second_page = await wait_for_page(app, second_url!);
+    const first_page = await page_helpers.wait_for_page(app, first_url!);
+    const second_page = await page_helpers.wait_for_page(app, second_url!);
     await save_draft_and_login(first_page);
     await save_draft_and_login(second_page);
     await expect.poll(async () => login_cookies(app)).toHaveLength(2);
@@ -68,8 +68,8 @@ test.describe("on one host", () => {
         servers,
     }) => {
         const [first_url, second_url] = servers.map(({url}) => url);
-        const first_page = await wait_for_page(app, first_url!);
-        const second_page = await wait_for_page(app, second_url!);
+        const first_page = await page_helpers.wait_for_page(app, first_url!);
+        const second_page = await page_helpers.wait_for_page(app, second_url!);
         await save_draft_and_login(first_page);
         await save_draft_and_login(second_page);
         await expect.poll(async () => login_cookies(app)).toHaveLength(2);

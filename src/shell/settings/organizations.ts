@@ -3,10 +3,10 @@ import {repeat} from "lit-html/directives/repeat.js";
 
 import {$t, isolate} from "../../shared/i18n.ts";
 import type {OrganizationSummary, ShellState} from "../../shared/shell_ipc.ts";
-import {open_add_organization_page} from "../add_organization_page.ts";
+import * as add_organization_page from "../add_organization_page.ts";
 import {get_connection_mark} from "../connection_mark.ts";
-import {get_display_url, render_organization_icon} from "../organization_ui.ts";
-import {run_in_background} from "../requests.ts";
+import * as organization_ui from "../organization_ui.ts";
+import * as requests from "../requests.ts";
 
 import {render_settings_icon} from "./icons.ts";
 import type {Section} from "./setting_rows.ts";
@@ -86,7 +86,7 @@ function render_organization_list(organizations: readonly OrganizationSummary[])
                 class="button is-primary"
                 id="settings-add-organization"
                 @click=${() => {
-                    open_add_organization_page();
+                    add_organization_page.open_add_organization_page();
                 }}
             >
                 ${$t({defaultMessage: "Add organization"})}
@@ -100,10 +100,10 @@ function render_organization_item(
 ): TemplateResult {
     const {name, url, account, can_disconnect} = organization;
     return html`<li>
-        ${render_organization_icon(organization)}
+        ${organization_ui.render_organization_icon(organization)}
         <div class="who">
             <b><bdi>${name}</bdi></b
-            ><small>${get_display_url(url)}</small
+            ><small>${organization_ui.get_display_url(url)}</small
             >${account === null ? nothing : html`<small><bdi>${account.email}</bdi></small>`}${render_problem_line(organization)}
         </div>
         ${
@@ -125,7 +125,7 @@ function render_disconnect_button(
         class="button"
         aria-label=${$t({defaultMessage: "Disconnect {name}"}, {name: isolate(name)})}
         @click=${() => {
-            run_in_background(disconnect_organization(organization_id, index));
+            requests.run_in_background(disconnect_organization(organization_id, index));
         }}
     >
         ${$t({defaultMessage: "Disconnect"})}

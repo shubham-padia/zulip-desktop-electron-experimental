@@ -1,8 +1,8 @@
 import type {ElectronApplication, Page} from "@playwright/test";
 
 import {expect, test} from "./lib/fixtures.ts";
-import {wait_for_page} from "./lib/page_helpers.ts";
-import {answer_questions} from "./lib/stand_ins.ts";
+import * as page_helpers from "./lib/page_helpers.ts";
+import * as stand_ins from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["First", "Second"]});
 
@@ -28,7 +28,7 @@ test("the badge counts the unread messages of all organizations", async ({app, s
     test.skip(process.platform === "win32");
     const badge_count = await record_badge(app);
     const [first_page, second_page] = await Promise.all(
-        servers.map(async (server) => wait_for_page(app, server.url)),
+        servers.map(async (server) => page_helpers.wait_for_page(app, server.url)),
     );
     await set_unread_count(first_page!, 2);
     await set_unread_count(second_page!, 3);
@@ -39,7 +39,7 @@ test("the badge counts the unread messages of all organizations", async ({app, s
     await shell.evaluate(async () => desktop_app.update_settings({show_badge: true}));
     await expect.poll(badge_count).toBe(5);
 
-    await answer_questions(app, "Disconnect");
+    await stand_ins.answer_questions(app, "Disconnect");
     await shell.evaluate(async () =>
         desktop_app.disconnect_organization({organization_id: "id-of-Second"}),
     );
@@ -48,7 +48,7 @@ test("the badge counts the unread messages of all organizations", async ({app, s
 
 test("the taskbar icon of Windows shows a picture of the number", async ({app, servers}) => {
     test.skip(process.platform !== "win32");
-    const page = await wait_for_page(app, servers[0]!.url);
+    const page = await page_helpers.wait_for_page(app, servers[0]!.url);
     const record = await app.evaluateHandle(({BrowserWindow}) => {
         const badge = {description: "", width: 0};
         BrowserWindow.getAllWindows()[0]!.setOverlayIcon = (image, description) => {
@@ -105,7 +105,7 @@ test.describe("with messages that were unread before the app started", () => {
     }) => {
         test.skip(process.platform !== "win32");
         const [read_page, unread_page] = await Promise.all(
-            servers.map(async ({url}) => wait_for_page(app, url)),
+            servers.map(async ({url}) => page_helpers.wait_for_page(app, url)),
         );
         const flashes = await record_flashes(app);
         await Promise.all([read_page!.waitForLoadState(), unread_page!.waitForLoadState()]);
@@ -132,7 +132,7 @@ test.describe("with messages that were unread before the app started", () => {
     }) => {
         test.skip(process.platform !== "win32");
         const server = servers[1]!;
-        const page = await wait_for_page(app, server.url);
+        const page = await page_helpers.wait_for_page(app, server.url);
         const flash_count = await record_flashes(app);
         await expect.poll(async () => unread_counts(shell)).toEqual([0, 5]);
         // Such a reload shows the page before it asks the server for the count.

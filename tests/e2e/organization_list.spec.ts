@@ -1,19 +1,14 @@
 import type {Page} from "@playwright/test";
 
 import {expect, test} from "./lib/fixtures.ts";
-import {get_web_contents, wait_for_page, wait_for_shown_page} from "./lib/page_helpers.ts";
-import {
-    answer_questions,
-    pretend_window_is_focused,
-    record_focus_calls,
-    record_menus,
-} from "./lib/stand_ins.ts";
+import * as page_helpers from "./lib/page_helpers.ts";
+import * as stand_ins from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["First", "Second"]});
 
 test("disconnecting an organization deletes its data", async ({app, shell, servers}) => {
-    const first_page = await wait_for_page(app, servers[0]!.url);
-    await wait_for_page(app, servers[1]!.url);
+    const first_page = await page_helpers.wait_for_page(app, servers[0]!.url);
+    await page_helpers.wait_for_page(app, servers[1]!.url);
     await first_page.evaluate(async () => cookieStore.set("session", "first"));
     async function count_cookies(): Promise<number> {
         return app.evaluate(async ({session}) => {
@@ -23,13 +18,13 @@ test("disconnecting an organization deletes its data", async ({app, shell, serve
     }
     await expect.poll(count_cookies).toBe(1);
 
-    await answer_questions(app, "Cancel");
+    await stand_ins.answer_questions(app, "Cancel");
     await shell.evaluate(async () =>
         desktop_app.disconnect_organization({organization_id: "id-of-First"}),
     );
     await expect(shell.getByRole("button", {name: "First"})).toBeVisible();
 
-    const questions = await answer_questions(app, "Disconnect");
+    const questions = await stand_ins.answer_questions(app, "Disconnect");
     const closed = first_page.waitForEvent("close");
     await shell.evaluate(async () =>
         desktop_app.disconnect_organization({organization_id: "id-of-First"}),
@@ -78,13 +73,13 @@ test("opens another organization without showing the old one", async ({shell, se
 });
 
 test("organizations have a menu", async ({app, shell, servers}) => {
-    const second_page = await wait_for_page(app, servers[1]!.url);
+    const second_page = await page_helpers.wait_for_page(app, servers[1]!.url);
     await second_page.evaluate(() => {
         electron_bridge.on_event("show-notification-settings", () => {
             document.title = "Notification settings";
         });
     });
-    const menus = await record_menus(app);
+    const menus = await stand_ins.record_menus(app);
     const second_button = shell.getByRole("button", {name: "Second"});
     await second_button.click({button: "right"});
     await expect.poll(menus.items).toEqual([
@@ -118,9 +113,9 @@ test("the page gets the keyboard after the menu of an organization", async ({
     shell,
     servers,
 }) => {
-    await wait_for_shown_page(app, servers[0]!.url);
-    await pretend_window_is_focused(app);
-    const web_contents = await get_web_contents(app, servers[0]!.url);
+    await page_helpers.wait_for_shown_page(app, servers[0]!.url);
+    await stand_ins.pretend_window_is_focused(app);
+    const web_contents = await page_helpers.get_web_contents(app, servers[0]!.url);
     const record = await app.evaluateHandle(({Menu}, contents) => {
         const new_record = {focus_count: 0, close_menu: (): void => undefined, menu_count: 0};
         contents.focus = () => {
@@ -157,10 +152,10 @@ test("the page gets the keyboard after the menu of an organization", async ({
 });
 
 test("the page gets the keyboard for its notification settings", async ({app, shell, servers}) => {
-    await wait_for_shown_page(app, servers[0]!.url);
-    await pretend_window_is_focused(app);
-    const focus_count = await record_focus_calls(app, servers[0]!.url);
-    const menus = await record_menus(app);
+    await page_helpers.wait_for_shown_page(app, servers[0]!.url);
+    await stand_ins.pretend_window_is_focused(app);
+    const focus_count = await stand_ins.record_focus_calls(app, servers[0]!.url);
+    const menus = await stand_ins.record_menus(app);
     // A key opens the menu, so the list keeps the keyboard until then.
     await shell.getByRole("button", {name: "First"}).evaluate((button) => {
         button.dispatchEvent(new PointerEvent("contextmenu", {bubbles: true, button: -1}));
@@ -184,10 +179,10 @@ test("the shortcut for the menu on macOS doesn't open the organization", async (
 });
 
 test("a page that cannot load has no notification settings", async ({app, shell, servers}) => {
-    const page = await wait_for_page(app, servers[0]!.url);
+    const page = await page_helpers.wait_for_page(app, servers[0]!.url);
     servers[0]!.status = 503;
     await page.reload();
-    const menus = await record_menus(app);
+    const menus = await stand_ins.record_menus(app);
     await shell.getByRole("button", {name: /^.First., server error$/}).click({button: "right"});
     await expect.poll(menus.items).toContainEqual({label: "Notification settings", enabled: false});
 });
@@ -203,7 +198,7 @@ test("shows the shortcut of each organization", async ({shell}) => {
 });
 
 test("marks an organization where the user is logged out", async ({app, shell, servers}) => {
-    const page = await wait_for_page(app, servers[0]!.url);
+    const page = await page_helpers.wait_for_page(app, servers[0]!.url);
     await page.goto(`${servers[0]!.url}/login/`);
     await expect(shell.getByRole("button", {name: /^.First., logged out$/})).toBeVisible();
 
@@ -216,7 +211,7 @@ test("marks an organization where the user is logged out", async ({app, shell, s
 
 test("the buttons below the list act on the open organization", async ({app, shell, servers}) => {
     const [server] = servers;
-    const page = await wait_for_page(app, server!.url);
+    const page = await page_helpers.wait_for_page(app, server!.url);
     const back_button = shell.getByRole("button", {name: "Go back"});
     await expect(back_button).toBeDisabled();
     await page.goto(`${server!.url}/#inbox`);

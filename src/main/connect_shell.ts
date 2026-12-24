@@ -3,26 +3,16 @@ import {shell as file_manager} from "electron/common";
 import type {SaveFailure} from "../shared/save_failure.ts";
 
 import type {OrganizationFinder} from "./add_organization.ts";
-import {choose_custom_css, choose_download_directory} from "./choose_path.ts";
+import * as choose_path from "./choose_path.ts";
 import {check_chosen_files} from "./chosen_files.ts";
-import {open_invitation, open_invitation_in_new_page} from "./invitations.ts";
-import {
-    confirm_disconnect,
-    explain_damaged_managed_configuration,
-    explain_managed_organization,
-    show_organization_menu,
-} from "./organization_menu.ts";
+import * as invitations from "./invitations.ts";
+import * as organization_menu from "./organization_menu.ts";
 import {find_unusable_field} from "./proxy.ts";
 import {confirm_reset, reset_app, restart_this_app} from "./reset_app.ts";
 import {save_logs} from "./save_logs.ts";
-import {
-    handle_shell_requests,
-    send_organization_moved,
-    send_shell_command,
-    send_shell_state,
-} from "./shell_ipc.ts";
+import * as shell_ipc from "./shell_ipc.ts";
 import {type ShellParts, build_shell_state} from "./shell_state.ts";
-import {list_spelling_languages} from "./spelling.ts";
+import * as spelling from "./spelling.ts";
 import {make_update_request_handlers} from "./updater.ts";
 
 export function connect_shell(
@@ -48,7 +38,7 @@ export function connect_shell(
     function send_state(): void {
         // The answer of a server can arrive while the app quits.
         if (!window.isDestroyed()) {
-            send_shell_state(shell, build_shell_state(parts));
+            shell_ipc.send_shell_state(shell, build_shell_state(parts));
         }
     }
 
@@ -57,7 +47,7 @@ export function connect_shell(
         if (organizations.can_move_by(organization_id, step_count)) {
             changes.save(() => {
                 organizations.move_by(organization_id, step_count);
-                send_organization_moved(shell, organization_id);
+                shell_ipc.send_organization_moved(shell, organization_id);
             });
         }
     }
@@ -69,7 +59,7 @@ export function connect_shell(
         }
         // Saving works again, so an older problem is over.
         changes.dismiss();
-        open_invitation_in_new_page(address, pages);
+        invitations.open_invitation_in_new_page(address, pages);
         return null;
     }
 
@@ -80,10 +70,10 @@ export function connect_shell(
         }
         const name = pages.display_name(organization);
         if (is_managed_configuration_damaged) {
-            await explain_damaged_managed_configuration(window);
+            await organization_menu.explain_damaged_managed_configuration(window);
         } else if (!managed_organizations.can_disconnect(organization)) {
-            await explain_managed_organization(window, name);
-        } else if (await confirm_disconnect(window, name)) {
+            await organization_menu.explain_managed_organization(window, name);
+        } else if (await organization_menu.confirm_disconnect(window, name)) {
             changes.save(() => {
                 organizations.remove(organization_id);
             });
@@ -108,14 +98,14 @@ export function connect_shell(
         }
     }
 
-    handle_shell_requests(shell, {
+    shell_ipc.handle_shell_requests(shell, {
         get_state: () => build_shell_state(parts),
         get_translation: () => app_language.translation,
         get_languages: () => app_language.languages,
-        get_spelling_languages: () => list_spelling_languages(settings, shell.session),
+        get_spelling_languages: () => spelling.list_spelling_languages(settings, shell.session),
         find_organization: async (params) => finder.find(params),
         add_organization: ({url, address}) => finish_adding(finder.add({url}), address),
-        open_invitation: ({address}) => open_invitation(address, organizations, pages),
+        open_invitation: ({address}) => invitations.open_invitation(address, organizations, pages),
         add_account: ({organization_id, address}) =>
             finish_adding(finder.add_account({organization_id}), address),
         retry_failed_connections() {
@@ -128,7 +118,7 @@ export function connect_shell(
         set_active_organization({organization_id}) {
             organizations.set_active(organization_id);
             // After the new state, so that the old organization does not appear.
-            send_shell_command(shell, "show_organization");
+            shell_ipc.send_shell_command(shell, "show_organization");
             pages.focus_active_page();
         },
         set_content_bounds(content_bounds) {
@@ -143,7 +133,7 @@ export function connect_shell(
             if (organization === undefined || page === undefined) {
                 return;
             }
-            await show_organization_menu(window, {
+            await organization_menu.show_organization_menu(window, {
                 organization,
                 position: organizations.organizations.indexOf(organization),
                 organization_count: organizations.organizations.length,
@@ -153,7 +143,7 @@ export function connect_shell(
                     page.connection.status === "ready" && !page.is_logged_out && !page.is_loading,
                 open_notification_settings() {
                     organizations.set_active(organization_id);
-                    send_shell_command(shell, "show_organization");
+                    shell_ipc.send_shell_command(shell, "show_organization");
                     page.send_command("show-notification-settings");
                     // After a key, the list still has the keyboard.
                     pages.focus_active_page();
@@ -214,7 +204,7 @@ export function connect_shell(
         },
         check_chosen_files: async () => check_chosen_files(settings),
         async choose_download_directory() {
-            const download_directory = await choose_download_directory(window);
+            const download_directory = await choose_path.choose_download_directory(window);
             if (download_directory !== null) {
                 changes.save(() => {
                     settings.update({download_directory});
@@ -222,7 +212,7 @@ export function connect_shell(
             }
         },
         async choose_custom_css() {
-            const custom_css_path = await choose_custom_css(window);
+            const custom_css_path = await choose_path.choose_custom_css(window);
             if (custom_css_path !== null) {
                 changes.save(() => {
                     settings.update({custom_css_path});
@@ -253,7 +243,7 @@ export function connect_shell(
     icons.on("change", send_state);
     pages.on("change", send_state);
     pages.on("notification_clicked", () => {
-        send_shell_command(shell, "show_organization");
+        shell_ipc.send_shell_command(shell, "show_organization");
     });
     unread_total.on("change", send_state);
     settings.on("change", send_state);

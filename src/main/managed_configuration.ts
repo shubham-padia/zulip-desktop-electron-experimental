@@ -2,7 +2,7 @@ import fs from "node:fs";
 
 import * as z from "zod/mini";
 
-import {describe_read_error, is_file_missing} from "./json_file.ts";
+import * as json_file from "./json_file.ts";
 import {convert_legacy_settings, legacy_settings_schema} from "./legacy_settings.ts";
 
 // What the administrator of the computer has chosen.  The user cannot change
@@ -73,10 +73,10 @@ export function read_managed_configuration(file_path: string): ManagedConfigurat
             is_damaged: false,
         };
     } catch (error) {
-        if (is_file_missing(error)) {
+        if (json_file.is_file_missing(error)) {
             return EMPTY_CONFIGURATION;
         }
-        console.error(`Could not read ${file_path}.`, describe_read_error(error));
+        console.error(`Could not read ${file_path}.`, json_file.describe_read_error(error));
         return DAMAGED_CONFIGURATION;
     }
 }

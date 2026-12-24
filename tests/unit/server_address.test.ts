@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
 
-import {parse_invitation, parse_organization_address} from "../../src/main/server_address.ts";
+import * as server_address from "../../src/main/server_address.ts";
 
 test("understands addresses the way people type them", () => {
     const origins = {
@@ -21,7 +21,7 @@ test("understands addresses the way people type them", () => {
         "https.example.com": "https://https.example.com",
     };
     for (const [address, origin] of Object.entries(origins)) {
-        assert.equal(parse_organization_address(address), origin);
+        assert.equal(server_address.parse_organization_address(address), origin);
     }
     for (const address of [
         "",
@@ -31,7 +31,7 @@ test("understands addresses the way people type them", () => {
         "iago@example.com",
         "https://iago:secret@zulip.example.com",
     ]) {
-        assert.equal(parse_organization_address(address), undefined, address);
+        assert.equal(server_address.parse_organization_address(address), undefined, address);
     }
 });
 
@@ -46,7 +46,7 @@ test("finds the invitation in an address", () => {
         [`${url}/join/${key}/?next=/logout#narrow`]: `${url}/join/${key}/`,
     };
     for (const [address, invitation] of Object.entries(invitations)) {
-        assert.equal(parse_invitation(address, url), invitation);
+        assert.equal(server_address.parse_invitation(address, url), invitation);
     }
     for (const address of [
         "",
@@ -64,6 +64,6 @@ test("finds the invitation in an address", () => {
         `http://example.zulipchat.com/join/${key}/`,
         `${url}:8443/join/${key}/`,
     ]) {
-        assert.equal(parse_invitation(address, url), undefined, address);
+        assert.equal(server_address.parse_invitation(address, url), undefined, address);
     }
 });

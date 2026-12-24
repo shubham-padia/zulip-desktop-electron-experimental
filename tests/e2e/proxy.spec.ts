@@ -3,7 +3,7 @@ import http from "node:http";
 import path from "node:path";
 
 import {test as base, expect, make_read_only} from "./lib/fixtures.ts";
-import {wait_for_page, wait_for_shown_page} from "./lib/page_helpers.ts";
+import * as page_helpers from "./lib/page_helpers.ts";
 
 // Passes requests on to the server that they are for.
 class FakeProxy {
@@ -80,7 +80,7 @@ test.describe("with a proxy", () => {
 
     test("every request goes through the proxy", async ({app, servers, shell, fake_proxy}) => {
         const [server] = servers;
-        await wait_for_page(app, server!.url);
+        await page_helpers.wait_for_page(app, server!.url);
         // The first request matters most, since it could be sent before the
         // proxy is ready.
         expect(fake_proxy.requested_urls).toContain(`${server!.url}/`);
@@ -95,7 +95,7 @@ test.describe("with a proxy", () => {
 
 test("a new proxy applies without a restart", async ({app, servers, shell, fake_proxy}) => {
     const [server] = servers;
-    await wait_for_page(app, server!.url);
+    await page_helpers.wait_for_page(app, server!.url);
     expect(fake_proxy.requested_urls).toEqual([]);
 
     await shell.getByRole("button", {name: "Settings", exact: true}).click();
@@ -301,7 +301,7 @@ test("keeps a form when the user asks for the settings that are open", async ({a
 
 test("WebRTC does not go around the proxy", async ({app, servers, shell}) => {
     const [server] = servers;
-    await wait_for_page(app, server!.url);
+    await page_helpers.wait_for_page(app, server!.url);
     const policies = async (): Promise<string[]> =>
         app.evaluate(({webContents}) =>
             webContents.getAllWebContents().map((contents) => contents.getWebRTCIPHandlingPolicy()),
@@ -356,7 +356,7 @@ test("connects to nothing if the system cannot use the proxy", async ({
     app_errors,
 }) => {
     app_errors.expect("Could not set the proxy.");
-    await wait_for_shown_page(app, servers[0]!.url);
+    await page_helpers.wait_for_shown_page(app, servers[0]!.url);
     await app.evaluate(({session}) => {
         const page_session = session.fromPartition("persist:id-of-Example");
         const set_proxy = page_session.setProxy.bind(page_session);

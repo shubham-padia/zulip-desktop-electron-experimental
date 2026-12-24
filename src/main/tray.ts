@@ -6,9 +6,9 @@ import {type BrowserWindow, Menu, type MenuItemConstructorOptions, Tray, app} fr
 import {$t} from "../shared/i18n.ts";
 
 import type {SettingsStore} from "./settings_store.ts";
-import {send_shell_command} from "./shell_ipc.ts";
+import * as shell_ipc from "./shell_ipc.ts";
 import type {UnreadTotal} from "./unread_total.ts";
-import {show_window} from "./window_visibility.ts";
+import * as window_visibility from "./window_visibility.ts";
 
 const ICON_DIRECTORY = path.join(import.meta.dirname, "../../resources/tray");
 
@@ -72,7 +72,7 @@ function make_tray(window: BrowserWindow): Tray {
             if (window.isVisible() && !window.isMinimized()) {
                 window.hide();
             } else {
-                show_window(window);
+                window_visibility.show_window(window);
             }
         });
     }
@@ -84,14 +84,14 @@ function get_menu_items(window: BrowserWindow): MenuItemConstructorOptions[] {
         {
             label: "Zulip",
             click() {
-                show_window(window);
+                window_visibility.show_window(window);
             },
         },
         {
             label: $t({defaultMessage: "Settings"}),
             click() {
-                show_window(window);
-                send_shell_command(window.webContents, "open_settings");
+                window_visibility.show_window(window);
+                shell_ipc.send_shell_command(window.webContents, "open_settings");
             },
         },
         {type: "separator"},

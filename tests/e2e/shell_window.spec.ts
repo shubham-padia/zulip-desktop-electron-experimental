@@ -4,14 +4,14 @@ import {createRequire} from "node:module";
 import path from "node:path";
 
 import {REPOSITORY_ROOT, expect, test, test_switches} from "./lib/fixtures.ts";
-import {crash_page, get_web_contents} from "./lib/page_helpers.ts";
-import {record_opened_links, record_window_shown} from "./lib/stand_ins.ts";
+import * as page_helpers from "./lib/page_helpers.ts";
+import * as stand_ins from "./lib/stand_ins.ts";
 
 test("shell cannot use Node.js or leave its page", async ({app, shell}) => {
     await expect(shell.getByRole("main")).toBeAttached();
     expect(await shell.evaluate(() => "process" in window || "require" in window)).toBe(false);
 
-    const opened_links = await record_opened_links(app);
+    const opened_links = await stand_ins.record_opened_links(app);
     const url = shell.url();
     await shell.evaluate(() => {
         window.open("https://example.com/");
@@ -36,7 +36,7 @@ test("the shell goes on when a page covers it", async ({app, shell}) => {
 
 test("a second copy of the app exits", async ({app, shell, user_data_directory}) => {
     await expect(shell.getByRole("main")).toBeAttached();
-    const is_window_shown = await record_window_shown(app);
+    const is_window_shown = await stand_ins.record_window_shown(app);
     const executable = await app.evaluate(() => process.execPath);
     const second_copy = spawnSync(
         executable,
@@ -101,7 +101,7 @@ test("the shell comes back after a crash", async ({app, shell, app_errors}) => {
             );
             return has_elements === true;
         });
-    await crash_page(await get_web_contents(app, "app://shell"));
+    await page_helpers.crash_page(await page_helpers.get_web_contents(app, "app://shell"));
     await expect
         .poll(async () =>
             app.evaluate(({BrowserWindow}) =>

@@ -3,24 +3,17 @@ import {live} from "lit-html/directives/live.js";
 import {repeat} from "lit-html/directives/repeat.js";
 
 import {$t} from "../../shared/i18n.ts";
-import {get_language_display_name} from "../../shared/language_name.ts";
+import * as language_name from "../../shared/language_name.ts";
 import {MAX_SPELLING_LANGUAGES} from "../../shared/limits.ts";
 import type {Theme} from "../../shared/settings.ts";
 import type {ShellState} from "../../shared/shell_ipc.ts";
 import {get_platform} from "../platform.ts";
-import {change_settings} from "../requests.ts";
+import * as requests from "../requests.ts";
 
 import {Answer} from "./answer.ts";
 import {type SettingsIconName, render_settings_icon} from "./icons.ts";
-import {
-    type Row,
-    type Section,
-    build_checkbox_row,
-    build_setting_row,
-    get_description_ids,
-    render_locked_line,
-    render_picker,
-} from "./setting_rows.ts";
+import * as setting_rows from "./setting_rows.ts";
+import type {Row, Section} from "./setting_rows.ts";
 
 export function build_general_section(state: ShellState): Section {
     const is_macos = get_platform() === "macos";
@@ -36,12 +29,12 @@ export function build_general_section(state: ShellState): Section {
             {
                 title: $t({defaultMessage: "Startup"}),
                 rows: [
-                    build_checkbox_row(state, "start_at_login", {
+                    setting_rows.build_checkbox_row(state, "start_at_login", {
                         label: $t({
                             defaultMessage: "Start Zulip when you log in to your computer",
                         }),
                     }),
-                    build_checkbox_row(state, "start_hidden", {
+                    setting_rows.build_checkbox_row(state, "start_hidden", {
                         label: $t({defaultMessage: "Start with the window hidden"}),
                     }),
                 ],
@@ -49,10 +42,10 @@ export function build_general_section(state: ShellState): Section {
             {
                 title: $t({defaultMessage: "Window"}),
                 rows: [
-                    build_checkbox_row(state, "show_organization_list", {
+                    setting_rows.build_checkbox_row(state, "show_organization_list", {
                         label: $t({defaultMessage: "Show the organization list"}),
                     }),
-                    build_checkbox_row(state, "show_tray_icon", {
+                    setting_rows.build_checkbox_row(state, "show_tray_icon", {
                         label: is_macos
                             ? $t({defaultMessage: "Show Zulip in the menu bar"})
                             : $t({defaultMessage: "Show Zulip in the system tray"}),
@@ -60,13 +53,13 @@ export function build_general_section(state: ShellState): Section {
                     ...(is_macos
                         ? []
                         : [
-                              build_checkbox_row(state, "auto_hide_menu_bar", {
+                              setting_rows.build_checkbox_row(state, "auto_hide_menu_bar", {
                                   label: $t({
                                       defaultMessage: "Hide the menu bar until you press Alt",
                                   }),
                               }),
                           ]),
-                    build_checkbox_row(state, "quit_on_close", {
+                    setting_rows.build_checkbox_row(state, "quit_on_close", {
                         label: $t({defaultMessage: "Quit when you close the window"}),
                         hint: state.settings.quit_on_close
                             ? $t({
@@ -94,14 +87,14 @@ function build_language_row({settings, locked_settings}: ShellState): Row {
     }));
     // An administrator may have chosen a variant, such as "de-AT".
     if (locale !== "" && options.every(({value}) => value !== locale)) {
-        options.push({value: locale, name: get_language_display_name(locale)});
+        options.push({value: locale, name: language_name.get_language_display_name(locale)});
     }
-    return build_setting_row({
+    return setting_rows.build_setting_row({
         id,
         label: $t({defaultMessage: "Language"}),
         is_field: true,
         is_locked,
-        control: render_picker({
+        control: setting_rows.render_picker({
             id,
             options: [
                 {value: "", name: $t({defaultMessage: "System default"})},
@@ -109,9 +102,9 @@ function build_language_row({settings, locked_settings}: ShellState): Row {
             ],
             value: locale,
             is_disabled: is_locked,
-            described_by: get_description_ids(id, {is_locked}),
+            described_by: setting_rows.get_description_ids(id, {is_locked}),
             on_choose(new_locale) {
-                change_settings({language: new_locale === "" ? null : new_locale});
+                requests.change_settings({language: new_locale === "" ? null : new_locale});
             },
         }),
     });
@@ -135,7 +128,7 @@ function build_theme_row({settings, locked_settings}: ShellState): Row {
                 .checked=${live(settings.theme === theme)}
                 ?disabled=${is_locked}
                 @change=${() => {
-                    change_settings({theme});
+                    requests.change_settings({theme});
                 }}
             /><span>${render_settings_icon(icon_name)}${name}</span></label
         >`;
@@ -157,7 +150,7 @@ function build_theme_row({settings, locked_settings}: ShellState): Row {
                     ${theme_option("dark", $t({defaultMessage: "Dark"}), "moon")}
                 </div>
             </div>
-            ${is_locked ? render_locked_line("setting-theme-lock") : nothing}
+            ${is_locked ? setting_rows.render_locked_line("setting-theme-lock") : nothing}
         </div>`,
     };
 }
@@ -169,7 +162,7 @@ let languages_before_change: string | undefined;
 
 function build_spelling_rows(state: ShellState): Row[] {
     const is_macos = get_platform() === "macos";
-    const checkbox = build_checkbox_row(state, "check_spelling", {
+    const checkbox = setting_rows.build_checkbox_row(state, "check_spelling", {
         label: $t({defaultMessage: "Check spelling while you type"}),
         hint: is_macos
             ? $t({defaultMessage: "Uses the languages chosen in System Settings."})
@@ -196,7 +189,7 @@ function build_spelling_languages_row({settings, locked_settings}: ShellState): 
     const is_off = is_locked || !settings.check_spelling;
     const {available = [], chosen = []} =
         spelling_languages.get(JSON.stringify(settings.spelling_languages)) ?? {};
-    const described_by = get_description_ids(id, {hint, is_locked});
+    const described_by = setting_rows.get_description_ids(id, {hint, is_locked});
     if (languages_before_change !== undefined && languages_before_change !== chosen.join(" ")) {
         languages_before_change = undefined;
         queueMicrotask(focus_spelling_languages);
@@ -205,7 +198,7 @@ function build_spelling_languages_row({settings, locked_settings}: ShellState): 
 
     function choose(new_languages: string[]): void {
         languages_before_change = chosen.join(" ");
-        change_settings({spelling_languages: new_languages});
+        requests.change_settings({spelling_languages: new_languages});
     }
 
     // Each button belongs to its language, so that the focus does not move to
@@ -229,7 +222,7 @@ function build_spelling_languages_row({settings, locked_settings}: ShellState): 
             >`;
         },
     );
-    const menu = render_picker({
+    const menu = setting_rows.render_picker({
         id,
         options: [
             {value: "", name: $t({defaultMessage: "Add a language"})},
@@ -245,7 +238,7 @@ function build_spelling_languages_row({settings, locked_settings}: ShellState): 
             choose([...chosen, locale]);
         },
     });
-    return build_setting_row({
+    return setting_rows.build_setting_row({
         id,
         label: $t({defaultMessage: "Spelling languages"}),
         hint,

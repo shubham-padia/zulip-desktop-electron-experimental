@@ -7,7 +7,7 @@ import type {ElectronApplication, Page} from "@playwright/test";
 
 import type {FakeZulipServer} from "./lib/fake_zulip_server.ts";
 import {expect, start_app, stop_app, test, test_switches} from "./lib/fixtures.ts";
-import {get_web_contents, wait_for_page} from "./lib/page_helpers.ts";
+import * as page_helpers from "./lib/page_helpers.ts";
 import {PAGE_WITH_DRAFT} from "./lib/page_with_draft.ts";
 
 const HANGING_PAGE = `
@@ -67,7 +67,7 @@ async function quit(
 }
 
 async function open_page(app: ElectronApplication, origin: string): Promise<Page> {
-    const page = await wait_for_page(app, origin);
+    const page = await page_helpers.wait_for_page(app, origin);
     await expect(page.getByRole("textbox")).toBeVisible();
     return page;
 }
@@ -108,7 +108,7 @@ for (const {name, way_out} of ways_out) {
                 server.page_html = PAGE_WITH_DRAFT;
             }
             for (const {url} of servers) {
-                const page = await wait_for_page(app, url);
+                const page = await page_helpers.wait_for_page(app, url);
                 await page.reload();
                 await page.getByRole("textbox").fill(`A draft for ${url}`);
             }
@@ -128,7 +128,7 @@ for (const {name, way_out} of ways_out) {
 }
 
 async function open_hanging_page(app: ElectronApplication, server: FakeZulipServer): Promise<void> {
-    const page = await wait_for_page(app, server.url);
+    const page = await page_helpers.wait_for_page(app, server.url);
     await expect(page.getByText("Zulip web app")).toBeAttached();
     server.page_html = HANGING_PAGE;
     await page.reload();
@@ -164,7 +164,7 @@ test.describe("with a window that quits the app", () => {
 });
 
 test("goes on as before if something stops the app from quitting", async ({servers, app}) => {
-    await wait_for_page(app, servers[0]!.url);
+    await page_helpers.wait_for_page(app, servers[0]!.url);
     await app.evaluate(async ({app: electron_app, BrowserWindow}) => {
         const window = BrowserWindow.getAllWindows()[0]!;
         const stopped = new Promise<void>((resolve) => {
@@ -183,7 +183,7 @@ test("goes on as before if something stops the app from quitting", async ({serve
         // The user opens the window again.
         window.emit("show");
     });
-    await wait_for_page(app, servers[0]!.url);
+    await page_helpers.wait_for_page(app, servers[0]!.url);
 
     const is_window_kept = await app.evaluate(({BrowserWindow}) => {
         const window = BrowserWindow.getAllWindows()[0]!;
@@ -200,7 +200,7 @@ test("saves an answer that arrives after the window is gone", async ({
     user_data_directory,
 }) => {
     const server = servers[0]!;
-    const page = await wait_for_page(app, server.url);
+    const page = await page_helpers.wait_for_page(app, server.url);
     const {promise: gate, resolve: open_gate} = Promise.withResolvers<undefined>();
     server.settings_gate = gate;
     server.zulip_version = "12.34";
@@ -234,12 +234,12 @@ test("keeps the zoom of each organization after a restart", async ({
     const zoom_levels = async (running_app: ElectronApplication): Promise<number[]> =>
         Promise.all(
             urls.map(async (url) => {
-                const web_contents = await get_web_contents(running_app, url);
+                const web_contents = await page_helpers.get_web_contents(running_app, url);
                 return web_contents.evaluate((contents) => contents.getZoomLevel());
             }),
         );
-    await Promise.all(urls.map(async (url) => wait_for_page(app, url)));
-    const web_contents = await get_web_contents(app, urls[0]!);
+    await Promise.all(urls.map(async (url) => page_helpers.wait_for_page(app, url)));
+    const web_contents = await page_helpers.get_web_contents(app, urls[0]!);
     await web_contents.evaluate((contents) => {
         contents.setZoomLevel(1.5);
     });
@@ -247,7 +247,7 @@ test("keeps the zoom of each organization after a restart", async ({
 
     const new_app = await start_app(test_switches(user_data_directory));
     try {
-        await Promise.all(urls.map(async (url) => wait_for_page(new_app, url)));
+        await Promise.all(urls.map(async (url) => page_helpers.wait_for_page(new_app, url)));
         await expect.poll(async () => zoom_levels(new_app)).toEqual([1.5, 0]);
     } finally {
         await stop_app(new_app);
@@ -264,7 +264,7 @@ test("the user is still logged in after a restart, where they were", async ({
     await shell.getByRole("button", {name: "Add organization"}).click();
     await shell.getByLabel("Organization URL").fill(server.url);
     await shell.getByRole("button", {name: "Connect"}).click();
-    const page = await wait_for_page(app, server.url);
+    const page = await page_helpers.wait_for_page(app, server.url);
     await page.evaluate(async () =>
         cookieStore.set({name: "login", value: "secret", expires: Date.now() + 86_400_000}),
     );
@@ -272,12 +272,12 @@ test("the user is still logged in after a restart, where they were", async ({
 
     const new_app = await start_app(test_switches(user_data_directory));
     try {
-        const new_shell = await wait_for_page(new_app, "app://shell");
+        const new_shell = await page_helpers.wait_for_page(new_app, "app://shell");
         await expect(new_shell.getByRole("button", {name: "Example"})).toHaveAttribute(
             "aria-current",
             "page",
         );
-        const new_page = await wait_for_page(new_app, server.url);
+        const new_page = await page_helpers.wait_for_page(new_app, server.url);
         expect(await new_page.evaluate(() => document.cookie)).toBe("login=secret");
     } finally {
         await stop_app(new_app);

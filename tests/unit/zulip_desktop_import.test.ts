@@ -6,15 +6,9 @@ import {type TestContext, test} from "node:test";
 import {JsonFile} from "../../src/main/json_file.ts";
 import {OrganizationStore} from "../../src/main/organization_store.ts";
 import {SettingsStore} from "../../src/main/settings_store.ts";
-import {
-    find_zulip_desktop_directory,
-    import_organizations,
-    import_settings,
-    import_window_state,
-    record_import_report,
-} from "../../src/main/zulip_desktop_import.ts";
+import * as zulip_desktop_import from "../../src/main/zulip_desktop_import.ts";
 
-import {make_server_settings} from "./lib/example_organizations.ts";
+import * as example_organizations from "./lib/example_organizations.ts";
 import {make_temporary_directory} from "./lib/temporary_directory.ts";
 
 const FIRST = {
@@ -45,7 +39,7 @@ function make_profile(t: TestContext, old_files: Record<string, string>): Profil
     const file = new JsonFile(path.join(directory, "state", "organizations.json"));
     const import_file = new JsonFile(path.join(directory, "state", "import.json"));
     const import_files = (): boolean =>
-        import_organizations({
+        zulip_desktop_import.import_organizations({
             zulip_desktop_directory: old_directory,
             organizations_file: file,
             import_file,
@@ -93,9 +87,12 @@ test("imports the organizations and leaves the old files alone", (t) => {
 
 test("finds the files of old versions, which had no folder for them", (t) => {
     const directory = make_temporary_directory(t);
-    assert.equal(find_zulip_desktop_directory(directory), directory);
+    assert.equal(zulip_desktop_import.find_zulip_desktop_directory(directory), directory);
     fs.mkdirSync(path.join(directory, "config"));
-    assert.equal(find_zulip_desktop_directory(directory), path.join(directory, "config"));
+    assert.equal(
+        zulip_desktop_import.find_zulip_desktop_directory(directory),
+        path.join(directory, "config"),
+    );
 });
 
 test("imports the only organization of the oldest versions", (t) => {
@@ -130,7 +127,7 @@ test("imports what it can from a file with problems", (t) => {
     assert.equal(import_files(), true);
     // The window may not have opened.
     assert.equal(import_files(), true);
-    record_import_report(import_file);
+    zulip_desktop_import.record_import_report(import_file);
     assert.equal(import_files(), false);
     assert.equal(log_error.mock.callCount(), 2);
     const store = new OrganizationStore(file);
@@ -178,15 +175,17 @@ test("tries again later if the old file is damaged", (t) => {
         "settings.json": JSON.stringify({lastActiveTab: 0}),
     });
     assert.equal(import_files(), true);
-    record_import_report(import_file);
+    zulip_desktop_import.record_import_report(import_file);
     assert.equal(import_files(), false);
 
     // The user or the administrator adds one of them in the meantime.
     const store = start_app();
-    const {organization_id} = store.add(make_server_settings({url: SECOND.url}));
+    const {organization_id} = store.add(
+        example_organizations.make_server_settings({url: SECOND.url}),
+    );
     store.set_active(organization_id);
     const {organization_id: removed_id} = store.add(
-        make_server_settings({url: "https://third.example.com"}),
+        example_organizations.make_server_settings({url: "https://third.example.com"}),
     );
     store.remove(removed_id);
     fs.writeFileSync(
@@ -230,7 +229,9 @@ test("keeps no settings if the user never chose any", (t) => {
     const {old_directory, file} = make_profile(t, {
         "settings.json": JSON.stringify({appLanguage: "en"}),
     });
-    assert.deepEqual(import_settings(old_directory, file), {is_damaged: false});
+    assert.deepEqual(zulip_desktop_import.import_settings(old_directory, file), {
+        is_damaged: false,
+    });
     assert.equal(fs.existsSync(file.file_path), false);
 });
 
@@ -240,14 +241,14 @@ test("imports the settings once", (t) => {
     });
     const log_error = t.mock.method(console, "error", () => undefined);
     const file = new JsonFile(path.join(old_directory, "..", "state", "settings.json"));
-    import_settings(old_directory, file);
+    zulip_desktop_import.import_settings(old_directory, file);
     const settings = new SettingsStore(file, {});
     assert.equal(settings.current.quit_on_close, true);
     assert.equal(settings.current.start_hidden, false);
     assert.equal(log_error.mock.callCount(), 1);
 
     settings.update({quit_on_close: false});
-    import_settings(old_directory, file);
+    zulip_desktop_import.import_settings(old_directory, file);
     assert.equal(new SettingsStore(file, {}).current.quit_on_close, false);
 });
 
@@ -260,7 +261,7 @@ test("uses the languages of the computer unless the user chose others", (t) => {
         }),
     });
     const file = new JsonFile(path.join(old_directory, "..", "state", "settings.json"));
-    import_settings(old_directory, file);
+    zulip_desktop_import.import_settings(old_directory, file);
     assert.deepEqual(file.read(), {quit_on_close: true});
 });
 
@@ -270,15 +271,15 @@ test("reports damaged settings until the app has its own", (t) => {
     // leave an empty one.
     for (const content of ["", "\0\0\0", '{"proxyRules": "proxy.exam', "[]"]) {
         const {old_directory, file} = make_profile(t, {"settings.json": content});
-        assert.equal(import_settings(old_directory, file).is_damaged, true);
-        assert.equal(import_settings(old_directory, file).is_damaged, true);
+        assert.equal(zulip_desktop_import.import_settings(old_directory, file).is_damaged, true);
+        assert.equal(zulip_desktop_import.import_settings(old_directory, file).is_damaged, true);
 
         new SettingsStore(file, {}).update({});
-        assert.equal(import_settings(old_directory, file).is_damaged, false);
+        assert.equal(zulip_desktop_import.import_settings(old_directory, file).is_damaged, false);
         assert.equal(fs.readFileSync(path.join(old_directory, "settings.json"), "utf8"), content);
     }
     const {old_directory, file} = make_profile(t, {});
-    assert.equal(import_settings(old_directory, file).is_damaged, false);
+    assert.equal(zulip_desktop_import.import_settings(old_directory, file).is_damaged, false);
 });
 
 test("uses the imported settings even if they cannot be saved", (t) => {
@@ -289,7 +290,7 @@ test("uses the imported settings even if they cannot be saved", (t) => {
     t.mock.method(file, "write", () => {
         throw new Error("The disk is full.");
     });
-    const {unsaved_settings} = import_settings(old_directory, file);
+    const {unsaved_settings} = zulip_desktop_import.import_settings(old_directory, file);
     const settings = new SettingsStore(file, {}, unsaved_settings);
     assert.equal(settings.current.quit_on_close, true);
     assert.equal(log_error.mock.callCount(), 1);
@@ -305,7 +306,7 @@ function import_window(
     const {old_directory} = make_profile(t, {"window-state.json": content});
     const file = new JsonFile(path.join(old_directory, "..", "state", "window.json"));
     function import_again(): void {
-        import_window_state(old_directory, file, DEFAULT_BOUNDS);
+        zulip_desktop_import.import_window_state(old_directory, file, DEFAULT_BOUNDS);
     }
     import_again();
     // People can go back to zulip-desktop.
@@ -354,7 +355,7 @@ test("starts without the position of the window if the old one is damaged", (t) 
     for (const content of ["", "\0\0\0", "null", '{"isMaximized": "yes"}']) {
         const {old_directory} = make_profile(t, {"window-state.json": content});
         const file = new JsonFile(path.join(old_directory, "..", "state", "window.json"));
-        import_window_state(old_directory, file, DEFAULT_BOUNDS);
+        zulip_desktop_import.import_window_state(old_directory, file, DEFAULT_BOUNDS);
         assert.equal(file.read(), undefined);
     }
 });
@@ -367,6 +368,6 @@ test("starts without the position of the window if it cannot be saved", (t) => {
     // A file is in the way of the directory.
     fs.writeFileSync(path.join(old_directory, "..", "state"), "");
     const file = new JsonFile(path.join(old_directory, "..", "state", "window.json"));
-    import_window_state(old_directory, file, DEFAULT_BOUNDS);
+    zulip_desktop_import.import_window_state(old_directory, file, DEFAULT_BOUNDS);
     assert.equal(log_error.mock.callCount(), 1);
 });

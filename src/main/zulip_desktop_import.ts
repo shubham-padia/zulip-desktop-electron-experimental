@@ -7,7 +7,8 @@ import * as z from "zod/mini";
 
 import {clean_text} from "../shared/clean_text.ts";
 
-import {type JsonFile, describe_read_error, is_file_missing} from "./json_file.ts";
+import * as json_file from "./json_file.ts";
+import type {JsonFile} from "./json_file.ts";
 import {convert_legacy_user_settings} from "./legacy_settings.ts";
 import type {Organization} from "./organization_store.ts";
 import {UNKNOWN_VERSION} from "./server_settings.ts";
@@ -261,10 +262,10 @@ function read_json(file_path: string): unknown {
     try {
         return JSON.parse(fs.readFileSync(file_path, "utf8"));
     } catch (error) {
-        if (!is_file_missing(error)) {
+        if (!json_file.is_file_missing(error)) {
             console.error(
                 `Not importing ${file_path}, because it cannot be read.`,
-                describe_read_error(error),
+                json_file.describe_read_error(error),
             );
         }
         return undefined;

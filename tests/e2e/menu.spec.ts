@@ -6,16 +6,9 @@ import type {ElectronApplication, Page} from "@playwright/test";
 import type {Settings} from "../../src/shared/settings.ts";
 
 import {expect, make_read_only, test} from "./lib/fixtures.ts";
-import {get_web_contents, wait_for_page, wait_for_shown_page} from "./lib/page_helpers.ts";
+import * as page_helpers from "./lib/page_helpers.ts";
 import {PAGE_WITH_DRAFT} from "./lib/page_with_draft.ts";
-import {
-    pretend_shell_is_focused,
-    pretend_window_is_focused,
-    record_focus_calls,
-    record_focus_order,
-    record_opened_links,
-    record_window_shown,
-} from "./lib/stand_ins.ts";
+import * as stand_ins from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["First", "Second", "Third"]});
 
@@ -102,14 +95,14 @@ test("has the shortcuts that people know from zulip-desktop", async ({app}) => {
 
 test("a hard reload leaves the page of a finished sign-up", async ({app, servers}) => {
     const {url} = servers[0]!;
-    const page = await wait_for_page(app, url);
+    const page = await page_helpers.wait_for_page(app, url);
     await page.goto(`${url}/accounts/send_confirm/?email=new@example.com`);
     await click_menu_item(app, "Hard reload");
     await page.waitForURL(`${url}/login/`);
 });
 
 test("switches between organizations, in both directions", async ({app, shell}) => {
-    const is_window_shown = await record_window_shown(app);
+    const is_window_shown = await stand_ins.record_window_shown(app);
     await click_menu_item(app, "Switch to previous organization");
     expect(await active_organization_id(shell)).toBe("id-of-Third");
     await click_menu_item(app, "Switch to next organization");
@@ -128,11 +121,11 @@ test("switches between organizations, in both directions", async ({app, shell}) 
 });
 
 test("F6 moves the keyboard between the rail and the page", async ({app, shell, servers}) => {
-    await wait_for_shown_page(app, servers[0]!.url);
-    await pretend_window_is_focused(app);
-    const focused = await record_focus_order(app);
+    await page_helpers.wait_for_shown_page(app, servers[0]!.url);
+    await stand_ins.pretend_window_is_focused(app);
+    const focused = await stand_ins.record_focus_order(app);
     const press_f6 = async (is_shell_focused: boolean): Promise<void> => {
-        await pretend_shell_is_focused(shell, is_shell_focused);
+        await stand_ins.pretend_shell_is_focused(shell, is_shell_focused);
         await app.evaluate(({Menu}) => {
             const item = Menu.getApplicationMenu()!
                 .items.flatMap((menu) => menu.submenu?.items ?? [])
@@ -160,7 +153,7 @@ test("the settings get the focus after the user worked in an organization", asyn
     app,
     shell,
 }) => {
-    await record_window_shown(app);
+    await stand_ins.record_window_shown(app);
     await wait_for_open_page(app);
     const first_button = shell.getByRole("button", {name: "First"});
     // The button keeps the focus of the shell while the page has the keyboard.
@@ -180,26 +173,26 @@ test("the page gets the keyboard after the shortcut of its organization", async 
     app,
     servers,
 }) => {
-    await wait_for_shown_page(app, servers[0]!.url);
+    await page_helpers.wait_for_shown_page(app, servers[0]!.url);
     await wait_for_open_page(app);
-    await pretend_window_is_focused(app);
+    await stand_ins.pretend_window_is_focused(app);
     // The real window would tell again that it has the focus.
-    await record_window_shown(app);
-    const focus_calls = await record_focus_calls(app, servers[0]!.url);
+    await stand_ins.record_window_shown(app);
+    const focus_calls = await stand_ins.record_focus_calls(app, servers[0]!.url);
     await click_menu_item(app, "First");
     expect(await focus_calls()).toBe(1);
 });
 
 test("the page gets the keyboard after a hard reload", async ({app, servers}) => {
-    await wait_for_shown_page(app, servers[0]!.url);
-    await pretend_window_is_focused(app);
-    const focus_calls = await record_focus_calls(app, servers[0]!.url);
+    await page_helpers.wait_for_shown_page(app, servers[0]!.url);
+    await stand_ins.pretend_window_is_focused(app);
+    const focus_calls = await stand_ins.record_focus_calls(app, servers[0]!.url);
     await click_menu_item(app, "Hard reload");
     await expect.poll(focus_calls).toBeGreaterThan(0);
 });
 
 test("opens the form to add an organization, and leaves it", async ({app, shell}) => {
-    await record_window_shown(app);
+    await stand_ins.record_window_shown(app);
     await wait_for_open_page(app);
     await click_menu_item(app, "App settings");
     // The Tab key goes on from there, and a screen reader says where it is.
@@ -224,7 +217,7 @@ test("marks an organization with a problem while the window shows it", async ({
     shell,
 }) => {
     const [server] = servers;
-    const page = await wait_for_page(app, server!.url);
+    const page = await page_helpers.wait_for_page(app, server!.url);
     server!.status = 503;
     await page.reload();
     const problem = shell.getByRole("heading", {name: "Server error"});
@@ -236,7 +229,7 @@ test("marks an organization with a problem while the window shows it", async ({
 
 test("helps to find out why a page cannot load", async ({app, servers, shell}) => {
     const {url} = servers[0]!;
-    const page = await wait_for_page(app, url);
+    const page = await page_helpers.wait_for_page(app, url);
     servers[0]!.status = 503;
     await page.reload();
     await expect(shell.getByRole("heading", {name: "Server error"})).toBeVisible();
@@ -294,7 +287,7 @@ test("shows the version in the help menu", async ({app}) => {
 });
 
 test("opens the settings, and brings back the list of organizations", async ({app, shell}) => {
-    await record_window_shown(app);
+    await stand_ins.record_window_shown(app);
     await click_menu_item(app, "App settings");
     const checkbox = shell.getByLabel("Show the organization list");
     await checkbox.click();
@@ -312,7 +305,7 @@ test("opens the settings, and brings back the list of organizations", async ({ap
 });
 
 test("opens the settings even if the shell is still starting", async ({app, shell}) => {
-    await record_window_shown(app);
+    await stand_ins.record_window_shown(app);
     await expect(shell.getByRole("button", {name: "First"})).toBeVisible();
     const state = await shell.evaluate(async () => desktop_app.get_state());
     await app.evaluate(({BrowserWindow, Menu}, saved_state) => {
@@ -332,12 +325,12 @@ test("opens the settings even if the shell is still starting", async ({app, shel
 
 test("zooms and reloads only the active organization", async ({app, servers}) => {
     const [first_page, second_page] = await Promise.all(
-        servers.map(async (server) => wait_for_page(app, server.url)),
+        servers.map(async (server) => page_helpers.wait_for_page(app, server.url)),
     );
     const zoom_levels = async (): Promise<number[]> =>
         Promise.all(
             servers.slice(0, 2).map(async ({url}) => {
-                const web_contents = await get_web_contents(app, url);
+                const web_contents = await page_helpers.get_web_contents(app, url);
                 return web_contents.evaluate((contents) => contents.getZoomLevel());
             }),
         );
@@ -437,9 +430,9 @@ test("hides the menu bar in full screen", async ({app, shell}) => {
 
 test("zooms with Ctrl and the mouse wheel", async ({app, servers}) => {
     const {url} = servers[0]!;
-    await wait_for_page(app, url);
+    await page_helpers.wait_for_page(app, url);
     // On macOS, the mouse wheel of Playwright does not cause this event.
-    const web_contents = await get_web_contents(app, url);
+    const web_contents = await page_helpers.get_web_contents(app, url);
     const zoom_level = await web_contents.evaluate((contents) => {
         contents.emit("zoom-changed", {}, "in");
         contents.emit("zoom-changed", {}, "in");
@@ -450,8 +443,10 @@ test("zooms with Ctrl and the mouse wheel", async ({app, servers}) => {
 });
 
 test("passes commands to the web app of the active organization", async ({app, servers}) => {
-    const pages = await Promise.all(servers.map(async ({url}) => wait_for_page(app, url)));
-    await record_window_shown(app);
+    const pages = await Promise.all(
+        servers.map(async ({url}) => page_helpers.wait_for_page(app, url)),
+    );
+    await stand_ins.record_window_shown(app);
     for (const page of pages) {
         await page.evaluate(() => {
             for (const command of ["logout", "show-keyboard-shortcuts"]) {
@@ -479,7 +474,7 @@ test("reloads an organization while the shell explains a problem", async ({
     servers,
 }) => {
     const [server] = servers;
-    const page = await wait_for_page(app, server!.url);
+    const page = await page_helpers.wait_for_page(app, server!.url);
     await wait_for_open_page(app);
     server!.status = 503;
     await page.reload();
@@ -495,14 +490,14 @@ test("reloads an organization while the shell explains a problem", async ({
     await click_menu_item(app, "Reload");
     await expect(problem).toBeHidden();
 
-    await record_window_shown(app);
+    await stand_ins.record_window_shown(app);
     await click_menu_item(app, "App settings");
     await expect.poll(async () => get_menu_item(app, "Reload")).toMatchObject({enabled: false});
 });
 
 test("goes back and forward in the history of the active organization", async ({app, servers}) => {
     const [first_page, second_page] = await Promise.all(
-        servers.map(async ({url}) => wait_for_page(app, url)),
+        servers.map(async ({url}) => page_helpers.wait_for_page(app, url)),
     );
     for (const page of [first_page!, second_page!]) {
         await page.evaluate(() => {
@@ -519,7 +514,7 @@ test("goes back and forward in the history of the active organization", async ({
 
 test("opens the website's pages about the app in the browser", async ({app}) => {
     await wait_for_open_page(app);
-    const opened_links = await record_opened_links(app);
+    const opened_links = await stand_ins.record_opened_links(app);
     for (const label of ["Release notes", "Help center", "Report an issue"]) {
         await click_menu_item(app, label);
     }
@@ -536,7 +531,7 @@ test("opens the website's pages about the app in the browser", async ({app}) => 
 for (const label of ["Reload", "Hard reload"]) {
     test(`keeps what the user has typed: ${label}`, async ({app, servers}) => {
         const [server] = servers;
-        const page = await wait_for_page(app, server!.url);
+        const page = await page_helpers.wait_for_page(app, server!.url);
         server!.page_html = PAGE_WITH_DRAFT;
         await page.reload();
         await page.getByRole("textbox").fill("A draft");

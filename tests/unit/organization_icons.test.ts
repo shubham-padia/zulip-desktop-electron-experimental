@@ -8,7 +8,7 @@ import {JsonFile} from "../../src/main/json_file.ts";
 import {OrganizationIcons} from "../../src/main/organization_icons.ts";
 import {OrganizationStore} from "../../src/main/organization_store.ts";
 
-import {make_server_settings} from "./lib/example_organizations.ts";
+import * as example_organizations from "./lib/example_organizations.ts";
 import {make_temporary_directory} from "./lib/temporary_directory.ts";
 
 const FIRST_ICON = "https://chat.example.com/icon.png?version=1";
@@ -19,7 +19,7 @@ function set_up(t: TestContext): {directory: string; organizations: Organization
     const organizations = new OrganizationStore(
         new JsonFile(path.join(directory, "organizations.json")),
     );
-    organizations.add(make_server_settings({icon_url: FIRST_ICON}));
+    organizations.add(example_organizations.make_server_settings({icon_url: FIRST_ICON}));
     return {directory: path.join(directory, "icons"), organizations};
 }
 
@@ -94,7 +94,9 @@ test("gets an icon again after a full disk left a part of it", async (t) => {
 test("starts with an old icon that it cannot delete", (t) => {
     t.mock.method(console, "error", () => undefined);
     const {directory, organizations} = set_up(t);
-    organizations.add(make_server_settings({name: "No icon", icon_url: null}));
+    organizations.add(
+        example_organizations.make_server_settings({name: "No icon", icon_url: null}),
+    );
     // Only a folder needs another way to delete it.
     fs.mkdirSync(path.join(directory, "old.png"), {recursive: true});
     const icons = new OrganizationIcons({directory, organizations, fetch: no_network});

@@ -8,12 +8,8 @@ import type {ElectronApplication, Page} from "@playwright/test";
 import {isolate} from "../../src/shared/i18n.ts";
 
 import {test as base, delete_directory, expect} from "./lib/fixtures.ts";
-import {get_web_contents, wait_for_page, wait_for_shown_page} from "./lib/page_helpers.ts";
-import {
-    answer_file_dialogs,
-    pretend_window_is_focused,
-    record_system_notifications,
-} from "./lib/stand_ins.ts";
+import * as page_helpers from "./lib/page_helpers.ts";
+import * as stand_ins from "./lib/stand_ins.ts";
 
 const test = base.extend<{download_directory: string}>({
     // eslint-disable-next-line no-empty-pattern -- Playwright needs this.
@@ -26,7 +22,7 @@ const test = base.extend<{download_directory: string}>({
         await use({download_directory});
     },
     async app({app}, use) {
-        await pretend_window_is_focused(app);
+        await stand_ins.pretend_window_is_focused(app);
         await use(app);
     },
 });
@@ -50,7 +46,7 @@ async function answer_download_questions(
     app: ElectronApplication,
     organization_url: string,
 ): Promise<{default_paths: () => Promise<string[]>; titles: () => Promise<string[]>}> {
-    const web_contents = await get_web_contents(app, organization_url);
+    const web_contents = await page_helpers.get_web_contents(app, organization_url);
     const record = await web_contents.evaluateHandle((contents) => {
         const questions: {default_path: string; title: string}[] = [];
         contents.session.on("will-download", (event, item) => {
@@ -92,8 +88,8 @@ test("downloads files with the same name at the same time", async ({
     const [server] = servers;
     server!.files.set(UPLOAD_PATH, "first");
     server!.files.set(OTHER_UPLOAD_PATH, "second");
-    await record_system_notifications(app);
-    const page = await wait_for_shown_page(app, server!.url);
+    await stand_ins.record_system_notifications(app);
+    const page = await page_helpers.wait_for_shown_page(app, server!.url);
     await open_uploads(page, [UPLOAD_PATH, OTHER_UPLOAD_PATH]);
     await expect.poll(async () => read_files(download_directory)).toEqual(["first", "second"]);
 });
@@ -107,8 +103,8 @@ test("keeps files whose names only differ in case apart", async ({
     server!.files.set(UPLOAD_PATH, "first");
     server!.files.set(OTHER_UPLOAD_PATH, "second");
     server!.file_names.set(OTHER_UPLOAD_PATH, "REPORT.txt");
-    await record_system_notifications(app);
-    const page = await wait_for_shown_page(app, server!.url);
+    await stand_ins.record_system_notifications(app);
+    const page = await page_helpers.wait_for_shown_page(app, server!.url);
     await open_uploads(page, [UPLOAD_PATH, OTHER_UPLOAD_PATH]);
     await expect.poll(async () => read_files(download_directory)).toEqual(["first", "second"]);
 });
@@ -132,8 +128,8 @@ test.describe("without a usable folder", () => {
             const [server] = servers;
             server!.files.set(UPLOAD_PATH, "content");
             await fs.chmod(download_directory, 0o500);
-            await record_system_notifications(app);
-            const page = await wait_for_shown_page(app, server!.url);
+            await stand_ins.record_system_notifications(app);
+            const page = await page_helpers.wait_for_shown_page(app, server!.url);
             await open_uploads(page, [UPLOAD_PATH]);
             await expect.poll(async () => read_files(default_directory)).toEqual(["content"]);
         },
@@ -147,8 +143,8 @@ test.describe("without a usable folder", () => {
             await shell.evaluate(async () =>
                 desktop_app.update_settings({download_directory: "."}),
             );
-            await record_system_notifications(app);
-            const page = await wait_for_shown_page(app, server!.url);
+            await stand_ins.record_system_notifications(app);
+            const page = await page_helpers.wait_for_shown_page(app, server!.url);
             await open_uploads(page, [UPLOAD_PATH]);
             await expect.poll(async () => read_files(default_directory)).toEqual(["content"]);
         },
@@ -159,8 +155,8 @@ test("macOS checks downloaded programs", async ({app, servers, download_director
     test.skip(process.platform !== "darwin");
     const [server] = servers;
     server!.files.set(UPLOAD_PATH, "content");
-    await record_system_notifications(app);
-    const page = await wait_for_shown_page(app, server!.url);
+    await stand_ins.record_system_notifications(app);
+    const page = await page_helpers.wait_for_shown_page(app, server!.url);
     await open_uploads(page, [UPLOAD_PATH]);
     await expect.poll(async () => read_files(download_directory)).toEqual(["content"]);
     await expect
@@ -172,8 +168,8 @@ test("Windows checks downloaded programs", async ({app, servers, download_direct
     test.skip(process.platform !== "win32");
     const [server] = servers;
     server!.files.set(UPLOAD_PATH, "content");
-    const notifications = await record_system_notifications(app);
-    const page = await wait_for_shown_page(app, server!.url);
+    const notifications = await stand_ins.record_system_notifications(app);
+    const page = await page_helpers.wait_for_shown_page(app, server!.url);
     await open_uploads(page, [UPLOAD_PATH]);
     // Windows adds the mark after the content, so wait for the whole download.
     await expect.poll(notifications.shown).toMatchObject([{title: "Download complete"}]);
@@ -189,9 +185,9 @@ test("asks where to save a file", async ({app, servers, shell, download_director
     );
     const [server] = servers;
     server!.files.set(UPLOAD_PATH, "content");
-    const page = await wait_for_shown_page(app, server!.url);
+    const page = await page_helpers.wait_for_shown_page(app, server!.url);
     const questions = await answer_download_questions(app, server!.url);
-    await record_system_notifications(app);
+    await stand_ins.record_system_notifications(app);
     await open_uploads(page, [UPLOAD_PATH]);
     await expect.poll(async () => read_files(download_directory)).toEqual(["content"]);
     const [default_path] = await questions.default_paths();
@@ -201,7 +197,7 @@ test("asks where to save a file", async ({app, servers, shell, download_director
 test("shows a downloaded file in its folder", async ({app, servers, download_directory}) => {
     const [server] = servers;
     server!.files.set(UPLOAD_PATH, "content");
-    const notifications = await record_system_notifications(app);
+    const notifications = await stand_ins.record_system_notifications(app);
     const revealed_files = await app.evaluateHandle(({shell}) => {
         const file_paths: string[] = [];
         shell.showItemInFolder = (file_path) => {
@@ -209,7 +205,7 @@ test("shows a downloaded file in its folder", async ({app, servers, download_dir
         };
         return file_paths;
     });
-    const page = await wait_for_shown_page(app, server!.url);
+    const page = await page_helpers.wait_for_shown_page(app, server!.url);
     await open_uploads(page, [UPLOAD_PATH]);
     await expect.poll(notifications.shown).toHaveLength(1);
     const [file_name] = await fs.readdir(download_directory);
@@ -226,7 +222,7 @@ test("shows a downloaded file in its folder", async ({app, servers, download_dir
 test("plays a sound after a download, unless sounds are off", async ({app, servers, shell}) => {
     const [server] = servers;
     server!.files.set(UPLOAD_PATH, "content");
-    const notifications = await record_system_notifications(app);
+    const notifications = await stand_ins.record_system_notifications(app);
     const played_sounds = await shell.evaluateHandle(() => {
         const urls: string[] = [];
         // eslint-disable-next-line @typescript-eslint/unbound-method -- It is called with a "this" below.
@@ -237,7 +233,7 @@ test("plays a sound after a download, unless sounds are off", async ({app, serve
         };
         return urls;
     });
-    const page = await wait_for_shown_page(app, server!.url);
+    const page = await page_helpers.wait_for_shown_page(app, server!.url);
     await open_uploads(page, [UPLOAD_PATH]);
     await expect
         .poll(async () => played_sounds.jsonValue())
@@ -257,8 +253,8 @@ test("says when a download fails, and leaves no file", async ({
     const [server] = servers;
     server!.files.set(UPLOAD_PATH, "content");
     server!.is_cutting_off_files = true;
-    const notifications = await record_system_notifications(app);
-    const page = await wait_for_shown_page(app, server!.url);
+    const notifications = await stand_ins.record_system_notifications(app);
+    const page = await page_helpers.wait_for_shown_page(app, server!.url);
     await open_uploads(page, [UPLOAD_PATH]);
     await expect.poll(notifications.shown).toEqual([
         {
@@ -281,8 +277,8 @@ test("does not save the login page instead of a file", async ({
     server!.files.set("/login/", "Log in");
     server!.redirects.set("/login/", server!.url.replace("localhost", "127.0.0.1") + "/sso");
     server!.files.set("/sso", "Log in");
-    const notifications = await record_system_notifications(app);
-    const page = await wait_for_shown_page(app, server!.url);
+    const notifications = await stand_ins.record_system_notifications(app);
+    const page = await page_helpers.wait_for_shown_page(app, server!.url);
     await open_uploads(page, [UPLOAD_PATH]);
     await expect
         .poll(notifications.shown)
@@ -296,9 +292,9 @@ test("the user chooses the download folder in a dialog", async ({app, shell}) =>
         const {settings} = await shell.evaluate(async () => desktop_app.get_state());
         return settings.download_directory;
     };
-    await answer_file_dialogs(app, "/chosen");
+    await stand_ins.answer_file_dialogs(app, "/chosen");
     expect(await chosen_directory()).toBe("/chosen");
-    await answer_file_dialogs(app, null);
+    await stand_ins.answer_file_dialogs(app, null);
     expect(await chosen_directory()).toBe("/chosen");
 });
 
@@ -316,9 +312,9 @@ test.describe("asks before it saves a file", () => {
     test("that is not an upload", async ({app, servers}) => {
         const [server] = servers;
         server!.files.set("/other/report.txt", "content");
-        const page = await wait_for_shown_page(app, server!.url);
+        const page = await page_helpers.wait_for_shown_page(app, server!.url);
         const questions = await answer_download_questions(app, server!.url);
-        await record_system_notifications(app);
+        await stand_ins.record_system_notifications(app);
         await click_link(page, "/other/report.txt");
         await expect.poll(questions.default_paths).toHaveLength(1);
     });
@@ -326,9 +322,9 @@ test.describe("asks before it saves a file", () => {
     // The web app offers the settings of a bot, with its key, as such a link.
     test("without showing the secrets in its address", async ({app, servers}) => {
         const [server] = servers;
-        const page = await wait_for_shown_page(app, server!.url);
+        const page = await page_helpers.wait_for_shown_page(app, server!.url);
         const questions = await answer_download_questions(app, server!.url);
-        await record_system_notifications(app);
+        await stand_ins.record_system_notifications(app);
         await page.evaluate(() => {
             const link = document.createElement("a");
             link.href = "data:application/octet-stream,key=secret";
@@ -347,9 +343,9 @@ test.describe("asks before it saves a file", () => {
         const [server] = servers;
         server!.files.set("/other/long", "content");
         server!.file_names.set("/other/long", `${"a".repeat(280)}.pdf`);
-        const page = await wait_for_shown_page(app, server!.url);
+        const page = await page_helpers.wait_for_shown_page(app, server!.url);
         const questions = await answer_download_questions(app, server!.url);
-        await record_system_notifications(app);
+        await stand_ins.record_system_notifications(app);
         await click_link(page, "/other/long");
         await expect.poll(questions.default_paths).toHaveLength(1);
         const [default_path] = await questions.default_paths();
@@ -372,9 +368,9 @@ test.describe("asks before it saves a file", () => {
         await app.evaluate(({app}, file_path) => {
             app.setPath("downloads", file_path);
         }, not_a_folder);
-        const page = await wait_for_shown_page(app, server!.url);
+        const page = await page_helpers.wait_for_shown_page(app, server!.url);
         const questions = await answer_download_questions(app, server!.url);
-        await record_system_notifications(app);
+        await stand_ins.record_system_notifications(app);
         await open_uploads(page, [UPLOAD_PATH]);
         await expect
             .poll(questions.default_paths)
@@ -391,9 +387,9 @@ test.describe("asks before it saves a file", () => {
         for (const upload_path of paths) {
             server!.files.set(upload_path, "content");
         }
-        const page = await wait_for_shown_page(app, server!.url);
+        const page = await page_helpers.wait_for_shown_page(app, server!.url);
         const questions = await answer_download_questions(app, server!.url);
-        await record_system_notifications(app);
+        await stand_ins.record_system_notifications(app);
         await open_uploads(page, paths);
         await expect.poll(questions.default_paths).toHaveLength(1);
         await expect.poll(async () => read_files(download_directory)).toHaveLength(11);
@@ -406,9 +402,9 @@ test.describe("asks before it saves a file", () => {
         // Chromium reads this much of a file before it starts the download.
         server.files.set("/first.txt", "content".repeat(1000));
         server.files_gate = answer;
-        const page = await wait_for_shown_page(app, server.url);
+        const page = await page_helpers.wait_for_shown_page(app, server.url);
         // Acts like a dialog for the first file that stays open.
-        const web_contents = await get_web_contents(app, server.url);
+        const web_contents = await page_helpers.get_web_contents(app, server.url);
         const record = await web_contents.evaluateHandle((contents) => {
             const new_record = {ignored_count: 0, question_count: 0};
             contents.session.on("will-download", (event, item) => {
@@ -427,7 +423,7 @@ test.describe("asks before it saves a file", () => {
             });
             return new_record;
         });
-        await record_system_notifications(app);
+        await stand_ins.record_system_notifications(app);
         const download_small_file = async (): Promise<void> =>
             page.evaluate(() => {
                 const link = document.createElement("a");
@@ -458,9 +454,9 @@ test.describe("asks before it saves a file", () => {
         app_errors.expect("Ignoring a download, because the page asks for too many.");
         const [server] = servers;
         server!.files.set("/other/report.txt", "content");
-        const page = await wait_for_shown_page(app, server!.url);
+        const page = await page_helpers.wait_for_shown_page(app, server!.url);
         // Acts like a dialog that the user cancels.
-        const web_contents = await get_web_contents(app, server!.url);
+        const web_contents = await page_helpers.get_web_contents(app, server!.url);
         const record = await web_contents.evaluateHandle((contents) => {
             const new_record = {ignored_count: 0, question_count: 0};
             contents.session.on("will-download", (event, item) => {
@@ -497,9 +493,9 @@ test.describe("asks before it saves a file", () => {
             link.href = "${server!.url}${UPLOAD_PATH}";
             link.click();
         </script>`;
-        const page = await wait_for_shown_page(app, server!.url);
+        const page = await page_helpers.wait_for_shown_page(app, server!.url);
         const questions = await answer_download_questions(app, server!.url);
-        await record_system_notifications(app);
+        await stand_ins.record_system_notifications(app);
         await page.evaluate((url) => {
             const frame = document.createElement("iframe");
             frame.src = url;
@@ -517,7 +513,7 @@ test.describe("ignores a download", () => {
         app: ElectronApplication,
         organization_url: string,
     ): Promise<() => Promise<number>> {
-        const web_contents = await get_web_contents(app, organization_url);
+        const web_contents = await page_helpers.get_web_contents(app, organization_url);
         const record = await web_contents.evaluateHandle((contents) => {
             const new_record = {ignored_count: 0};
             contents.session.on("will-download", (event) => {
@@ -533,9 +529,9 @@ test.describe("ignores a download", () => {
         const server = servers[1]!;
         server.files.set(UPLOAD_PATH, "content");
         server.files.set("/advertisement", "content");
-        const page = await wait_for_page(app, server.url);
+        const page = await page_helpers.wait_for_page(app, server.url);
         const ignored_count = await record_ignored_downloads(app, server.url);
-        const notifications = await record_system_notifications(app);
+        const notifications = await stand_ins.record_system_notifications(app);
         await page.evaluate(() => {
             window.location.assign("/advertisement");
         });
@@ -557,9 +553,9 @@ test.describe("ignores a download", () => {
         app_errors.expect("Ignoring a download that nobody clicked.");
         const [server] = servers;
         server!.files.set(UPLOAD_PATH, "content");
-        const page = await wait_for_shown_page(app, server!.url);
+        const page = await page_helpers.wait_for_shown_page(app, server!.url);
         const ignored_count = await record_ignored_downloads(app, server!.url);
-        await record_system_notifications(app);
+        await stand_ins.record_system_notifications(app);
         await app.evaluate(({BrowserWindow}) => {
             BrowserWindow.getAllWindows()[0]!.isFocused = () => false;
         });

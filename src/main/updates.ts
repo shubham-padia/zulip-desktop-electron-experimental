@@ -6,7 +6,7 @@ import {autoUpdater} from "electron-updater";
 
 import {open_in_browser} from "./external_browser.ts";
 import {JsonFile} from "./json_file.ts";
-import {make_message_dialog, wait_for_focus} from "./message_dialog.ts";
+import * as message_dialog from "./message_dialog.ts";
 import type {OrganizationPages} from "./organization_pages.ts";
 import type {SettingsStore} from "./settings_store.ts";
 import {follow_renamed_app_image} from "./start_at_login.ts";
@@ -54,9 +54,9 @@ export function start_updates({
         history,
         app_version: app.getVersion(),
         show_notification: show_system_notification,
-        show_dialog: make_message_dialog(window, dialog),
+        show_dialog: message_dialog.make_message_dialog(window, dialog),
         open_link: open_in_browser,
-        wait_for_user: async () => wait_for_focus(window),
+        wait_for_user: async () => message_dialog.wait_for_focus(window),
     });
     return {updater, messages};
 }

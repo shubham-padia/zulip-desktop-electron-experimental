@@ -8,7 +8,7 @@ import {$t} from "../../shared/i18n.ts";
 import type {Settings, SettingsChanges} from "../../shared/settings.ts";
 import type {ShellState} from "../../shared/shell_ipc.ts";
 import {redraw} from "../redraw.ts";
-import {change_settings} from "../requests.ts";
+import * as requests from "../requests.ts";
 
 import {type SettingsIconName, render_settings_icon} from "./icons.ts";
 import type {SectionId} from "./settings_state.ts";
@@ -208,7 +208,10 @@ export function build_checkbox_row(
                     @change=${({currentTarget: input}: Event) => {
                         if (input instanceof HTMLInputElement) {
                             const new_value = input.checked !== is_inverted;
-                            change_settings({...other_changes?.(new_value), [name]: new_value});
+                            requests.change_settings({
+                                ...other_changes?.(new_value),
+                                [name]: new_value,
+                            });
                         }
                     }}
                 /><i>${render_settings_icon("check")}</i

@@ -2,12 +2,7 @@ import assert from "node:assert/strict";
 import {EventEmitter} from "node:events";
 import {test} from "node:test";
 
-import {
-    ask_user,
-    isolate_in_dialog,
-    make_message_dialog,
-    wait_for_focus,
-} from "../../src/main/message_dialog.ts";
+import * as message_dialog from "../../src/main/message_dialog.ts";
 import {isolate} from "../../src/shared/i18n.ts";
 
 class FakeWindow extends EventEmitter {
@@ -29,7 +24,7 @@ test("Escape never agrees, and Enter only right after a click", async (t) => {
         checkboxChecked: false,
     }));
     const window = new FakeWindow();
-    const show_dialog = make_message_dialog(window, {showMessageBox}, "win32");
+    const show_dialog = message_dialog.make_message_dialog(window, {showMessageBox}, "win32");
     async function show(is_expected: boolean): Promise<number> {
         return show_dialog({message: "", detail: "", buttons: ["Install", "Later"], is_expected});
     }
@@ -55,8 +50,8 @@ test("the button that refuses comes first on Linux", async (t) => {
     // Presses the button on the left.
     const show = t.mock.fn(async (_options: unknown) => ({response: 0, checkboxChecked: false}));
     const question = {message: "", buttons: ["Disconnect", "Cancel"], default_button: 1};
-    assert.equal(await ask_user(show, question, "linux"), 1);
-    assert.equal(await ask_user(show, question, "win32"), 0);
+    assert.equal(await message_dialog.ask_user(show, question, "linux"), 1);
+    assert.equal(await message_dialog.ask_user(show, question, "win32"), 0);
     assert.partialDeepStrictEqual(
         show.mock.calls.map((call) => call.arguments[0]),
         [
@@ -68,16 +63,16 @@ test("the button that refuses comes first on Linux", async (t) => {
 
 test("waits until the user is in the window", async () => {
     const window = new FakeWindow();
-    const focused = wait_for_focus(window);
+    const focused = message_dialog.wait_for_focus(window);
     assert.equal(window.listenerCount("focus"), 1);
     window.emit("focus");
     await focused;
     window.is_focused = true;
-    await wait_for_focus(window);
+    await message_dialog.wait_for_focus(window);
 });
 
 test("a name in a dialog has no boxes around it on Windows", () => {
     const name = `${isolate("זוליפ")} (${isolate("Ada")})`;
-    assert.equal(isolate_in_dialog(name, "win32"), "זוליפ (Ada)");
-    assert.equal(isolate_in_dialog(name, "darwin"), isolate(name));
+    assert.equal(message_dialog.isolate_in_dialog(name, "win32"), "זוליפ (Ada)");
+    assert.equal(message_dialog.isolate_in_dialog(name, "darwin"), isolate(name));
 });

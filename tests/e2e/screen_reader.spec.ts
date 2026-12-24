@@ -1,8 +1,8 @@
 import type {Page} from "@playwright/test";
 
 import {expect, test} from "./lib/fixtures.ts";
-import {wait_for_page, wait_for_shown_page} from "./lib/page_helpers.ts";
-import {show_state} from "./lib/stand_ins.ts";
+import * as page_helpers from "./lib/page_helpers.ts";
+import * as stand_ins from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["Broken", "Working"]});
 
@@ -26,19 +26,19 @@ test("a screen reader on Linux says every message of the shell once", async ({
     servers,
 }) => {
     test.skip(process.platform !== "linux", "other screen readers follow the live regions");
-    await wait_for_shown_page(app, servers[0]!.url);
+    await page_helpers.wait_for_shown_page(app, servers[0]!.url);
     const announcements = await record_announcements(shell);
     await shell.getByRole("button", {name: "Working"}).focus();
     await shell.keyboard.press("Alt+ArrowUp");
     await expect.poll(announcements).toEqual([expect.stringMatching(/Working.: position 1 of 2$/)]);
     await expect(shell.locator(".rail [aria-live]")).toHaveAttribute("aria-live", "off");
 
-    await show_state(app, shell, {save_failure: {reason: "failed"}});
+    await stand_ins.show_state(app, shell, {save_failure: {reason: "failed"}});
     await expect(shell.getByRole("alert")).toBeVisible();
     await expect.poll(announcements).toHaveLength(2);
     expect((await announcements())[1]).toMatch(/^Zulip couldn't save your last change\./);
 
-    await show_state(app, shell, {save_failure: null});
+    await stand_ins.show_state(app, shell, {save_failure: null});
     await shell.getByRole("button", {name: "Add organization"}).click();
     await shell.getByLabel("Organization URL").fill("iago@example.com");
     await shell.keyboard.press("Enter");
@@ -56,14 +56,14 @@ test("a screen reader on macOS only gets the page on screen", async ({app, shell
                 .map((view) => view.webContents.getURL()),
         );
     const pages = [
-        await wait_for_page(app, servers[0]!.url),
-        await wait_for_page(app, servers[1]!.url),
+        await page_helpers.wait_for_page(app, servers[0]!.url),
+        await page_helpers.wait_for_page(app, servers[1]!.url),
     ];
-    await wait_for_shown_page(app, servers[0]!.url);
+    await page_helpers.wait_for_shown_page(app, servers[0]!.url);
     expect(await urls_in_window()).toEqual([pages[0]!.url()]);
 
     await shell.getByRole("button", {name: "Working"}).click();
-    await wait_for_shown_page(app, servers[1]!.url);
+    await page_helpers.wait_for_shown_page(app, servers[1]!.url);
     expect(await urls_in_window()).toEqual([pages[1]!.url()]);
 
     await shell.getByRole("button", {name: "Settings", exact: true}).click();
@@ -81,11 +81,11 @@ test("a screen reader says what is wrong with the organization that opens", asyn
     servers,
 }) => {
     const [broken_server, working_server] = servers;
-    const broken_page = await wait_for_page(app, broken_server!.url);
+    const broken_page = await page_helpers.wait_for_page(app, broken_server!.url);
     const broken_button = shell.getByRole("button", {name: "Broken"});
     const working_button = shell.getByRole("button", {name: "Working"});
     await working_button.click();
-    await wait_for_shown_page(app, working_server!.url);
+    await page_helpers.wait_for_shown_page(app, working_server!.url);
     await broken_server!.stop();
     await broken_page.evaluate(() => {
         window.location.reload();

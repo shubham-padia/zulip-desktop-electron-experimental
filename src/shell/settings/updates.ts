@@ -4,15 +4,10 @@ import {ifDefined} from "lit-html/directives/if-defined.js";
 import {$t} from "../../shared/i18n.ts";
 import type {ShellState} from "../../shared/shell_ipc.ts";
 import {DOWNLOAD_URL} from "../../shared/update.ts";
-import {run_in_background} from "../requests.ts";
+import * as requests from "../requests.ts";
 
-import {
-    type Row,
-    type Section,
-    build_checkbox_row,
-    build_setting_row,
-    render_result_text,
-} from "./setting_rows.ts";
+import * as setting_rows from "./setting_rows.ts";
+import type {Row, Section} from "./setting_rows.ts";
 
 export function build_updates_section(state: ShellState): Section {
     // A copy of the app that somebody built from the source has no updates.
@@ -34,7 +29,7 @@ export function build_updates_section(state: ShellState): Section {
 function build_choice_rows(state: ShellState): Row[] {
     const {settings, locked_settings, updated_by_package_manager} = state;
     return [
-        build_checkbox_row(state, "auto_update", {
+        setting_rows.build_checkbox_row(state, "auto_update", {
             label: updated_by_package_manager
                 ? $t({defaultMessage: "Tell me about new versions"})
                 : $t({defaultMessage: "Install updates automatically"}),
@@ -42,7 +37,7 @@ function build_choice_rows(state: ShellState): Row[] {
             other_changes: (is_on) =>
                 is_on || locked_settings.includes("beta_updates") ? {} : {beta_updates: false},
         }),
-        build_checkbox_row(state, "beta_updates", {
+        setting_rows.build_checkbox_row(state, "beta_updates", {
             label: $t({defaultMessage: "Get beta versions"}),
             hint: $t({defaultMessage: "New features sooner, with more bugs."}),
             is_available: settings.auto_update,
@@ -56,13 +51,13 @@ function build_version_row(state: ShellState): Row {
         update.status === "failed" ||
         update.status === "download_failed" ||
         update.status === "install_failed";
-    return build_setting_row({
+    return setting_rows.build_setting_row({
         id: "app-version",
         label: $t({defaultMessage: "Zulip {version}"}, {version: app_version}),
         control:
             update.status === "unavailable"
                 ? nothing
-                : html`${render_update_button(state)}${render_result_text(describe_update(state), {is_failed})}`,
+                : html`${render_update_button(state)}${setting_rows.render_result_text(describe_update(state), {is_failed})}`,
         below: is_failed
             ? html`<p class="below">
                   <a href=${DOWNLOAD_URL} target="_blank" rel="noreferrer"
@@ -118,7 +113,7 @@ function render_button({
         aria-disabled=${ifDefined(is_busy ? "true" : undefined)}
         @click=${() => {
             if (!is_busy) {
-                run_in_background(on_click());
+                requests.run_in_background(on_click());
             }
         }}
     >

@@ -19,11 +19,11 @@ import {join_menu_groups} from "./menu_groups.ts";
 import {escape_menu_label} from "./menu_label.ts";
 import type {OrganizationPages} from "./organization_pages.ts";
 import type {OrganizationStore} from "./organization_store.ts";
-import {reset_zoom, zoom_in, zoom_out} from "./page_zoom.ts";
+import * as page_zoom from "./page_zoom.ts";
 import type {SettingsStore} from "./settings_store.ts";
-import {send_shell_command} from "./shell_ipc.ts";
+import * as shell_ipc from "./shell_ipc.ts";
 import type {UpdateMessages} from "./update_messages.ts";
-import {show_window} from "./window_visibility.ts";
+import * as window_visibility from "./window_visibility.ts";
 
 type MenuContext = {
     window: BrowserWindow;
@@ -148,8 +148,8 @@ function get_app_items(context: MenuContext): MenuItemConstructorOptions[] {
             label: $t({defaultMessage: "Add organization"}),
             accelerator: "CommandOrControl+Shift+N",
             click() {
-                show_window(window);
-                send_shell_command(window.webContents, "add_organization");
+                window_visibility.show_window(window);
+                shell_ipc.send_shell_command(window.webContents, "add_organization");
             },
         },
         {
@@ -161,8 +161,8 @@ function get_app_items(context: MenuContext): MenuItemConstructorOptions[] {
             label: $t({defaultMessage: "App settings"}),
             accelerator: "CommandOrControl+,",
             click() {
-                show_window(window);
-                send_shell_command(window.webContents, "open_settings");
+                window_visibility.show_window(window);
+                shell_ipc.send_shell_command(window.webContents, "open_settings");
             },
         },
         {
@@ -203,8 +203,8 @@ function build_web_app_item(
         label,
         enabled: pages.open_page !== undefined,
         click() {
-            show_window(window);
-            send_shell_command(window.webContents, "show_organization");
+            window_visibility.show_window(window);
+            shell_ipc.send_shell_command(window.webContents, "show_organization");
             pages.open_page?.send_command(command);
         },
     };
@@ -290,15 +290,19 @@ function get_zoom_items(context: MenuContext): MenuItemConstructorOptions[] {
     }
     return [
         ...add_extra_shortcuts(
-            zoom_item($t({defaultMessage: "Zoom in"}), "CommandOrControl+=", zoom_in),
+            zoom_item($t({defaultMessage: "Zoom in"}), "CommandOrControl+=", page_zoom.zoom_in),
             ["CommandOrControl+Plus", "CommandOrControl+numadd"],
         ),
         ...add_extra_shortcuts(
-            zoom_item($t({defaultMessage: "Zoom out"}), "CommandOrControl+-", zoom_out),
+            zoom_item($t({defaultMessage: "Zoom out"}), "CommandOrControl+-", page_zoom.zoom_out),
             ["CommandOrControl+numsub"],
         ),
         ...add_extra_shortcuts(
-            zoom_item($t({defaultMessage: "Actual size"}), "CommandOrControl+0", reset_zoom),
+            zoom_item(
+                $t({defaultMessage: "Actual size"}),
+                "CommandOrControl+0",
+                page_zoom.reset_zoom,
+            ),
             ["CommandOrControl+num0"],
         ),
     ];
@@ -323,7 +327,7 @@ function get_appearance_items(context: MenuContext): MenuItemConstructorOptions[
             accelerator: "F6",
             visible: false,
             click() {
-                send_shell_command(context.window.webContents, "switch_area");
+                shell_ipc.send_shell_command(context.window.webContents, "switch_area");
             },
         },
         ...(process.platform === "darwin"
@@ -344,7 +348,7 @@ function get_tools_items(context: MenuContext): MenuItemConstructorOptions[] {
                 label: $t({defaultMessage: "Check for updates"}),
                 enabled: context.update_messages !== undefined,
                 click() {
-                    show_window(context.window);
+                    window_visibility.show_window(context.window);
                     void context.update_messages?.check();
                 },
             },
@@ -477,8 +481,8 @@ function show_organization(
     organization_id: string,
 ): void {
     organizations.set_active(organization_id);
-    show_window(window);
-    send_shell_command(window.webContents, "show_organization");
+    window_visibility.show_window(window);
+    shell_ipc.send_shell_command(window.webContents, "show_organization");
     // It can be the one that is already open, while the rail has the keyboard.
     pages.focus_active_page();
 }

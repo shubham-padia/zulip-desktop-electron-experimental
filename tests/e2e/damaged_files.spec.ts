@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import {test as base, expect} from "./lib/fixtures.ts";
-import {read_start_messages} from "./lib/stand_ins.ts";
+import * as stand_ins from "./lib/stand_ins.ts";
 
 const test = base.extend<{damaged_file: string; damage: string; has_backup: boolean}>({
     damaged_file: ["organizations.json", {option: true}],
@@ -31,7 +31,7 @@ test.describe("with a damaged list", () => {
         app_errors.expect("organizations.json is damaged.");
         await expect(shell.getByRole("textbox")).toBeVisible();
         const state_directory = path.join(user_data_directory, "state");
-        expect(await read_start_messages(app)).toEqual([
+        expect(await stand_ins.read_start_messages(app)).toEqual([
             expect.objectContaining({
                 message: "Some of your organizations are missing",
                 detail: expect.stringContaining(state_directory),
@@ -50,7 +50,7 @@ test.describe("with a damaged list", () => {
             app_errors.expect("organizations.json is damaged.");
             app_errors.expect("Ignoring an organization that cannot be read.");
             const state_directory = path.join(user_data_directory, "state");
-            expect(await read_start_messages(app)).toEqual([
+            expect(await stand_ins.read_start_messages(app)).toEqual([
                 expect.objectContaining({message: "Some of your organizations are missing"}),
             ]);
             const content = await fs.readFile(
@@ -72,7 +72,7 @@ test.describe("with damaged settings", () => {
     }) => {
         app_errors.expect("settings.json is damaged.");
         const state_directory = path.join(user_data_directory, "state");
-        expect(await read_start_messages(app)).toEqual([
+        expect(await stand_ins.read_start_messages(app)).toEqual([
             expect.objectContaining({
                 message: "Some of your settings are lost",
                 detail: expect.stringContaining(state_directory),
@@ -89,7 +89,7 @@ test.describe("with damaged settings", () => {
         test("asks the user to check them", async ({app, user_data_directory, app_errors}) => {
             app_errors.expect("settings.json is damaged.");
             const state_directory = path.join(user_data_directory, "state");
-            expect(await read_start_messages(app)).toEqual([
+            expect(await stand_ins.read_start_messages(app)).toEqual([
                 expect.objectContaining({
                     message: "Check your settings",
                     detail: expect.stringContaining(state_directory),

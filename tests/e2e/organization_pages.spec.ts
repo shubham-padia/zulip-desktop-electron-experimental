@@ -1,19 +1,14 @@
 import type {ShellState} from "../../src/shared/shell_ipc.ts";
 
 import {expect, start_app, stop_app, test, test_switches} from "./lib/fixtures.ts";
-import {
-    crash_page,
-    get_web_contents,
-    wait_for_page,
-    wait_for_shown_page,
-} from "./lib/page_helpers.ts";
-import {pretend_window_is_focused, record_focus_calls} from "./lib/stand_ins.ts";
+import * as page_helpers from "./lib/page_helpers.ts";
+import * as stand_ins from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["First", "Second"]});
 
 test("switches between organizations that all stay open", async ({app, shell, servers}) => {
     const [first_page, second_page] = await Promise.all(
-        servers.map(async (server) => wait_for_page(app, server.url)),
+        servers.map(async (server) => page_helpers.wait_for_page(app, server.url)),
     );
     const first_button = shell.getByRole("button", {name: "First"});
     const second_button = shell.getByRole("button", {name: "Second"});
@@ -55,7 +50,7 @@ test("the title of the window says what is open", async ({app, shell}) => {
 
 test("a video in full screen covers the list of organizations", async ({app, servers}) => {
     const {url} = servers[0]!;
-    await wait_for_shown_page(app, url);
+    await page_helpers.wait_for_shown_page(app, url);
     // A real full screen would cover the screen of whoever runs the tests.
     const space_after = async (event: string): Promise<number[]> =>
         app.evaluate(
@@ -78,13 +73,13 @@ test("a video in full screen covers the list of organizations", async ({app, ser
 
 test("a video ends when the window leaves the full screen", async ({app, shell, servers}) => {
     const {url} = servers[0]!;
-    const page = await wait_for_shown_page(app, url);
+    const page = await page_helpers.wait_for_shown_page(app, url);
     await page.evaluate(() => {
         document.exitFullscreen = async () => {
             document.title = "Left the full screen";
         };
     });
-    const web_contents = await get_web_contents(app, url);
+    const web_contents = await page_helpers.get_web_contents(app, url);
     const emit_on_page = async (event: string): Promise<void> =>
         web_contents.evaluate((contents, event_name) => {
             contents.emit(event_name);
@@ -118,8 +113,8 @@ test("a video in full screen brings no notice about F11", async ({
     // The page does not really show a video.
     app_errors.expect("Could not end the full screen of a page.");
     const {url} = servers[0]!;
-    await wait_for_shown_page(app, url);
-    const web_contents = await get_web_contents(app, url);
+    await page_helpers.wait_for_shown_page(app, url);
+    const web_contents = await page_helpers.get_web_contents(app, url);
     // Linux sends the event of the window first, both for entering and leaving.
     const set_full_screen = async (
         is_full_screen: boolean,
@@ -161,7 +156,7 @@ test("a video in full screen brings no notice about F11", async ({
 test("organizations cannot read each other's data", async ({app, servers}) => {
     // Cookies ignore the port, so these servers would share them in one session.
     const [first_page, second_page] = await Promise.all(
-        servers.map(async (server) => wait_for_page(app, server.url)),
+        servers.map(async (server) => page_helpers.wait_for_page(app, server.url)),
     );
     await first_page!.evaluate(async () => cookieStore.set("session", "first"));
     expect(await first_page!.evaluate(async () => cookieStore.getAll())).toHaveLength(1);
@@ -184,9 +179,9 @@ test("the shell gets the keyboard when the page with the focus goes away", async
     shell,
     servers,
 }) => {
-    await wait_for_shown_page(app, servers[0]!.url);
+    await page_helpers.wait_for_shown_page(app, servers[0]!.url);
     // The window is hidden, so nothing in it really has the focus.
-    const web_contents = await get_web_contents(app, servers[0]!.url);
+    const web_contents = await page_helpers.get_web_contents(app, servers[0]!.url);
     const record = await app.evaluateHandle(({BrowserWindow}, contents) => {
         const new_record = {has_page_focus: true};
         contents.isFocused = () => new_record.has_page_focus;
@@ -200,8 +195,8 @@ test("the shell gets the keyboard when the page with the focus goes away", async
 });
 
 test("the page gets the keyboard when the user comes back", async ({app, shell, servers}) => {
-    await wait_for_page(app, servers[0]!.url);
-    const web_contents = await get_web_contents(app, servers[0]!.url);
+    await page_helpers.wait_for_page(app, servers[0]!.url);
+    const web_contents = await page_helpers.get_web_contents(app, servers[0]!.url);
     const count_focus_calls = async (): Promise<number> =>
         app.evaluate(({BrowserWindow}, contents) => {
             let count = 0;
@@ -221,9 +216,9 @@ test("the page gets the keyboard when the user comes back", async ({app, shell, 
 });
 
 test("the page gets the keyboard after a button of the shell", async ({app, shell, servers}) => {
-    const page = await wait_for_shown_page(app, servers[0]!.url);
-    await pretend_window_is_focused(app);
-    const focus_calls = await record_focus_calls(app, servers[0]!.url);
+    const page = await page_helpers.wait_for_shown_page(app, servers[0]!.url);
+    await stand_ins.pretend_window_is_focused(app);
+    const focus_calls = await stand_ins.record_focus_calls(app, servers[0]!.url);
     await shell.getByRole("button", {name: "First"}).click();
     await expect.poll(focus_calls).toBe(1);
     await shell.getByRole("button", {name: "Reload"}).click();
@@ -247,12 +242,12 @@ test("the page gets the keyboard after a button of the shell", async ({app, shel
 
 test("a hidden page gives the keyboard back to the page on screen", async ({app, servers}) => {
     const [first_server, second_server] = [servers[0]!, servers[1]!];
-    await wait_for_shown_page(app, first_server.url);
-    const page = await wait_for_page(app, second_server.url);
-    await pretend_window_is_focused(app);
-    const focus_calls = await record_focus_calls(app, first_server.url);
+    await page_helpers.wait_for_shown_page(app, first_server.url);
+    const page = await page_helpers.wait_for_page(app, second_server.url);
+    await stand_ins.pretend_window_is_focused(app);
+    const focus_calls = await stand_ins.record_focus_calls(app, first_server.url);
     // Electron says this on macOS when a page that crashed loads again.
-    const web_contents = await get_web_contents(app, second_server.url);
+    const web_contents = await page_helpers.get_web_contents(app, second_server.url);
     await web_contents.evaluate((contents) => {
         contents.isFocused = () => true;
     });
@@ -262,7 +257,7 @@ test("a hidden page gives the keyboard back to the page on screen", async ({app,
 
 test("notices a new name when a page loads", async ({app, shell, servers}) => {
     const [server] = servers;
-    const page = await wait_for_page(app, server!.url);
+    const page = await page_helpers.wait_for_page(app, server!.url);
     server!.realm_name = "Renamed";
     await page.reload();
     await expect(shell.getByRole("button", {name: "Renamed"})).toBeVisible();
@@ -281,7 +276,7 @@ test("follows a server that has moved to another address", async ({
 
     const app = await start_app(test_switches(user_data_directory));
     try {
-        const shell = await wait_for_page(app, "app://shell");
+        const shell = await page_helpers.wait_for_page(app, "app://shell");
         await expect
             .poll(async () =>
                 shell.evaluate(async () => (await desktop_app.get_state()).organizations[0]),
@@ -307,7 +302,7 @@ test("does not follow a server while the user writes", async ({
     start_server,
 }) => {
     const [old_server] = servers;
-    const page = await wait_for_page(app, old_server!.url);
+    const page = await page_helpers.wait_for_page(app, old_server!.url);
     const new_server = await start_server("Moved");
     const {promise: gate, resolve: open_gate} = Promise.withResolvers<undefined>();
     old_server!.settings_gate = gate;
@@ -322,11 +317,11 @@ test("does not follow a server while the user writes", async ({
     // Nothing that the user wrote is left after this.
     await page.reload();
     await expect(shell.getByRole("button", {name: "Moved"})).toBeVisible();
-    await wait_for_page(app, new_server.url);
+    await page_helpers.wait_for_page(app, new_server.url);
 });
 
 test("goes back in the history of an organization", async ({app, shell, servers}) => {
-    const page = await wait_for_page(app, servers[0]!.url);
+    const page = await page_helpers.wait_for_page(app, servers[0]!.url);
     const can_go_back = async (): Promise<boolean[]> =>
         shell.evaluate(async () => {
             const {organizations} = await desktop_app.get_state();
@@ -345,7 +340,7 @@ test("goes back in the history of an organization", async ({app, shell, servers}
 
 test("knows whether a page is loading", async ({app, shell, servers}) => {
     const [server] = servers;
-    const page = await wait_for_page(app, server!.url);
+    const page = await page_helpers.wait_for_page(app, server!.url);
     const is_loading = async (): Promise<boolean> =>
         shell.evaluate(async () => (await desktop_app.get_state()).organizations[0]!.is_loading);
     await expect.poll(is_loading).toBe(false);
@@ -369,8 +364,8 @@ test("a page that is not on screen stays in the window", async ({
     test.skip(process.platform === "darwin", "a screen reader would read it there");
     app_errors.expect("The page of an organization stopped working (");
     const server = servers[1]!;
-    const hidden_page = await wait_for_page(app, server.url);
-    await wait_for_shown_page(app, servers[0]!.url);
+    const hidden_page = await page_helpers.wait_for_page(app, server.url);
+    await page_helpers.wait_for_shown_page(app, servers[0]!.url);
     const hidden_urls = async (): Promise<string[]> =>
         app.evaluate(({BrowserWindow, WebContentsView}) =>
             BrowserWindow.getAllWindows()[0]!
@@ -392,8 +387,8 @@ test("a page that is not on screen stays in the window", async ({
 
     // Only a crash takes the page out of the window, until it has loaded again.
     server.status = 200;
-    const web_contents = await get_web_contents(app, server.url);
-    await crash_page(web_contents);
+    const web_contents = await page_helpers.get_web_contents(app, server.url);
+    await page_helpers.crash_page(web_contents);
     await expect.poll(get_status).toBe("crashed");
     expect(await hidden_urls()).toEqual([]);
     await expect.poll(get_status, {timeout: 20_000}).toBe("ready");
@@ -408,14 +403,14 @@ test("shows a page that loads again after a crash before the shell answers", asy
 }) => {
     app_errors.expect("The page of an organization stopped working (");
     const server = servers[1]!;
-    await wait_for_page(app, server.url);
-    await wait_for_shown_page(app, servers[0]!.url);
-    const web_contents = await get_web_contents(app, server.url);
+    await page_helpers.wait_for_page(app, server.url);
+    await page_helpers.wait_for_shown_page(app, servers[0]!.url);
+    const web_contents = await page_helpers.get_web_contents(app, server.url);
     const get_status = async (): Promise<string> => {
         const {organizations} = await shell.evaluate(async () => desktop_app.get_state());
         return organizations[1]!.connection.status;
     };
-    await crash_page(web_contents);
+    await page_helpers.crash_page(web_contents);
     await expect.poll(get_status).toBe("crashed");
     const {promise: page_gate, resolve: open_gate} = Promise.withResolvers<undefined>();
     server.page_gate = page_gate;
@@ -448,7 +443,7 @@ test("a page that closes itself does not affect other organizations", async ({
     app_errors,
 }) => {
     app_errors.expect("The page of an organization has closed itself.");
-    const page = await wait_for_shown_page(app, servers[0]!.url);
+    const page = await page_helpers.wait_for_shown_page(app, servers[0]!.url);
     const closed = page.waitForEvent("close");
     await page.evaluate(() => {
         setTimeout(() => {
@@ -461,10 +456,10 @@ test("a page that closes itself does not affect other organizations", async ({
     const second_button = shell.getByRole("button", {name: "Second"});
     await second_button.click();
     await expect(second_button).toHaveAttribute("aria-current", "page");
-    await wait_for_shown_page(app, servers[1]!.url);
+    await page_helpers.wait_for_shown_page(app, servers[1]!.url);
 
     await first_button.click();
-    const new_page = await wait_for_shown_page(app, servers[0]!.url);
+    const new_page = await page_helpers.wait_for_shown_page(app, servers[0]!.url);
     await expect(new_page.getByRole("heading", {name: "Zulip web app"})).toBeVisible();
 });
 
@@ -474,10 +469,10 @@ test("the shell gets the keyboard when the page on screen closes itself", async 
     app_errors,
 }) => {
     app_errors.expect("The page of an organization has closed itself.");
-    const shown_page = await wait_for_shown_page(app, servers[0]!.url);
-    const hidden_page = await wait_for_page(app, servers[1]!.url);
-    await pretend_window_is_focused(app);
-    const focus_calls = await record_focus_calls(app, "app://shell");
+    const shown_page = await page_helpers.wait_for_shown_page(app, servers[0]!.url);
+    const hidden_page = await page_helpers.wait_for_page(app, servers[1]!.url);
+    await stand_ins.pretend_window_is_focused(app);
+    const focus_calls = await stand_ins.record_focus_calls(app, "app://shell");
     for (const [page, expected_calls] of [
         [hidden_page, 0],
         [shown_page, 1],
@@ -500,8 +495,8 @@ test("a page that closes itself does not bring the window to the front", async (
     app_errors,
 }) => {
     app_errors.expect("The page of an organization has closed itself.");
-    const page = await wait_for_shown_page(app, servers[0]!.url);
-    const focus_calls = await record_focus_calls(app, "app://shell");
+    const page = await page_helpers.wait_for_shown_page(app, servers[0]!.url);
+    const focus_calls = await stand_ins.record_focus_calls(app, "app://shell");
     const closed = page.waitForEvent("close");
     await page.evaluate(() => {
         setTimeout(() => {
@@ -514,10 +509,10 @@ test("a page that closes itself does not bring the window to the front", async (
 });
 
 test("the user can stop a page that opens one dialog after another", async ({app, servers}) => {
-    await wait_for_page(app, servers[1]!.url);
+    await page_helpers.wait_for_page(app, servers[1]!.url);
     // Playwright answers the dialogs of a page itself, so this tells Electron
     // about them in the way that Chromium does.
-    const web_contents = await get_web_contents(app, servers[1]!.url);
+    const web_contents = await page_helpers.get_web_contents(app, servers[1]!.url);
     const checkbox_labels = await app.evaluate(async ({dialog}, page_contents) => {
         const labels: (string | undefined)[] = [];
         dialog.showMessageBox = async (
@@ -547,8 +542,8 @@ test("a page without its own background is readable in the dark theme", async ({
     shell,
     servers,
 }) => {
-    const page = await wait_for_shown_page(app, servers[0]!.url);
-    const web_contents = await get_web_contents(app, servers[0]!.url);
+    const page = await page_helpers.wait_for_shown_page(app, servers[0]!.url);
+    const web_contents = await page_helpers.get_web_contents(app, servers[0]!.url);
     await shell.evaluate(async () => desktop_app.update_settings({theme: "dark"}));
     // The page is empty in this corner.  Chromium may not have drawn it yet.
     await expect(async () => {

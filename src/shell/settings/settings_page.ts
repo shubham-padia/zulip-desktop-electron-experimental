@@ -6,23 +6,18 @@ import assert from "minimalistic-assert";
 
 import {$t, isolate, remove_isolation} from "../../shared/i18n.ts";
 import type {OrganizationSummary, ShellState} from "../../shared/shell_ipc.ts";
-import {get_view_behind_settings, show_view} from "../current_view.ts";
-import {run_in_background} from "../requests.ts";
+import * as current_view from "../current_view.ts";
+import * as requests from "../requests.ts";
 
 import {build_advanced_section} from "./advanced.ts";
-import {build_files_section} from "./files.ts";
+import * as files from "./files.ts";
 import {build_general_section} from "./general.ts";
 import {render_settings_icon} from "./icons.ts";
 import {build_network_section} from "./network.ts";
 import {build_notifications_section} from "./notifications.ts";
 import {build_organizations_section} from "./organizations.ts";
 import type {Group, Section} from "./setting_rows.ts";
-import {
-    get_current_query,
-    get_current_section_id,
-    search_settings,
-    show_section,
-} from "./settings_state.ts";
+import * as settings_state from "./settings_state.ts";
 import {build_shortcuts_section} from "./shortcuts.ts";
 import {build_updates_section} from "./updates.ts";
 
@@ -31,7 +26,7 @@ function get_all_sections(state: ShellState): Section[] {
         build_general_section(state),
         build_notifications_section(state),
         build_organizations_section(state),
-        build_files_section(state),
+        files.build_files_section(state),
         build_network_section(state),
         build_shortcuts_section(),
         build_updates_section(state),
@@ -41,9 +36,11 @@ function get_all_sections(state: ShellState): Section[] {
 
 export function render_settings_page(state: ShellState): TemplateResult {
     const sections = get_all_sections(state);
-    const query = get_current_query().trim();
+    const query = settings_state.get_current_query().trim();
     const is_searching = query !== "";
-    const current = sections.find(({section_id}) => section_id === get_current_section_id());
+    const current = sections.find(
+        ({section_id}) => section_id === settings_state.get_current_section_id(),
+    );
     assert(current !== undefined);
     const active_organization = state.organizations.find(
         ({organization_id}) => organization_id === state.active_organization_id,
@@ -70,7 +67,7 @@ export function render_settings_page(state: ShellState): TemplateResult {
 
 // How many settings a search has found, for screen readers.
 export function get_search_announcement(state: ShellState): string {
-    const query = get_current_query().trim();
+    const query = settings_state.get_current_query().trim();
     if (query === "") {
         return "";
     }
@@ -90,15 +87,15 @@ function get_no_results_text(query: string): string {
 }
 
 function close_settings(): void {
-    show_view(get_view_behind_settings());
+    current_view.show_view(current_view.get_view_behind_settings());
 }
 
 // The first Escape ends a search.
 export function handle_escape(): void {
-    if (get_current_query() === "") {
+    if (settings_state.get_current_query() === "") {
         close_settings();
     } else {
-        search_settings("");
+        settings_state.search_settings("");
     }
 }
 
@@ -128,10 +125,10 @@ function render_navigation(
                 placeholder=${$t({defaultMessage: "Search"})}
                 autocomplete="off"
                 spellcheck="false"
-                .value=${live(get_current_query())}
+                .value=${live(settings_state.get_current_query())}
                 @input=${({currentTarget: input}: Event) => {
                     if (input instanceof HTMLInputElement) {
-                        search_settings(input.value);
+                        settings_state.search_settings(input.value);
                     }
                 }}
         /></label>
@@ -146,7 +143,7 @@ function render_navigation(
                                 section_id === current?.section_id ? "page" : undefined,
                             )}
                             @click=${() => {
-                                show_section(section_id);
+                                settings_state.show_section(section_id);
                             }}
                         >
                             ${render_settings_icon(icon_name)}<span>${name}</span>
@@ -174,8 +171,10 @@ function render_organization_settings_link({
             @click=${() => {
                 // Not the page to add an organization, which can be behind the
                 // settings.
-                show_view("organization");
-                run_in_background(desktop_app.open_organization_settings({organization_id}));
+                current_view.show_view("organization");
+                requests.run_in_background(
+                    desktop_app.open_organization_settings({organization_id}),
+                );
             }}
         >
             ${render_settings_icon("external-link")}<span>${label}</span>

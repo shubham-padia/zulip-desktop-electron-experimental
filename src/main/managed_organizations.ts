@@ -1,6 +1,6 @@
 import {had_same_address} from "./organization_addresses.ts";
 import type {Organization, OrganizationStore} from "./organization_store.ts";
-import {parse_server_address} from "./server_address.ts";
+import * as server_address from "./server_address.ts";
 import {
     type Fetch,
     type ServerSettings,
@@ -24,7 +24,7 @@ export class ManagedOrganizations {
             addresses.flatMap((address) => {
                 // The name of a server in the company's network can look like that
                 // of an organization on Zulip Cloud.
-                const url = parse_server_address(address);
+                const url = server_address.parse_server_address(address);
                 if (url === undefined) {
                     console.error("The administrator chose an address that is not valid.");
                     return [];

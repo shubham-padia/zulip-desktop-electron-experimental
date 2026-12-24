@@ -3,8 +3,8 @@ import type {Page} from "@playwright/test";
 import {isolate} from "../../src/shared/i18n.ts";
 
 import {expect, test} from "./lib/fixtures.ts";
-import {wait_for_page} from "./lib/page_helpers.ts";
-import {record_opened_links} from "./lib/stand_ins.ts";
+import * as page_helpers from "./lib/page_helpers.ts";
+import * as stand_ins from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["Example"]});
 
@@ -61,7 +61,7 @@ test("explains why an address does not work", async ({shell, start_server}) => {
 });
 
 test("helps people who type their email address", async ({app, shell}) => {
-    const opened_links = await record_opened_links(app);
+    const opened_links = await stand_ins.record_opened_links(app);
     await shell.getByRole("button", {name: "Add organization"}).click();
     await submit(shell, "iago@example.com");
     const message = shell.getByRole("alert");
@@ -110,7 +110,7 @@ test("opens an invitation once", async ({app, shell, start_server}) => {
     await expect(shell.getByRole("heading", {name: "Can't connect"})).toBeVisible();
     await server.start();
     await shell.getByRole("button", {name: "Try now"}).click();
-    const page = await wait_for_page(app, invitation);
+    const page = await page_helpers.wait_for_page(app, invitation);
     await expect(page.getByRole("heading", {name: "Zulip web app"})).toBeVisible();
 
     const saved = await shell.evaluate(async () => desktop_app.get_state());
@@ -123,7 +123,7 @@ test("goes back from an invitation to the login page", async ({app, shell, start
     await shell.getByRole("button", {name: "Add organization"}).click();
     await submit(shell, invitation);
     // Zulip's page for an expired invitation has no links.
-    const page = await wait_for_page(app, invitation);
+    const page = await page_helpers.wait_for_page(app, invitation);
     const back_button = shell.getByRole("button", {name: "Go back"});
     await back_button.click();
     await page.waitForURL(`${server.url}/login/`);
@@ -144,7 +144,7 @@ test("goes back from an invitation that is still loading", async ({app, shell, s
     server.page_html = '<img src="/picture">';
     await shell.getByRole("button", {name: "Add organization"}).click();
     await submit(shell, invitation);
-    const page = await wait_for_page(app, invitation);
+    const page = await page_helpers.wait_for_page(app, invitation);
     await expect.poll(() => server.user_agents.has("/picture")).toBe(true);
 
     // The invitation finishes loading before the login page answers.
@@ -168,7 +168,7 @@ test("opens an invitation to an organization where nobody is logged in", async (
 }) => {
     const {url} = servers[0]!;
     const invitation = `${url}/join/abcdefghijklmnopqrstu234/`;
-    const page = await wait_for_page(app, url);
+    const page = await page_helpers.wait_for_page(app, url);
     const add_button = shell.getByRole("button", {name: "Add organization"});
 
     // Here the user could be writing a message.
@@ -198,7 +198,7 @@ test("opens no invitation in a page that is not ready", async ({app, shell, serv
     const [server] = servers;
     const {url} = server!;
     const invitation = `${url}/join/abcdefghijklmnopqrstu234/`;
-    const page = await wait_for_page(app, url);
+    const page = await page_helpers.wait_for_page(app, url);
     await page.goto(`${url}/login/`);
 
     // The user may have just logged in.
@@ -233,11 +233,11 @@ test("opens the link from Zulip's email where the user signed up", async ({
 }) => {
     const {url} = servers[0]!;
     const link = `${url}/accounts/do_confirm/abcdefghijklmnopqrstu234`;
-    const first_page = await wait_for_page(app, url);
+    const first_page = await page_helpers.wait_for_page(app, url);
     await shell.getByRole("button", {name: "Add organization"}).click();
     await submit(shell, `${url}/join/abcdefghijklmnopqrstu234/`);
     await shell.getByRole("button", {name: "Add another account"}).click();
-    const second_page = await wait_for_page(app, `${url}/join/`);
+    const second_page = await page_helpers.wait_for_page(app, `${url}/join/`);
     // The login of the first account has expired.
     await first_page.goto(`${url}/login/`);
     await second_page.goto(`${url}/accounts/send_confirm/?email=new@example.com`);
@@ -254,7 +254,7 @@ test("opens the login page for somebody who signed up in the browser", async ({
     servers,
 }) => {
     const {url} = servers[0]!;
-    const page = await wait_for_page(app, url);
+    const page = await page_helpers.wait_for_page(app, url);
     const reload_button = shell.getByRole("button", {name: "Reload"});
     await page.goto(`${url}/accounts/send_confirm/?email=new@example.com`);
     await reload_button.click();
@@ -272,11 +272,11 @@ test("opens the login page for somebody who signed up in the browser", async ({
 test("opens an invitation for another account", async ({app, shell, servers}) => {
     const {url} = servers[0]!;
     const invitation = `${url}/join/abcdefghijklmnopqrstu234/`;
-    const page = await wait_for_page(app, url);
+    const page = await page_helpers.wait_for_page(app, url);
     await shell.getByRole("button", {name: "Add organization"}).click();
     await submit(shell, invitation);
     await shell.getByRole("button", {name: "Add another account"}).click();
-    await wait_for_page(app, invitation);
+    await page_helpers.wait_for_page(app, invitation);
     expect(page.url()).toBe(`${url}/`);
 });
 
@@ -287,7 +287,7 @@ test("looks for accounts on the server that the user typed", async ({
     start_server,
 }) => {
     const server = await start_server("New organization");
-    const opened_links = await record_opened_links(app);
+    const opened_links = await stand_ins.record_opened_links(app);
     await shell.getByRole("button", {name: "Add organization"}).click();
     const accounts_link = shell.getByRole("link", {name: "Find your accounts by email"});
     await accounts_link.click();
@@ -328,7 +328,7 @@ test("does not open an invitation that the user only types again", async ({
     servers,
 }) => {
     const [server] = servers;
-    const page = await wait_for_page(app, server!.url);
+    const page = await page_helpers.wait_for_page(app, server!.url);
     await page.goto(`${server!.url}/login/`);
     const answer = Promise.withResolvers<undefined>();
     server!.settings_gate = answer.promise;
@@ -416,7 +416,7 @@ test.describe("without organizations", () => {
             "aria-current",
             "page",
         );
-        await wait_for_page(app, server.url);
+        await page_helpers.wait_for_page(app, server.url);
         await server.stop();
 
         // The app has its own copy of the icon, which the shell may load.
@@ -434,7 +434,7 @@ test.describe("without organizations", () => {
     });
 
     test("helps people without an organization in the browser", async ({app, shell}) => {
-        const opened_links = await record_opened_links(app);
+        const opened_links = await stand_ins.record_opened_links(app);
         await shell.getByRole("link", {name: "create an organization"}).click();
         await expect.poll(opened_links).toEqual(["https://zulip.com/new/"]);
     });

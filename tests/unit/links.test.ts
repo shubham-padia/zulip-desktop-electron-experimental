@@ -1,17 +1,7 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
 
-import {
-    get_action_for_navigation,
-    get_action_for_new_window,
-    get_email_address,
-    get_file_name_from_url,
-    has_nothing_to_lose,
-    is_browser_login_link,
-    is_login_page,
-    is_web_app_link,
-    leads_from_upload_to_login,
-} from "../../src/main/links.ts";
+import * as links from "../../src/main/links.ts";
 
 const organization_url = "https://chat.example.com";
 
@@ -28,7 +18,7 @@ test("keeps an organization's page in its own site", () => {
     for (const [target_url, action] of Object.entries(actions)) {
         const current_url = "https://chat.example.com/#narrow/is/dm";
         assert.equal(
-            get_action_for_navigation({organization_url, current_url, target_url}),
+            links.get_action_for_navigation({organization_url, current_url, target_url}),
             action,
             target_url,
         );
@@ -45,7 +35,7 @@ test("lets the user finish a login on another site", () => {
     };
     for (const [target_url, action] of Object.entries(actions)) {
         assert.equal(
-            get_action_for_navigation({organization_url, current_url, target_url}),
+            links.get_action_for_navigation({organization_url, current_url, target_url}),
             action,
             target_url,
         );
@@ -76,7 +66,7 @@ test("only downloads the organization's own uploaded files", () => {
     ];
     for (const {current_url, target_url, action} of cases) {
         assert.equal(
-            get_action_for_new_window({organization_url, current_url, target_url}),
+            links.get_action_for_new_window({organization_url, current_url, target_url}),
             action,
             target_url,
         );
@@ -99,7 +89,7 @@ test("recognizes links to a view of the web app", () => {
         "vscode://chat.example.com/#inbox": false,
     };
     for (const [link, is_expected] of Object.entries(cases)) {
-        assert.equal(is_web_app_link(organization_url, link), is_expected, link);
+        assert.equal(links.is_web_app_link(organization_url, link), is_expected, link);
     }
 });
 
@@ -118,7 +108,7 @@ test("knows the pages where people log in", () => {
     };
     for (const [address, is_expected] of Object.entries(pages)) {
         const page_url = new URL(address, organization_url).href;
-        assert.equal(is_login_page({organization_url, page_url}), is_expected, page_url);
+        assert.equal(links.is_login_page({organization_url, page_url}), is_expected, page_url);
     }
 });
 
@@ -138,7 +128,11 @@ test("tells which pages an invitation can replace", () => {
         "": false,
     };
     for (const [page_url, is_expected] of Object.entries(pages)) {
-        assert.equal(has_nothing_to_lose({organization_url, page_url}), is_expected, page_url);
+        assert.equal(
+            links.has_nothing_to_lose({organization_url, page_url}),
+            is_expected,
+            page_url,
+        );
     }
 });
 
@@ -152,13 +146,13 @@ test("recognizes the link that the login page opens by itself", () => {
     };
     for (const [target_url, is_expected] of Object.entries(cases)) {
         assert.equal(
-            is_browser_login_link({organization_url, current_url: login_page, target_url}),
+            links.is_browser_login_link({organization_url, current_url: login_page, target_url}),
             is_expected,
             target_url,
         );
     }
     assert.equal(
-        is_browser_login_link({
+        links.is_browser_login_link({
             organization_url,
             current_url: "https://evil.example/",
             target_url: `${login_page}?desktop_flow_otp=0a`,
@@ -168,7 +162,10 @@ test("recognizes the link that the login page opens by itself", () => {
 });
 
 test("a copied email address is only the address", () => {
-    assert.equal(get_email_address("mailto:a%2Bb@example.com?subject=Hello"), "a+b@example.com");
+    assert.equal(
+        links.get_email_address("mailto:a%2Bb@example.com?subject=Hello"),
+        "a+b@example.com",
+    );
     for (const address of [
         "%zz@example.com",
         "a%0Ab@example.com",
@@ -176,9 +173,9 @@ test("a copied email address is only the address", () => {
         "a%1Bb@example.com",
         "a%7Fb@example.com",
     ]) {
-        assert.equal(get_email_address(`mailto:${address}`), address);
+        assert.equal(links.get_email_address(`mailto:${address}`), address);
     }
-    assert.equal(get_email_address("https://example.com/mailto:a@example.com"), null);
+    assert.equal(links.get_email_address("https://example.com/mailto:a@example.com"), null);
 });
 
 test("an upload can come from another address, but not from the login page", () => {
@@ -197,12 +194,12 @@ test("an upload can come from another address, but not from the login page", () 
         [[login_url, other_site, upload_url, "https://storage.example/ab/report.pdf"], false],
     ] as const) {
         assert.equal(
-            leads_from_upload_to_login(organization_url, [upload_url, ...next_urls]),
+            links.leads_from_upload_to_login(organization_url, [upload_url, ...next_urls]),
             expected,
             next_urls.join(" "),
         );
     }
-    assert.equal(leads_from_upload_to_login(organization_url, [login_url]), false);
+    assert.equal(links.leads_from_upload_to_login(organization_url, [login_url]), false);
 });
 
 test("the name of a file in an address is readable and safe", () => {
@@ -215,7 +212,7 @@ test("the name of a file in an address is readable and safe", () => {
     };
     for (const [end, name] of Object.entries(names)) {
         assert.equal(
-            get_file_name_from_url(`https://chat.example.com/user_uploads/2/${end}`),
+            links.get_file_name_from_url(`https://chat.example.com/user_uploads/2/${end}`),
             name,
         );
     }

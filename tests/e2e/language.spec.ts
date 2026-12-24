@@ -1,7 +1,7 @@
 import type {ElectronApplication, Page} from "@playwright/test";
 
 import {expect, test} from "./lib/fixtures.ts";
-import {get_web_contents, wait_for_shown_page} from "./lib/page_helpers.ts";
+import * as page_helpers from "./lib/page_helpers.ts";
 
 test("shows the chosen language without a restart", async ({app, shell}) => {
     const address_label = shell.getByLabel("Organization URL");
@@ -39,7 +39,7 @@ test.describe("with an organization", () => {
         shell,
         servers,
     }) => {
-        await wait_for_shown_page(app, servers[0]!.url);
+        await page_helpers.wait_for_shown_page(app, servers[0]!.url);
         const page_x = async (): Promise<number> =>
             app.evaluate(
                 ({BrowserWindow}) =>
@@ -87,7 +87,7 @@ async function distance_from_window(app: ElectronApplication, page: Page): Promi
 }
 
 async function x_of_keyboard_menu(app: ElectronApplication, url: string): Promise<number> {
-    const contents = await get_web_contents(app, url);
+    const contents = await page_helpers.get_web_contents(app, url);
     return app.evaluate(
         async ({Menu}, page) =>
             new Promise<number>((resolve) => {
@@ -124,7 +124,7 @@ test.describe("on a system in Arabic", () => {
     test("an organization is beside the list", async ({app, shell, servers}) => {
         test.skip(process.platform === "darwin", "Electron's own app is only in English there");
         expect(await app.evaluate(({app: electron_app}) => electron_app.getLocale())).toBe("ar");
-        const page = await wait_for_shown_page(app, servers[0]!.url);
+        const page = await page_helpers.wait_for_shown_page(app, servers[0]!.url);
         const web_area_x = async (): Promise<number> =>
             shell.locator(".web-area").evaluate((element) => element.getBoundingClientRect().x);
         expect(await web_area_x()).toBeGreaterThan(0);

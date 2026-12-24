@@ -2,8 +2,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import {test as base, expect} from "./lib/fixtures.ts";
-import {wait_for_page} from "./lib/page_helpers.ts";
-import {answer_questions, read_start_messages} from "./lib/stand_ins.ts";
+import * as page_helpers from "./lib/page_helpers.ts";
+import * as stand_ins from "./lib/stand_ins.ts";
 
 // Starts the app with the file of an administrator who chose the last server.
 const test = base.extend<{
@@ -40,9 +40,9 @@ test("adds the organization that an administrator chose, and keeps it", async ({
     servers,
 }) => {
     await expect(shell.getByRole("button", {name: "Managed"})).toBeVisible();
-    await wait_for_page(app, servers[1]!.url);
+    await page_helpers.wait_for_page(app, servers[1]!.url);
 
-    const questions = await answer_questions(app, "Disconnect");
+    const questions = await stand_ins.answer_questions(app, "Disconnect");
     const state = await shell.evaluate(async () => {
         const {organizations} = await desktop_app.get_state();
         for (const {organization_id} of organizations) {
@@ -81,7 +81,7 @@ test.describe("with a server that does not answer", () => {
 
         await server.start();
         await expect(shell.getByRole("button", {name: "Managed", exact: true})).toBeVisible();
-        await wait_for_page(app, server.url);
+        await page_helpers.wait_for_page(app, server.url);
     });
 });
 
@@ -89,7 +89,7 @@ test.describe("with a manual proxy that has no address", () => {
     test.use({managed_proxy: {useManualProxy: true}});
 
     test("connects directly", async ({app, shell, servers}) => {
-        await wait_for_page(app, servers[1]!.url);
+        await page_helpers.wait_for_page(app, servers[1]!.url);
         const {settings, locked_settings} = await shell.evaluate(async () =>
             desktop_app.get_state(),
         );
@@ -163,12 +163,12 @@ test.describe("with a file that cannot be read", () => {
         expect(servers[0]!.user_agents.size).toBe(0);
         const {locked_settings} = await shell.evaluate(async () => desktop_app.get_state());
         expect(locked_settings).toEqual(expect.arrayContaining(["proxy_mode", "auto_update"]));
-        expect(await read_start_messages(app)).toEqual([
+        expect(await stand_ins.read_start_messages(app)).toEqual([
             expect.objectContaining({message: "Error loading global_config"}),
         ]);
 
         // The app cannot know whether the administrator chose this one.
-        const questions = await answer_questions(app, "Disconnect");
+        const questions = await stand_ins.answer_questions(app, "Disconnect");
         const {organizations} = await shell.evaluate(async () => {
             const [organization] = (await desktop_app.get_state()).organizations;
             await desktop_app.disconnect_organization(organization!);

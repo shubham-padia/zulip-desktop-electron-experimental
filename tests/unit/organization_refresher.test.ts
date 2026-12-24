@@ -5,7 +5,7 @@ import {OrganizationRefresher} from "../../src/main/organization_refresher.ts";
 import type {Organization, OrganizationStore} from "../../src/main/organization_store.ts";
 import type {Fetch} from "../../src/main/server_settings.ts";
 
-import {make_organization_store, make_server_settings} from "./lib/example_organizations.ts";
+import * as example_organizations from "./lib/example_organizations.ts";
 
 const NEW_SETTINGS = {
     realm_uri: "https://chat.example.com",
@@ -30,9 +30,9 @@ function set_up(
     may_move = (): boolean => true,
 ): {store: OrganizationStore; organization: Organization; refresher: OrganizationRefresher} {
     t.mock.timers.enable({apis: ["setTimeout"]});
-    const store = make_organization_store(t);
+    const store = example_organizations.make_organization_store(t);
     const organization = store.add(
-        make_server_settings({
+        example_organizations.make_server_settings({
             name: "Old name",
             icon_url: null,
             server_version: "11.0",

@@ -7,20 +7,15 @@ import {encrypt_token} from "../lib/encrypt_token.ts";
 
 import {replace_notifications} from "./lib/fake_notifications.ts";
 import {expect, test} from "./lib/fixtures.ts";
-import {
-    SECOND_ACCOUNT_ID,
-    get_web_contents,
-    start_browser_login,
-    wait_for_accounts,
-    wait_for_page,
-} from "./lib/page_helpers.ts";
-import {answer_questions} from "./lib/stand_ins.ts";
+import * as page_helpers from "./lib/page_helpers.ts";
+import {SECOND_ACCOUNT_ID} from "./lib/page_helpers.ts";
+import * as stand_ins from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["Example"]});
 
 test("adds another account on the same server", async ({app, shell, servers}) => {
     const {url} = servers[0]!;
-    const first_page = await wait_for_page(app, url);
+    const first_page = await page_helpers.wait_for_page(app, url);
     await first_page.evaluate(async () => cookieStore.set("login", "first"));
 
     await shell.getByRole("button", {name: "Add organization"}).click();
@@ -44,7 +39,7 @@ test("adds another account on the same server", async ({app, shell, servers}) =>
 
 test("stays on a new account when the shell learns of it late", async ({app, shell, servers}) => {
     // The answer to a request can arrive before a message that was sent earlier.
-    const shell_contents = await get_web_contents(app, "app://shell");
+    const shell_contents = await page_helpers.get_web_contents(app, "app://shell");
     const messages = await shell_contents.evaluateHandle((contents) => {
         const send = contents.send.bind(contents);
         const waiting: Parameters<typeof send>[] = [];
@@ -82,7 +77,10 @@ test.describe("with two accounts on one server", () => {
     test.use({has_second_account: true});
 
     test("keeps the unread messages and logins apart", async ({app, shell, servers}) => {
-        const {first_page, second_page} = await wait_for_accounts(app, servers[0]!.url);
+        const {first_page, second_page} = await page_helpers.wait_for_accounts(
+            app,
+            servers[0]!.url,
+        );
         for (const [index, page] of [first_page, second_page].entries()) {
             await page.evaluate(async (count) => {
                 electron_bridge.send_event("total_unread_count", count);
@@ -93,7 +91,7 @@ test.describe("with two accounts on one server", () => {
         await expect(rows.nth(0).locator(".count")).toHaveText("1");
         await expect(rows.nth(1).locator(".count")).toHaveText("2");
 
-        await answer_questions(app, "Disconnect");
+        await stand_ins.answer_questions(app, "Disconnect");
         await shell.evaluate(async (organization_id) => {
             await desktop_app.disconnect_organization({organization_id});
         }, SECOND_ACCOUNT_ID);
@@ -107,7 +105,7 @@ test.describe("with two accounts on one server", () => {
         const rows = shell.locator(".org");
         await expect(rows.nth(0)).toHaveAttribute("title", "Example");
 
-        const {first_page, second_page} = await wait_for_accounts(app, server!.url);
+        const {first_page, second_page} = await page_helpers.wait_for_accounts(app, server!.url);
         await first_page.goto(`${server!.url}/login/`);
         await expect(rows.nth(0)).toHaveAttribute("title", /^.Example. \(not logged in\)$/);
         // The mark on the icon says the same.
@@ -143,7 +141,7 @@ test.describe("with two accounts on one server", () => {
         );
         expect(menu_labels).toContainEqual(expect.stringMatching(/^.Example. \(.Ada.\)$/));
 
-        const questions = await answer_questions(app, "Disconnect");
+        const questions = await stand_ins.answer_questions(app, "Disconnect");
         await shell.evaluate(async (organization_id) => {
             await desktop_app.disconnect_organization({organization_id});
         }, SECOND_ACCOUNT_ID);
@@ -157,7 +155,7 @@ test.describe("with two accounts on one server", () => {
 
     test("the settings find an account by its full name", async ({app, shell, servers}) => {
         const [server] = servers;
-        const {first_page} = await wait_for_accounts(app, server!.url);
+        const {first_page} = await page_helpers.wait_for_accounts(app, server!.url);
         await first_page.evaluate(async () => cookieStore.set("login", "1"));
         server!.users.set("1", {full_name: "Ada", delivery_email: "ada@example.com"});
         await first_page.reload();
@@ -179,7 +177,7 @@ test.describe("with two accounts on one server", () => {
         user_data_directory,
     }) => {
         const [server] = servers;
-        const {first_page} = await wait_for_accounts(app, server!.url);
+        const {first_page} = await page_helpers.wait_for_accounts(app, server!.url);
         await first_page.evaluate(async () => cookieStore.set("login", "1"));
         for (const full_name of ["Ada Byron", "Ada Lovelace"]) {
             server!.users.set("1", {full_name, delivery_email: "ada@example.com"});
@@ -197,7 +195,7 @@ test.describe("with two accounts on one server", () => {
         servers,
     }) => {
         const {url} = servers[0]!;
-        await wait_for_accounts(app, url);
+        await page_helpers.wait_for_accounts(app, url);
         const message_counts = await app.evaluateHandle(
             ({session, webContents}, {organization_url, partition}) => {
                 const second_session = session.fromPartition(partition);
@@ -240,7 +238,7 @@ test.describe("with two accounts on one server", () => {
         shell,
         servers,
     }) => {
-        await wait_for_accounts(app, servers[0]!.url);
+        await page_helpers.wait_for_accounts(app, servers[0]!.url);
         const rows = shell.locator(".org");
         await expect(rows.nth(0)).toHaveAttribute("aria-current", "page");
         await app.evaluate(
@@ -273,7 +271,10 @@ test.describe("with two accounts on one server", () => {
     });
 
     test("both accounts can show a notification for the same message", async ({app, servers}) => {
-        const {first_page, second_page} = await wait_for_accounts(app, servers[0]!.url);
+        const {first_page, second_page} = await page_helpers.wait_for_accounts(
+            app,
+            servers[0]!.url,
+        );
         const show = async (page: Page, tag: string): Promise<string> =>
             page.evaluate(
                 (options) => electron_bridge.new_notification("Title", options, () => true).tag,
@@ -293,7 +294,10 @@ test.describe("with two accounts on one server", () => {
     });
 
     test("only the account that started a login can use its token", async ({app, servers}) => {
-        const {first_page, second_page} = await wait_for_accounts(app, servers[0]!.url);
+        const {first_page, second_page} = await page_helpers.wait_for_accounts(
+            app,
+            servers[0]!.url,
+        );
         await app.evaluate(({webContents}, url) => {
             for (const contents of webContents.getAllWebContents()) {
                 if (contents.getURL().startsWith(url)) {
@@ -302,7 +306,7 @@ test.describe("with two accounts on one server", () => {
             }
         }, servers[0]!.url);
         const [first_login, second_login] = await Promise.all(
-            [first_page, second_page].map(async (page) => start_browser_login(page)),
+            [first_page, second_page].map(async (page) => page_helpers.start_browser_login(page)),
         );
         const {key} = await second_login!.jsonValue();
         const reads = await app.evaluateHandle(

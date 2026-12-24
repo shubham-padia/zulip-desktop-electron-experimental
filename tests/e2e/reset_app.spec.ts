@@ -13,7 +13,7 @@ import {
     make_read_only,
     test_switches,
 } from "./lib/fixtures.ts";
-import {answer_questions} from "./lib/stand_ins.ts";
+import * as stand_ins from "./lib/stand_ins.ts";
 
 const test = base.extend<{is_reset_requested: boolean}>({
     is_reset_requested: [false, {option: true}],
@@ -55,12 +55,12 @@ test.describe("with a setting that a reset has to turn off", () => {
         await shell.getByRole("button", {name: "Settings", exact: true}).click();
         await shell.getByRole("button", {name: "Advanced"}).click();
         const reset_button = shell.getByRole("button", {name: "Reset app"});
-        const refused_questions = await answer_questions(app, "Cancel");
+        const refused_questions = await stand_ins.answer_questions(app, "Cancel");
         await reset_button.click();
         await expect.poll(refused_questions).toEqual(["Reset the app?"]);
         expect(await fs.readdir(user_data_directory)).not.toContain("reset-requested");
 
-        await answer_questions(app, "Reset app");
+        await stand_ins.answer_questions(app, "Reset app");
         const state_directory = path.join(user_data_directory, "state");
         await make_read_only(shell, state_directory);
         try {
@@ -82,7 +82,7 @@ test("says so when it cannot start a reset", async ({
     test.skip(process.platform === "win32", "Windows ignores the mode of a folder");
     app_errors.expect("Could not save a change.");
     const calls = await record_restart(app);
-    await answer_questions(app, "Reset app");
+    await stand_ins.answer_questions(app, "Reset app");
     await make_read_only(shell, user_data_directory);
     try {
         await shell.evaluate(async () => desktop_app.reset_app());
@@ -93,7 +93,7 @@ test("says so when it cannot start a reset", async ({
         expect(await calls()).toEqual([]);
 
         // The user may have changed their mind since the first question.
-        const questions = await answer_questions(app, "Cancel");
+        const questions = await stand_ins.answer_questions(app, "Cancel");
         await shell.getByRole("button", {name: "Try again"}).click();
         await expect.poll(questions).toEqual(["Reset the app?"]);
         expect(await calls()).toEqual([]);

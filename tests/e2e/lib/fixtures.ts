@@ -20,7 +20,8 @@ import {run_between_events} from "./between_events.ts";
 import {start_once_if_broken} from "./failed_start.ts";
 import {FakeZulipServer} from "./fake_zulip_server.ts";
 import {internet_trap} from "./internet_trap.ts";
-import {SECOND_ACCOUNT_ID, wait_for_page} from "./page_helpers.ts";
+import * as page_helpers from "./page_helpers.ts";
+import {SECOND_ACCOUNT_ID} from "./page_helpers.ts";
 import {save_screenshots} from "./screenshots.ts";
 import {shell_report} from "./shell_report.ts";
 
@@ -158,7 +159,7 @@ export const test = base.extend<Fixtures>({
         }
     },
     async shell({app}, use) {
-        const shell = await wait_for_page(app, "app://shell");
+        const shell = await page_helpers.wait_for_page(app, "app://shell");
         // The page exists before its script runs and listens for the menu.
         try {
             await expect(shell.locator(".rail-tools")).toBeAttached();

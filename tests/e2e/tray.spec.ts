@@ -1,6 +1,6 @@
 import {expect, test} from "./lib/fixtures.ts";
-import {wait_for_page} from "./lib/page_helpers.ts";
-import {record_window_shown} from "./lib/stand_ins.ts";
+import * as page_helpers from "./lib/page_helpers.ts";
+import * as stand_ins from "./lib/stand_ins.ts";
 
 const expected_images = new Map<string, {unread: string; read: string}>([
     ["darwin", {unread: "macosTemplate.png", read: "macosTemplate.png"}],
@@ -9,7 +9,7 @@ const expected_images = new Map<string, {unread: string; read: string}>([
 ]).get(process.platform);
 
 test("the tray icon follows its setting and shows the window", async ({app, shell}) => {
-    const is_window_shown = await record_window_shown(app);
+    const is_window_shown = await stand_ins.record_window_shown(app);
     const record = await app.evaluateHandle(({Tray}) => {
         const new_record: {tray?: Electron.Tray; menu?: Electron.Menu} = {};
         Tray.prototype.setContextMenu = function set_context_menu(this: Electron.Tray, menu) {
@@ -37,7 +37,7 @@ test.describe("with an organization", () => {
     test.use({organization_names: ["Example"], saved_settings: {show_tray_icon: true}});
 
     test("the tray icon says how many messages are unread", async ({app, servers}) => {
-        const page = await wait_for_page(app, servers[0]!.url);
+        const page = await page_helpers.wait_for_page(app, servers[0]!.url);
         const record = await app.evaluateHandle(({Tray}) => {
             const new_record = {tool_tip: "", images: new Array<string>()};
             Tray.prototype.setToolTip = (tool_tip) => {

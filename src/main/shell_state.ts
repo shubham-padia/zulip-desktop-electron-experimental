@@ -2,7 +2,7 @@ import {type BrowserWindow, app} from "electron/main";
 
 import type {OrganizationSummary, ShellState} from "../shared/shell_ipc.ts";
 
-import {describe_account} from "./account_names.ts";
+import * as account_names from "./account_names.ts";
 import type {ChangeSaver} from "./change_saver.ts";
 import type {AppLanguage} from "./language.ts";
 import type {ManagedOrganizations} from "./managed_organizations.ts";
@@ -12,7 +12,7 @@ import type {Organization, OrganizationStore} from "./organization_store.ts";
 import {find_unusable_field} from "./proxy.ts";
 import {UNKNOWN_VERSION} from "./server_settings.ts";
 import type {SettingsStore} from "./settings_store.ts";
-import {get_icon_address} from "./shell_protocol.ts";
+import * as shell_protocol from "./shell_protocol.ts";
 import type {UnreadTotal} from "./unread_total.ts";
 import type {Updater} from "./updater.ts";
 
@@ -85,8 +85,8 @@ function summarize_organization(
         name: pages.display_name(organization),
         is_named_as_logged_out: pages.is_named_as_logged_out(organization),
         url,
-        account: describe_account(organization, organizations.organizations),
-        icon_url: icon_name && get_icon_address(icon_name),
+        account: account_names.describe_account(organization, organizations.organizations),
+        icon_url: icon_name && shell_protocol.get_icon_address(icon_name),
         outdated_version:
             feature_level < MINIMUM_FEATURE_LEVEL && server_version !== UNKNOWN_VERSION
                 ? server_version

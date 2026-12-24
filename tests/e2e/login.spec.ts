@@ -3,21 +3,16 @@ import {setTimeout} from "node:timers/promises";
 import {encrypt_token} from "../lib/encrypt_token.ts";
 
 import {expect, test} from "./lib/fixtures.ts";
-import {
-    get_web_contents,
-    start_browser_login,
-    wait_for_page,
-    wait_for_shown_page,
-} from "./lib/page_helpers.ts";
-import {record_opened_links} from "./lib/stand_ins.ts";
+import * as page_helpers from "./lib/page_helpers.ts";
+import * as stand_ins from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["Example"]});
 
 test("finishes a login that happened in the browser", async ({app, servers}) => {
-    const page = await wait_for_page(app, servers[0]!.url);
+    const page = await page_helpers.wait_for_page(app, servers[0]!.url);
     // Stands in for the clipboard and the focus of the person who runs the
     // tests.
-    const web_contents = await get_web_contents(app, servers[0]!.url);
+    const web_contents = await page_helpers.get_web_contents(app, servers[0]!.url);
     const computer = await app.evaluateHandle(({clipboard}, contents) => {
         const state = {clipboard_text: "", is_focused: false, focus_checks: 0, clipboard_reads: 0};
         clipboard.readText = async () => {
@@ -31,7 +26,7 @@ test("finishes a login that happened in the browser", async ({app, servers}) => 
         return state;
     }, web_contents);
 
-    const login = await start_browser_login(page);
+    const login = await page_helpers.start_browser_login(page);
     const {key} = await login.jsonValue();
 
     // The user is in the browser, or in any other app.
@@ -66,8 +61,8 @@ test("opens the browser when the user comes back to a slow login page", async ({
 }) => {
     app_errors.expect("Ignoring a link that nobody clicked.");
     const {url} = servers[0]!;
-    const opened_links = await record_opened_links(app);
-    const page = await wait_for_shown_page(app, url);
+    const opened_links = await stand_ins.record_opened_links(app);
+    const page = await page_helpers.wait_for_shown_page(app, url);
     async function set_focused(is_focused: boolean): Promise<void> {
         await app.evaluate(({BrowserWindow, webContents}, is_window_focused) => {
             for (const contents of webContents.getAllWebContents()) {
@@ -104,8 +99,8 @@ test("opens the browser when the user comes back to a slow login page", async ({
 
 test("opens the browser for a login page that is still loading", async ({app, shell, servers}) => {
     const {url} = servers[0]!;
-    const opened_links = await record_opened_links(app);
-    await wait_for_shown_page(app, url);
+    const opened_links = await stand_ins.record_opened_links(app);
+    await page_helpers.wait_for_shown_page(app, url);
     const login_link = `${url}/login/?desktop_flow_otp=00`;
     // The rest of the page never arrives.
     servers[0]!.settings_gate = new Promise(() => undefined);
@@ -119,7 +114,7 @@ test("opens the browser for a login page that is still loading", async ({app, sh
             });
         </script>
         <img src="/api/v1/server_settings">`;
-    const page = await wait_for_page(app, url);
+    const page = await page_helpers.wait_for_page(app, url);
     await page.goto(`${url}/login/`, {waitUntil: "commit"});
     await expect.poll(opened_links).toEqual([login_link]);
 
@@ -137,8 +132,8 @@ test("opens the browser for a login page that is still loading", async ({app, sh
 
 test("stops reading the clipboard when the page is gone", async ({app, servers}) => {
     const {url} = servers[0]!;
-    const page = await wait_for_page(app, url);
-    const web_contents = await get_web_contents(app, url);
+    const page = await page_helpers.wait_for_page(app, url);
+    const web_contents = await page_helpers.get_web_contents(app, url);
     const clipboard_reads = await app.evaluateHandle(({clipboard}, contents) => {
         const record = {count: 0};
         clipboard.readText = async () => {
@@ -163,7 +158,7 @@ test("stops reading the clipboard when the page is gone", async ({app, servers})
 
 test("notices whether the user is logged in", async ({app, shell, servers}) => {
     const {url} = servers[0]!;
-    const page = await wait_for_page(app, url);
+    const page = await page_helpers.wait_for_page(app, url);
     const is_logged_out = async (): Promise<boolean> =>
         shell.evaluate(async () => (await desktop_app.get_state()).organizations[0]!.is_logged_out);
     await page.goto(`${url}/login/?next=/`);
@@ -174,7 +169,7 @@ test("notices whether the user is logged in", async ({app, shell, servers}) => {
 
 test("login pages do not show the website's header and footer", async ({app, servers}) => {
     const [server] = servers;
-    const page = await wait_for_page(app, server!.url);
+    const page = await page_helpers.wait_for_page(app, server!.url);
     server!.page_html = `
         <div class="portico-container">
             <div class="portico-wrap">

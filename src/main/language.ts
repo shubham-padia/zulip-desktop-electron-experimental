@@ -5,7 +5,7 @@ import {app} from "electron/main";
 import * as z from "zod/mini";
 
 import {set_language} from "../shared/i18n.ts";
-import {get_translation_display_name} from "../shared/language_name.ts";
+import * as language_name from "../shared/language_name.ts";
 import type {Language, Translation} from "../shared/shell_ipc.ts";
 
 import {find_closest_language} from "./closest_language.ts";
@@ -28,7 +28,7 @@ export class AppLanguage {
             .filter((file_name) => file_name.endsWith(".json"))
             .map((file_name) => path.basename(file_name, ".json"))
             .toSorted((a, b) => a.localeCompare(b, "en"))
-            .map((locale) => ({locale, name: get_translation_display_name(locale)}));
+            .map((locale) => ({locale, name: language_name.get_translation_display_name(locale)}));
         this.translation = this.#load(settings.current.language);
         settings.on("change", (current, previous) => {
             if (current.language !== previous.language) {

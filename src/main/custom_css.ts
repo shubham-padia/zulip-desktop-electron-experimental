@@ -4,8 +4,8 @@ import type {MessageBoxOptions, WebContents} from "electron/main";
 
 import {$t} from "../shared/i18n.ts";
 
-import {is_file_missing} from "./json_file.ts";
-import {isolate_in_dialog, wait_for_focus} from "./message_dialog.ts";
+import * as json_file from "./json_file.ts";
+import * as message_dialog from "./message_dialog.ts";
 import type {SettingsStore} from "./settings_store.ts";
 
 // Changes how a page looks with the CSS file that the user chose.  Returns a
@@ -28,7 +28,7 @@ export function apply_custom_css(
             css = await fs.readFile(custom_css_path, "utf8");
         } catch (error) {
             console.error(`Could not use the custom CSS in ${custom_css_path}.`, error);
-            if (is_file_missing(error)) {
+            if (json_file.is_file_missing(error)) {
                 report_missing_file();
             }
             return;
@@ -97,7 +97,7 @@ type Pages = {
 export function handle_missing_css(
     pages: Pages,
     settings: SettingsStore,
-    window: Parameters<typeof wait_for_focus>[0],
+    window: Parameters<typeof message_dialog.wait_for_focus>[0],
     show_dialog: (options: MessageBoxOptions) => Promise<unknown>,
 ): void {
     async function stop_using_file(css_path: string): Promise<void> {
@@ -112,7 +112,7 @@ export function handle_missing_css(
             message: $t({defaultMessage: "Custom CSS file not found."}),
             detail: $t(
                 {defaultMessage: "Zulip stopped using {path}."},
-                {path: isolate_in_dialog(css_path)},
+                {path: message_dialog.isolate_in_dialog(css_path)},
             ),
             buttons: [$t({defaultMessage: "OK"})],
         });
@@ -147,7 +147,7 @@ export function handle_missing_css(
         void (async () => {
             // Until the user is there, the disk with the file may still connect,
             // and the app may quit before anyone could read the dialog.
-            await wait_for_focus(window);
+            await message_dialog.wait_for_focus(window);
             is_waiting = false;
             await check_again();
         })();
@@ -159,6 +159,6 @@ async function is_missing(file_path: string): Promise<boolean> {
         await fs.access(file_path);
         return false;
     } catch (error) {
-        return is_file_missing(error);
+        return json_file.is_file_missing(error);
     }
 }

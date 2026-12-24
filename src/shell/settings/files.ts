@@ -4,17 +4,12 @@ import {ifDefined} from "lit-html/directives/if-defined.js";
 import {$t} from "../../shared/i18n.ts";
 import type {ChosenFiles, ShellState} from "../../shared/shell_ipc.ts";
 import {redraw} from "../redraw.ts";
-import {run_in_background} from "../requests.ts";
+import * as requests from "../requests.ts";
 
 import {Answer} from "./answer.ts";
-import {
-    type Row,
-    type Section,
-    build_checkbox_row,
-    build_setting_row,
-    get_description_ids,
-} from "./setting_rows.ts";
-import {get_current_visit} from "./settings_state.ts";
+import * as setting_rows from "./setting_rows.ts";
+import type {Row, Section} from "./setting_rows.ts";
+import * as settings_state from "./settings_state.ts";
 
 const chosen_files = new Answer(async () => desktop_app.check_chosen_files());
 
@@ -23,7 +18,7 @@ export function check_chosen_files({
     settings: {download_directory, custom_css_path},
 }: ShellState): ChosenFiles | undefined {
     return chosen_files.get(
-        JSON.stringify([get_current_visit(), download_directory, custom_css_path]),
+        JSON.stringify([settings_state.get_current_visit(), download_directory, custom_css_path]),
     );
 }
 
@@ -45,7 +40,7 @@ export function build_files_section(state: ShellState): Section {
                 title: $t({defaultMessage: "Downloads"}),
                 rows: [
                     build_download_directory_row(state),
-                    build_checkbox_row(state, "ask_where_to_save_downloads", {
+                    setting_rows.build_checkbox_row(state, "ask_where_to_save_downloads", {
                         label: $t({defaultMessage: "Ask where to save each file"}),
                     }),
                 ],
@@ -74,7 +69,7 @@ function build_download_directory_row(state: ShellState): Row {
     const error =
         files?.can_save_downloads === false ? describe_folder_problem({is_locked}) : undefined;
     const button_label = $t({defaultMessage: "Change the downloads folder"});
-    const row = build_setting_row({
+    const row = setting_rows.build_setting_row({
         id,
         label: $t({defaultMessage: "Save files to"}),
         is_locked,
@@ -86,10 +81,12 @@ function build_download_directory_row(state: ShellState): Row {
                 type="button"
                 class="button"
                 aria-label=${button_label}
-                aria-describedby=${ifDefined(get_description_ids(id, {error, has_path: true, is_locked}))}
+                aria-describedby=${ifDefined(setting_rows.get_description_ids(id, {error, has_path: true, is_locked}))}
                 ?disabled=${is_locked}
                 @click=${() => {
-                    run_in_background(check_after_choice(desktop_app.choose_download_directory()));
+                    requests.run_in_background(
+                        check_after_choice(desktop_app.choose_download_directory()),
+                    );
                 }}
             >
                 ${$t({defaultMessage: "Change"})}

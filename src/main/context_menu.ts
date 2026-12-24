@@ -9,10 +9,10 @@ import {
 
 import {$t} from "../shared/i18n.ts";
 
-import {get_email_address} from "./links.ts";
+import * as links from "./links.ts";
 import {join_menu_groups} from "./menu_groups.ts";
 import {escape_menu_label} from "./menu_label.ts";
-import {add_to_dictionaries} from "./spelling.ts";
+import * as spelling from "./spelling.ts";
 
 const MAX_LOOK_UP_LABEL_LENGTH = 30;
 
@@ -74,7 +74,7 @@ function get_spelling_items(
         {
             label: $t({defaultMessage: "Add to dictionary"}),
             click() {
-                add_to_dictionaries(word);
+                spelling.add_to_dictionaries(word);
             },
         },
     ];
@@ -143,7 +143,7 @@ function get_link_items({linkURL: link}: ContextMenuParams): MenuItemConstructor
     if (link === "") {
         return [];
     }
-    const email_address = get_email_address(link);
+    const email_address = links.get_email_address(link);
     if (email_address !== null) {
         return [
             {

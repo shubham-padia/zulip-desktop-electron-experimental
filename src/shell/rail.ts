@@ -10,23 +10,16 @@ import {$t, isolate} from "../shared/i18n.ts";
 import {MAX_NUMBERED_SHORTCUTS} from "../shared/limits.ts";
 import type {OrganizationSummary, ShellState} from "../shared/shell_ipc.ts";
 
-import {open_add_organization_page} from "./add_organization_page.ts";
+import * as add_organization_page from "./add_organization_page.ts";
 import {type ConnectionMark, get_connection_mark} from "./connection_mark.ts";
-import {get_current_view} from "./current_view.ts";
+import * as current_view from "./current_view.ts";
 import {type IconName, render_icon} from "./icons.ts";
-import {
-    end_drag_if_list_changed,
-    initialize_organization_drag,
-    is_dragged,
-    is_dragging,
-    is_end_of_drag,
-    start_press,
-} from "./organization_drag.ts";
-import {render_organization_icon} from "./organization_ui.ts";
+import * as organization_drag from "./organization_drag.ts";
+import * as organization_ui from "./organization_ui.ts";
 import {get_platform} from "./platform.ts";
 import {redraw} from "./redraw.ts";
-import {change_settings, run_in_background} from "./requests.ts";
-import {open_settings} from "./settings/settings_state.ts";
+import * as requests from "./requests.ts";
+import * as settings_state from "./settings/settings_state.ts";
 
 const SCROLL_STEP = 3;
 
@@ -43,10 +36,10 @@ let last_state: ShellState | undefined;
 // What a screen reader says after an organization has moved.
 let announcement = "";
 
-export function initialize_rail(): HTMLElement {
+export function initialize(): HTMLElement {
     new ResizeObserver(follow_size).observe(element);
     desktop_app.on_organization_moved(announce_move);
-    initialize_organization_drag();
+    organization_drag.initialize();
     return element;
 }
 
@@ -61,7 +54,7 @@ export function update_rail(state: ShellState): void {
         focused.blur();
     }
     element.hidden = is_hidden;
-    end_drag_if_list_changed(is_hidden ? [] : state.organizations);
+    organization_drag.end_drag_if_list_changed(is_hidden ? [] : state.organizations);
     element.classList.toggle("is-offline", !navigator.onLine);
     render(render_rail(state), element);
     if (
@@ -76,7 +69,7 @@ export function update_rail(state: ShellState): void {
     // The arrow makes the list shorter, so it has to be there before scrolling.
     update_below();
     const organization_id =
-        get_current_view() === "organization" ? state.active_organization_id : null;
+        current_view.get_current_view() === "organization" ? state.active_organization_id : null;
     if (organization_id !== shown_organization_id) {
         shown_organization_id = organization_id;
         scroll_to_open_organization();
@@ -117,7 +110,7 @@ function follow_scrolling(): void {
 function follow_size(): void {
     rail_height = element.clientHeight;
     update_below();
-    if (is_open_organization_in_view && !is_dragging()) {
+    if (is_open_organization_in_view && !organization_drag.is_dragging()) {
         scroll_to_open_organization();
         update_below();
     }
@@ -151,12 +144,12 @@ function update_below(): void {
 
 function render_rail(state: ShellState): TemplateResult {
     const {organizations, active_organization_id} = state;
-    const view = get_current_view();
+    const view = current_view.get_current_view();
     const active = organizations.find(
         ({organization_id}) =>
             view === "organization" && organization_id === active_organization_id,
     );
-    const list_class = `org-list ${below.length > 0 ? "has-more" : ""} ${is_dragging() ? "is-reordering" : ""}`;
+    const list_class = `org-list ${below.length > 0 ? "has-more" : ""} ${organization_drag.is_dragging() ? "is-reordering" : ""}`;
     return html`<div class=${list_class} @scroll=${follow_scrolling}>
             ${repeat(
                 organizations,
@@ -176,7 +169,7 @@ function render_rail(state: ShellState): TemplateResult {
             is_current:
                 view === "add_organization" || (view === "organization" && active === undefined),
             on_click() {
-                open_add_organization_page();
+                add_organization_page.open_add_organization_page();
             },
         })}
         ${render_tools(state, active)}
@@ -197,7 +190,7 @@ function render_tools(
             is_pressed: do_not_disturb,
             is_disabled: locked_settings.includes("do_not_disturb"),
             on_click() {
-                change_settings({do_not_disturb: !do_not_disturb});
+                requests.change_settings({do_not_disturb: !do_not_disturb});
             },
             is_page_next: true,
         })}
@@ -208,7 +201,9 @@ function render_tools(
             is_disabled: active === undefined,
             on_click() {
                 assert(active !== undefined);
-                run_in_background(desktop_app.reload({organization_id: active.organization_id}));
+                requests.run_in_background(
+                    desktop_app.reload({organization_id: active.organization_id}),
+                );
             },
             is_page_next: true,
         })}
@@ -219,16 +214,18 @@ function render_tools(
             is_disabled: !(active?.can_go_back === true && active.connection.status === "ready"),
             on_click() {
                 assert(active !== undefined);
-                run_in_background(desktop_app.go_back({organization_id: active.organization_id}));
+                requests.run_in_background(
+                    desktop_app.go_back({organization_id: active.organization_id}),
+                );
             },
             is_page_next: true,
         })}
         ${render_tool_button({
             icon_name: "gear",
             label: $t({defaultMessage: "Settings"}),
-            is_current: get_current_view() === "settings",
+            is_current: current_view.get_current_view() === "settings",
             on_click() {
-                open_settings();
+                settings_state.open_settings();
             },
         })}
     </div>`;
@@ -251,18 +248,21 @@ function render_organization_button(
     return html`<button
         type="button"
         class="org ${is_failure(connection) ? "has-problem" : ""} ${
-            is_dragged(organization) ? "is-dragged" : ""
+            organization_drag.is_dragged(organization) ? "is-dragged" : ""
         }"
-        title=${ifDefined(is_dragging() ? undefined : name)}
+        title=${ifDefined(organization_drag.is_dragging() ? undefined : name)}
         aria-label=${get_organization_label(organization)}
         aria-current=${ifDefined(is_current ? "page" : undefined)}
         aria-keyshortcuts=${ifDefined(shortcut_digit && get_aria_shortcut(shortcut_digit))}
         @pointerdown=${(event: PointerEvent) => {
-            start_press(event, organization, {organizations, move: move_organization});
+            organization_drag.start_press(event, organization, {
+                organizations,
+                move: move_organization,
+            });
         }}
         @click=${(event: MouseEvent) => {
-            if (!is_end_of_drag(event) && !is_menu_shortcut(event)) {
-                run_in_background(desktop_app.set_active_organization({organization_id}));
+            if (!organization_drag.is_end_of_drag(event) && !is_menu_shortcut(event)) {
+                requests.run_in_background(desktop_app.set_active_organization({organization_id}));
             }
         }}
         @keydown=${(event: KeyboardEvent) => {
@@ -270,13 +270,13 @@ function render_organization_button(
         }}
         @contextmenu=${(event: MouseEvent) => {
             event.preventDefault();
-            if (!is_dragging()) {
-                run_in_background(open_organization_menu(event, organization));
+            if (!organization_drag.is_dragging()) {
+                requests.run_in_background(open_organization_menu(event, organization));
             }
         }}
     >
         <span class="org-cell"
-            >${render_organization_icon(organization)}${render_account_mark(organization)}${render_problem_mark(organization)}</span
+            >${organization_ui.render_organization_icon(organization)}${render_account_mark(organization)}${render_problem_mark(organization)}</span
         >${unread_count > 0 ? html`<span class="count">${format_count(unread_count)}</span>` : nothing}<span
             class="org-shortcut"
             >${shortcut_digit === undefined ? "" : get_shortcut_text(shortcut_digit)}</span
@@ -311,7 +311,7 @@ function handle_move_key(event: KeyboardEvent, organization: OrganizationSummary
     if (get_platform() === "macos") {
         event.preventDefault();
     }
-    run_in_background(move_organization(organization, key === "ArrowUp" ? -1 : 1));
+    requests.run_in_background(move_organization(organization, key === "ArrowUp" ? -1 : 1));
 }
 
 async function move_organization(
@@ -472,7 +472,7 @@ function render_tool_button({
             on_click();
             // A key counts no clicks.  Whoever uses it is still in the rail.
             if (is_page_next && detail > 0) {
-                run_in_background(desktop_app.focus_page());
+                requests.run_in_background(desktop_app.focus_page());
             }
         }}
     >

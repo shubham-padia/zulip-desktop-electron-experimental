@@ -4,9 +4,9 @@ import type {FindOrganizationResult} from "../shared/shell_ipc.ts";
 import {describe_failure} from "./change_saver.ts";
 import type {OrganizationIcons} from "./organization_icons.ts";
 import type {Organization, OrganizationStore} from "./organization_store.ts";
-import {parse_organization_address} from "./server_address.ts";
+import * as server_address from "./server_address.ts";
 import {type Fetch, type ServerSettings, fetch_server_settings} from "./server_settings.ts";
-import {get_icon_address} from "./shell_protocol.ts";
+import * as shell_protocol from "./shell_protocol.ts";
 
 // Finds organizations by their address, and adds one of those that it found.
 export class OrganizationFinder {
@@ -37,7 +37,7 @@ export class OrganizationFinder {
     }
 
     async find({address}: {address: string}): Promise<FindOrganizationResult> {
-        const server_url = parse_organization_address(address);
+        const server_url = server_address.parse_organization_address(address);
         if (server_url === undefined) {
             return {status: "invalid_address"};
         }
@@ -58,7 +58,7 @@ export class OrganizationFinder {
             status: "found",
             url: server_settings.url,
             name: server_settings.name,
-            icon_url: icon_name && get_icon_address(icon_name),
+            icon_url: icon_name && shell_protocol.get_icon_address(icon_name),
         };
     }
 

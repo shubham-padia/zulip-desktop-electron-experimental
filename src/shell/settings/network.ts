@@ -7,16 +7,11 @@ import {type UnusableProxyField, get_schemes_without_proxy} from "../../shared/p
 import type {Settings} from "../../shared/settings.ts";
 import type {ShellState} from "../../shared/shell_ipc.ts";
 import {redraw} from "../redraw.ts";
-import {change_settings} from "../requests.ts";
+import * as requests from "../requests.ts";
 
-import {
-    type Row,
-    type Section,
-    build_setting_row,
-    get_description_ids,
-    render_picker,
-} from "./setting_rows.ts";
-import {get_current_visit} from "./settings_state.ts";
+import * as setting_rows from "./setting_rows.ts";
+import type {Row, Section} from "./setting_rows.ts";
+import * as settings_state from "./settings_state.ts";
 
 type ProxySettings = Pick<
     Settings,
@@ -38,8 +33,8 @@ let is_saved = false;
 let visit: number | undefined;
 
 export function build_network_section(state: ShellState): Section {
-    if (visit !== get_current_visit()) {
-        visit = get_current_visit();
+    if (visit !== settings_state.get_current_visit()) {
+        visit = settings_state.get_current_visit();
         discard_changes();
     }
     const {locked_settings, is_proxy_left_to_user} = state;
@@ -103,17 +98,17 @@ function build_proxy_mode_row(
 ): Row {
     const id = "setting-proxy_mode";
     const error = proxy_mode === "manual" ? warning : undefined;
-    const row = build_setting_row({
+    const row = setting_rows.build_setting_row({
         id,
         label: $t({defaultMessage: "Proxy"}),
         is_field: true,
         is_locked,
-        control: render_picker({
+        control: setting_rows.render_picker({
             id,
             options: get_proxy_mode_options(),
             value: proxy_mode,
             is_disabled: is_locked,
-            described_by: get_description_ids(id, {error, is_locked}),
+            described_by: setting_rows.get_description_ids(id, {error, is_locked}),
             on_choose: choose_mode,
         }),
         error,
@@ -161,7 +156,7 @@ function choose_mode(mode: string): void {
         // Nothing changes before the user has filled in the fields.
         draft = {proxy_mode: mode};
     } else if (mode === "direct" || mode === "system") {
-        change_settings({proxy_mode: mode});
+        requests.change_settings({proxy_mode: mode});
     }
 }
 
@@ -207,10 +202,10 @@ function build_field_rows({
         const error = name === wrong_field ? describe_proxy_problem(name, shown) : undefined;
         // One line says for all fields that an administrator has set them.
         const described_by = [
-            get_description_ids(id, {hint, error, is_locked: false}),
+            setting_rows.get_description_ids(id, {hint, error, is_locked: false}),
             is_locked ? "setting-proxy_mode-lock" : undefined,
         ].filter((ids) => ids !== undefined);
-        const row = build_setting_row({
+        const row = setting_rows.build_setting_row({
             id,
             label: get_field_name(name),
             hint,

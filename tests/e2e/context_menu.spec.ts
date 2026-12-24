@@ -1,8 +1,8 @@
 import type {ElectronApplication} from "@playwright/test";
 
 import {expect, test} from "./lib/fixtures.ts";
-import {get_web_contents, wait_for_page} from "./lib/page_helpers.ts";
-import {record_menus} from "./lib/stand_ins.ts";
+import * as page_helpers from "./lib/page_helpers.ts";
+import * as stand_ins from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["Example", "Other"]});
 
@@ -18,9 +18,9 @@ async function record_copied_text(app: ElectronApplication): Promise<() => Promi
 }
 
 test("offers what fits the clicked element", async ({app, servers}) => {
-    const menus = await record_menus(app);
+    const menus = await stand_ins.record_menus(app);
     const copied_texts = await record_copied_text(app);
-    const page = await wait_for_page(app, servers[0]!.url);
+    const page = await page_helpers.wait_for_page(app, servers[0]!.url);
     await page.setContent(`
         <a href="https://example.com/?a=1">Link</a>
         <h1>Heading</h1>
@@ -54,8 +54,8 @@ test("offers what fits the clicked element", async ({app, servers}) => {
 });
 
 test("adds a word to the dictionary of every organization", async ({app, servers}) => {
-    const menus = await record_menus(app);
-    await Promise.all(servers.map(async ({url}) => wait_for_page(app, url)));
+    const menus = await stand_ins.record_menus(app);
+    await Promise.all(servers.map(async ({url}) => page_helpers.wait_for_page(app, url)));
     // The real method would change the dictionary of the person who runs this.
     const record = await app.evaluateHandle(({webContents}) => {
         const added_words: string[] = [];
@@ -67,7 +67,7 @@ test("adds a word to the dictionary of every organization", async ({app, servers
         }
         return added_words;
     });
-    const web_contents = await get_web_contents(app, servers[0]!.url);
+    const web_contents = await page_helpers.get_web_contents(app, servers[0]!.url);
     await web_contents.evaluate((contents) => {
         contents.emit(
             "context-menu",

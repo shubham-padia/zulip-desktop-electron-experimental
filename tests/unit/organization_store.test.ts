@@ -5,17 +5,17 @@ import {setImmediate} from "node:timers/promises";
 
 import {OrganizationStore} from "../../src/main/organization_store.ts";
 
-import {make_organizations_file, make_server_settings} from "./lib/example_organizations.ts";
+import * as example_organizations from "./lib/example_organizations.ts";
 
 function names(store: OrganizationStore): string[] {
     return store.organizations.map((organization) => organization.name);
 }
 
 test("saves the organizations", (t) => {
-    const file = make_organizations_file(t);
+    const file = example_organizations.make_organizations_file(t);
     const store = new OrganizationStore(file);
     const [first] = ["first", "second", "third"].map((name) =>
-        store.add(make_server_settings({name})),
+        store.add(example_organizations.make_server_settings({name})),
     );
     store.update(first!.organization_id, {name: "renamed"});
     const reloaded_store = new OrganizationStore(file);
@@ -24,16 +24,16 @@ test("saves the organizations", (t) => {
 });
 
 test("gives each organization its own ID and session", (t) => {
-    const store = new OrganizationStore(make_organizations_file(t));
-    const first = store.add(make_server_settings({name: "first"}));
-    const second = store.add(make_server_settings({name: "second"}));
+    const store = new OrganizationStore(example_organizations.make_organizations_file(t));
+    const first = store.add(example_organizations.make_server_settings({name: "first"}));
+    const second = store.add(example_organizations.make_server_settings({name: "second"}));
     assert.notEqual(first.organization_id, second.organization_id);
     assert.notEqual(first.session_partition, second.session_partition);
 });
 
 test("two organizations with one ID get different ones", (t) => {
-    const file = make_organizations_file(t);
-    new OrganizationStore(file).add(make_server_settings({name: "first"}));
+    const file = example_organizations.make_organizations_file(t);
+    new OrganizationStore(file).add(example_organizations.make_server_settings({name: "first"}));
     const {organizations} = file.read()!;
     assert.ok(Array.isArray(organizations));
     const first: unknown = organizations[0];
@@ -52,13 +52,15 @@ test("two organizations with one ID get different ones", (t) => {
 });
 
 test("a second account has only the server in common with the first", (t) => {
-    const store = new OrganizationStore(make_organizations_file(t));
-    const {organization_id} = store.add(make_server_settings({name: "Example"}));
+    const store = new OrganizationStore(example_organizations.make_organizations_file(t));
+    const {organization_id} = store.add(
+        example_organizations.make_server_settings({name: "Example"}),
+    );
     store.set_user(organization_id, {full_name: "Ada", email: "ada@example.com"});
     const first = store.get(organization_id)!;
     const second = store.add_account(first);
     assert.deepEqual(second, {
-        ...make_server_settings({name: "Example"}),
+        ...example_organizations.make_server_settings({name: "Example"}),
         organization_id: second.organization_id,
         session_partition: second.session_partition,
     });
@@ -67,12 +69,12 @@ test("a second account has only the server in common with the first", (t) => {
 });
 
 test("remembers the active organization", (t) => {
-    const file = make_organizations_file(t);
+    const file = example_organizations.make_organizations_file(t);
     const store = new OrganizationStore(file);
     assert.equal(store.active_organization, undefined);
 
-    const first = store.add(make_server_settings({name: "first"}));
-    const second = store.add(make_server_settings({name: "second"}));
+    const first = store.add(example_organizations.make_server_settings({name: "first"}));
+    const second = store.add(example_organizations.make_server_settings({name: "second"}));
     assert.deepEqual(store.active_organization, first);
 
     store.set_active(second.organization_id);
@@ -84,9 +86,9 @@ test("remembers the active organization", (t) => {
 });
 
 test("opens the next organization after removing the active one", (t) => {
-    const store = new OrganizationStore(make_organizations_file(t));
+    const store = new OrganizationStore(example_organizations.make_organizations_file(t));
     const [first, second, third] = ["first", "second", "third"].map((name) =>
-        store.add(make_server_settings({name})),
+        store.add(example_organizations.make_server_settings({name})),
     );
     store.set_active(second!.organization_id);
     store.remove(second!.organization_id);
@@ -98,9 +100,9 @@ test("opens the next organization after removing the active one", (t) => {
 });
 
 test("stays at the active organization after removing another one", (t) => {
-    const store = new OrganizationStore(make_organizations_file(t));
+    const store = new OrganizationStore(example_organizations.make_organizations_file(t));
     const [first, , third] = ["first", "second", "third"].map((name) =>
-        store.add(make_server_settings({name})),
+        store.add(example_organizations.make_server_settings({name})),
     );
     store.set_active(third!.organization_id);
     store.remove(first!.organization_id);
@@ -108,9 +110,9 @@ test("stays at the active organization after removing another one", (t) => {
 });
 
 test("stays at the active organization if the new one is unknown", (t) => {
-    const store = new OrganizationStore(make_organizations_file(t));
-    store.add(make_server_settings({name: "first"}));
-    const second = store.add(make_server_settings({name: "second"}));
+    const store = new OrganizationStore(example_organizations.make_organizations_file(t));
+    store.add(example_organizations.make_server_settings({name: "first"}));
+    const second = store.add(example_organizations.make_server_settings({name: "second"}));
     store.set_active(second.organization_id);
     // The user can click on an organization while the app removes it.
     store.set_active("unknown");
@@ -119,9 +121,11 @@ test("stays at the active organization if the new one is unknown", (t) => {
 
 test("keeps what it cannot read in the file until the user knows", (t) => {
     const log_error = t.mock.method(console, "error", () => undefined);
-    const file = make_organizations_file(t);
+    const file = example_organizations.make_organizations_file(t);
     const good_organization = {
-        ...new OrganizationStore(file).add(make_server_settings({name: "good"})),
+        ...new OrganizationStore(file).add(
+            example_organizations.make_server_settings({name: "good"}),
+        ),
         field_of_a_newer_version: 1,
     };
     const damaged_organizations = [null, {...good_organization, url: "file:///etc/passwd"}];
@@ -159,10 +163,10 @@ test("keeps what it cannot read in the file until the user knows", (t) => {
 });
 
 test("moves organizations", (t) => {
-    const file = make_organizations_file(t);
+    const file = example_organizations.make_organizations_file(t);
     const store = new OrganizationStore(file);
     const [first, , third] = ["first", "second", "third"].map((name) =>
-        store.add(make_server_settings({name})),
+        store.add(example_organizations.make_server_settings({name})),
     );
     // Nobody has chosen this one.  It is active because it is the first.
     assert.deepEqual(store.active_organization, first);
@@ -187,9 +191,11 @@ test("moves organizations", (t) => {
 });
 
 test("remembers who is logged in", (t) => {
-    const file = make_organizations_file(t);
+    const file = example_organizations.make_organizations_file(t);
     const store = new OrganizationStore(file);
-    const {organization_id} = store.add(make_server_settings({name: "first"}));
+    const {organization_id} = store.add(
+        example_organizations.make_server_settings({name: "first"}),
+    );
     const on_change = t.mock.fn();
     store.on("change", on_change);
     const user = {full_name: "Ada Lovelace", email: "ada@example.com"};
@@ -213,8 +219,10 @@ test("remembers who is logged in", (t) => {
 });
 
 test("a damaged user does not hide the organization", (t) => {
-    const file = make_organizations_file(t);
-    const organization = new OrganizationStore(file).add(make_server_settings({name: "first"}));
+    const file = example_organizations.make_organizations_file(t);
+    const organization = new OrganizationStore(file).add(
+        example_organizations.make_server_settings({name: "first"}),
+    );
     for (const user of [null, "Ada", {full_name: "Ada", email: null}]) {
         file.write({organizations: [{...organization, user}]});
         const store = new OrganizationStore(file);
@@ -226,8 +234,10 @@ test("a damaged user does not hide the organization", (t) => {
 });
 
 test("keeps what a newer version knows about the user", (t) => {
-    const file = make_organizations_file(t);
-    const organization = new OrganizationStore(file).add(make_server_settings({name: "first"}));
+    const file = example_organizations.make_organizations_file(t);
+    const organization = new OrganizationStore(file).add(
+        example_organizations.make_server_settings({name: "first"}),
+    );
     const user = {full_name: "Ada", email: "ada@example.com", pronouns: "she/her"};
     file.write({organizations: [{...organization, user}]});
     const store = new OrganizationStore(file);
@@ -240,14 +250,17 @@ test("keeps what a newer version knows about the user", (t) => {
 });
 
 test("changes nothing when saving fails", (t) => {
-    const file = make_organizations_file(t);
+    const file = example_organizations.make_organizations_file(t);
     const store = new OrganizationStore(file);
-    const first = store.add(make_server_settings({name: "first"}));
-    store.add(make_server_settings({name: "second"}));
+    const first = store.add(example_organizations.make_server_settings({name: "first"}));
+    store.add(example_organizations.make_server_settings({name: "second"}));
     t.mock.method(file, "write", () => {
         throw new Error("The disk is full.");
     });
-    assert.throws(() => store.add(make_server_settings({name: "third"})), /disk is full/);
+    assert.throws(
+        () => store.add(example_organizations.make_server_settings({name: "third"})),
+        /disk is full/,
+    );
     assert.throws(() => {
         store.remove(first.organization_id);
     }, /disk is full/);
@@ -259,9 +272,11 @@ test("changes nothing when saving fails", (t) => {
 
 test("goes on when it cannot save a new name", (t) => {
     const log_error = t.mock.method(console, "error", () => undefined);
-    const file = make_organizations_file(t);
+    const file = example_organizations.make_organizations_file(t);
     const store = new OrganizationStore(file);
-    const {organization_id} = store.add(make_server_settings({name: "first"}));
+    const {organization_id} = store.add(
+        example_organizations.make_server_settings({name: "first"}),
+    );
     t.mock.method(file, "write").mock.mockImplementationOnce(() => {
         throw new Error("The disk is full.");
     });
@@ -275,10 +290,10 @@ test("goes on when it cannot save a new name", (t) => {
 });
 
 test("opens another organization without waiting for the disk", (t) => {
-    const file = make_organizations_file(t);
+    const file = example_organizations.make_organizations_file(t);
     const store = new OrganizationStore(file);
-    const first = store.add(make_server_settings({name: "first"}));
-    const second = store.add(make_server_settings({name: "second"}));
+    const first = store.add(example_organizations.make_server_settings({name: "first"}));
+    const second = store.add(example_organizations.make_server_settings({name: "second"}));
     const write_later = t.mock.method(file, "write_later", async () => false);
     const on_change = t.mock.fn();
     store.on("change", on_change);
@@ -302,10 +317,10 @@ test("opens another organization without waiting for the disk", (t) => {
 });
 
 test("saves the active organization again only if that is needed", async (t) => {
-    const file = make_organizations_file(t);
+    const file = example_organizations.make_organizations_file(t);
     const store = new OrganizationStore(file);
     const [first, second] = ["first", "second"].map((name) =>
-        store.add(make_server_settings({name})),
+        store.add(example_organizations.make_server_settings({name})),
     );
     const write = t.mock.method(file, "write");
     const write_later = t.mock.method(file, "write_later", async () => true);
@@ -332,8 +347,8 @@ test("saves the active organization again only if that is needed", async (t) => 
 
 test("goes back to the last good file if the list is damaged", (t) => {
     t.mock.method(console, "error", () => undefined);
-    const file = make_organizations_file(t);
-    new OrganizationStore(file).add(make_server_settings({name: "good"}));
+    const file = example_organizations.make_organizations_file(t);
+    new OrganizationStore(file).add(example_organizations.make_server_settings({name: "good"}));
     fs.writeFileSync(file.file_path, JSON.stringify({organizations: "damaged"}));
     assert.deepEqual(names(new OrganizationStore(file)), ["good"]);
     assert.deepEqual(names(new OrganizationStore(file)), ["good"]);
@@ -341,11 +356,11 @@ test("goes back to the last good file if the list is damaged", (t) => {
 
 test("takes a damaged organization from the backup", (t) => {
     t.mock.method(console, "error", () => undefined);
-    const file = make_organizations_file(t);
+    const file = example_organizations.make_organizations_file(t);
     const store = new OrganizationStore(file);
     const organizations = [
-        store.add(make_server_settings({name: "first"})),
-        store.add(make_server_settings({name: "second"})),
+        store.add(example_organizations.make_server_settings({name: "first"})),
+        store.add(example_organizations.make_server_settings({name: "second"})),
     ];
     const damaged_organizations = [organizations[0], {...organizations[1], url: "damaged"}];
     fs.writeFileSync(file.file_path, JSON.stringify({organizations: damaged_organizations}));
@@ -356,12 +371,12 @@ test("takes a damaged organization from the backup", (t) => {
 
 test("says that the list is lost until there is a new one", (t) => {
     t.mock.method(console, "error", () => undefined);
-    const file = make_organizations_file(t);
+    const file = example_organizations.make_organizations_file(t);
     fs.writeFileSync(file.file_path, "{");
     const store = new OrganizationStore(file);
     assert.equal(store.is_incomplete, true);
     // The app can add one for the administrator before the window opens.
-    store.add(make_server_settings({name: "new"}));
+    store.add(example_organizations.make_server_settings({name: "new"}));
     store.forget_unreadable();
     const next_store = new OrganizationStore(file);
     assert.deepEqual(names(next_store), ["new"]);
@@ -369,8 +384,8 @@ test("says that the list is lost until there is a new one", (t) => {
 });
 
 test("keeps what a newer version of the app has written", (t) => {
-    const file = make_organizations_file(t);
+    const file = example_organizations.make_organizations_file(t);
     file.write({organizations: [], field_of_a_newer_version: 1});
-    new OrganizationStore(file).add(make_server_settings({name: "new"}));
+    new OrganizationStore(file).add(example_organizations.make_server_settings({name: "new"}));
     assert.equal(file.read()?.["field_of_a_newer_version"], 1);
 });

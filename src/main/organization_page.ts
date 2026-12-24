@@ -15,23 +15,18 @@ import {
 import {may_play_notification_sounds} from "../shared/settings.ts";
 
 import {LOADED_PAGE_COLOR, get_background_color} from "./background_color.ts";
-import {apply_custom_css} from "./custom_css.ts";
+import * as custom_css from "./custom_css.ts";
 import type {IdleMonitor} from "./idle_monitor.ts";
-import {has_nothing_to_lose, is_login_page, is_waiting_for_email} from "./links.ts";
+import * as links from "./links.ts";
 import {wait_for_login_token} from "./login_token.ts";
-import {
-    handle_login_token_requests,
-    handle_page_messages,
-    send_page_state,
-    send_web_app_command,
-} from "./organization_ipc.ts";
+import * as organization_ipc from "./organization_ipc.ts";
 import type {Organization} from "./organization_store.ts";
 import {PageConnection} from "./page_connection.ts";
 import {PageLinks} from "./page_links.ts";
-import {zoom_with_mouse_wheel} from "./page_zoom.ts";
-import {can_organization_page_use, set_permission_policy} from "./permissions.ts";
+import * as page_zoom from "./page_zoom.ts";
+import * as permissions from "./permissions.ts";
 import {PRESS_EVENT_TYPES} from "./press_events.ts";
-import {parse_invitation} from "./server_address.ts";
+import * as server_address from "./server_address.ts";
 import type {SettingsStore} from "./settings_store.ts";
 
 // The web app of one organization.  It keeps running while another
@@ -113,8 +108,8 @@ export class OrganizationPage extends EventEmitter<{
         this.#get_account_name = get_account_name;
         const {origin} = new URL(organization.url);
         const organization_session = session.fromPartition(organization.session_partition);
-        set_permission_policy(organization_session, (permission, requesting_origin) =>
-            can_organization_page_use(permission, {
+        permissions.set_permission_policy(organization_session, (permission, requesting_origin) =>
+            permissions.can_organization_page_use(permission, {
                 is_known_origin: is_known_origin(requesting_origin),
                 settings: settings.current,
             }),
@@ -148,7 +143,7 @@ export class OrganizationPage extends EventEmitter<{
             is_in_use,
             open_in_app,
         });
-        handle_page_messages(this.view.webContents, origin, {
+        organization_ipc.handle_page_messages(this.view.webContents, origin, {
             unread_count: (unread_count) => {
                 const has_new_messages =
                     this.#has_loaded && unread_count > this.#known_unread_count;
@@ -171,7 +166,7 @@ export class OrganizationPage extends EventEmitter<{
                 this.send_state();
             },
         });
-        handle_login_token_requests(this.view.webContents, origin, async (key) => {
+        organization_ipc.handle_login_token_requests(this.view.webContents, origin, async (key) => {
             this.#login_abort_controller.abort();
             this.#login_abort_controller = new AbortController();
             return wait_for_login_token(
@@ -180,10 +175,14 @@ export class OrganizationPage extends EventEmitter<{
                 this.#login_abort_controller.signal,
             );
         });
-        zoom_with_mouse_wheel(this.view.webContents);
-        this.update_custom_css = apply_custom_css(this.view.webContents, settings, () => {
-            this.emit("custom_css_missing");
-        });
+        page_zoom.zoom_with_mouse_wheel(this.view.webContents);
+        this.update_custom_css = custom_css.apply_custom_css(
+            this.view.webContents,
+            settings,
+            () => {
+                this.emit("custom_css_missing");
+            },
+        );
         this.#watch_page();
         this.#connection = new PageConnection(this.view.webContents, organization.url);
         this.#connection.on("change", () => {
@@ -224,7 +223,7 @@ export class OrganizationPage extends EventEmitter<{
         return (
             this.connection.status === "ready" &&
             !this.is_loading &&
-            has_nothing_to_lose({
+            links.has_nothing_to_lose({
                 organization_url: this.url,
                 page_url: this.view.webContents.getURL(),
             })
@@ -232,14 +231,16 @@ export class OrganizationPage extends EventEmitter<{
     }
 
     get is_waiting_for_email(): boolean {
-        return is_waiting_for_email({
+        return links.is_waiting_for_email({
             organization_url: this.url,
             page_url: this.view.webContents.getURL(),
         });
     }
 
     get #is_at_invitation(): boolean {
-        return parse_invitation(this.view.webContents.getURL(), this.url) !== undefined;
+        return (
+            server_address.parse_invitation(this.view.webContents.getURL(), this.url) !== undefined
+        );
     }
 
     // What the user sees until the page has something to show, and behind it.
@@ -264,7 +265,7 @@ export class OrganizationPage extends EventEmitter<{
         }
         const account_name = this.#get_account_name();
         this.#sent_account_name = account_name;
-        send_page_state(this.view.webContents, {
+        organization_ipc.send_page_state(this.view.webContents, {
             ...this.#idle_monitor.state,
             may_play_notification_sounds: may_play_notification_sounds(this.#settings.current),
             account_name,
@@ -273,7 +274,7 @@ export class OrganizationPage extends EventEmitter<{
 
     // Does nothing while the user is logged out, because no web app listens.
     send_command(command: WebAppCommand): void {
-        send_web_app_command(this.view.webContents, command);
+        organization_ipc.send_web_app_command(this.view.webContents, command);
     }
 
     go_back(): void {
@@ -417,7 +418,7 @@ export class OrganizationPage extends EventEmitter<{
             this.#login_abort_controller.abort();
             // The new page may be a login page, which has no unread messages.
             this.#set_unread_count(0);
-            this.is_logged_out = is_login_page({
+            this.is_logged_out = links.is_login_page({
                 organization_url: this.url,
                 page_url: contents.getURL(),
             });

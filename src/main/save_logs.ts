@@ -7,8 +7,8 @@ import {app} from "electron/main";
 import {$t} from "../shared/i18n.ts";
 import type {Settings} from "../shared/settings.ts";
 
-import {choose_download_path} from "./download_path.ts";
-import {get_download_directory} from "./downloads.ts";
+import * as download_path from "./download_path.ts";
+import * as downloads from "./downloads.ts";
 import type {SettingsStore} from "./settings_store.ts";
 import {show_system_notification} from "./system_notifications.ts";
 import {make_zip} from "./zip.ts";
@@ -30,8 +30,8 @@ export function save_logs(logs_directory: string, settings: SettingsStore): stri
             })),
         ]);
         const date = new Date().toISOString().slice(0, "2000-01-01".length);
-        const file_path = choose_download_path(
-            get_download_directory(settings),
+        const file_path = download_path.choose_download_path(
+            downloads.get_download_directory(settings),
             `Zulip-logs-${date}.zip`,
             fs.existsSync,
         );

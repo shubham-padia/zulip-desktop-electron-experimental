@@ -4,7 +4,7 @@ import {BrowserWindow, type WebContents, app, nativeTheme, session} from "electr
 
 import {get_background_color} from "./background_color.ts";
 import {open_in_browser} from "./external_browser.ts";
-import {set_permission_policy} from "./permissions.ts";
+import * as permissions from "./permissions.ts";
 import type {SettingsStore} from "./settings_store.ts";
 import {SHELL_ORIGIN} from "./shell_protocol.ts";
 
@@ -12,7 +12,7 @@ const SHELL_URL = `${SHELL_ORIGIN}/index.html`;
 const LINUX_ICON_PATH = path.join(import.meta.dirname, "../../resources/icon-linux.png");
 
 export function create_shell_window(settings: SettingsStore): BrowserWindow {
-    set_permission_policy(session.defaultSession, () => false);
+    permissions.set_permission_policy(session.defaultSession, () => false);
 
     const window = new BrowserWindow({
         title: "Zulip",

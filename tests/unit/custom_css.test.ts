@@ -6,9 +6,9 @@ import path from "node:path";
 import {type TestContext, test} from "node:test";
 import {setImmediate} from "node:timers/promises";
 
-import {handle_missing_css} from "../../src/main/custom_css.ts";
+import * as custom_css from "../../src/main/custom_css.ts";
 import {JsonFile} from "../../src/main/json_file.ts";
-import {isolate_in_dialog} from "../../src/main/message_dialog.ts";
+import * as message_dialog from "../../src/main/message_dialog.ts";
 import {SettingsStore} from "../../src/main/settings_store.ts";
 
 import {make_temporary_directory} from "./lib/temporary_directory.ts";
@@ -46,7 +46,7 @@ function start(
     settings.update({custom_css_path: css_path});
     const pages = new FakePages();
     const dialogs: (string | undefined)[] = [];
-    handle_missing_css(pages, settings, new FakeWindow(), async ({detail}) => {
+    custom_css.handle_missing_css(pages, settings, new FakeWindow(), async ({detail}) => {
         dialogs.push(detail);
     });
     return {pages, settings, css_path, dialogs};
@@ -75,7 +75,9 @@ test("shows one dialog when several pages miss the file at the same time", async
     await changed;
     await finish_checks();
     assert.equal(settings.current.custom_css_path, null);
-    assert.deepEqual(dialogs, [`Zulip stopped using ${isolate_in_dialog(css_path)}.`]);
+    assert.deepEqual(dialogs, [
+        `Zulip stopped using ${message_dialog.isolate_in_dialog(css_path)}.`,
+    ]);
 });
 
 test("keeps a file that the user chooses during the check", async (t) => {

@@ -5,7 +5,7 @@ import {ifDefined} from "lit-html/directives/if-defined.js";
 import {live} from "lit-html/directives/live.js";
 
 import {$t, $t_html, isolate} from "../shared/i18n.ts";
-import {get_managed_configuration_problem_text} from "../shared/managed_configuration_problem.ts";
+import * as managed_configuration_problem from "../shared/managed_configuration_problem.ts";
 import type {SaveFailure} from "../shared/save_failure.ts";
 import type {
     FindOrganizationResult,
@@ -14,13 +14,13 @@ import type {
     ShellState,
 } from "../shared/shell_ipc.ts";
 
-import {show_view} from "./current_view.ts";
+import * as current_view from "./current_view.ts";
 import {render_icon} from "./icons.ts";
-import {get_display_url, render_organization_icon} from "./organization_ui.ts";
+import * as organization_ui from "./organization_ui.ts";
 import {redraw} from "./redraw.ts";
-import {run_in_background} from "./requests.ts";
+import * as requests from "./requests.ts";
 import {describe_save_failure} from "./save_failure.ts";
-import {open_settings} from "./settings/settings_state.ts";
+import * as settings_state from "./settings/settings_state.ts";
 
 const ZULIP_CLOUD_URL = "https://zulipchat.com";
 const NEW_ORGANIZATION_URL = "https://zulip.com/new/";
@@ -52,7 +52,7 @@ export function reset_add_organization_page(): void {
 // Also useful while the page is open already, because the button to open it has
 // just taken the focus.
 export function open_add_organization_page(): void {
-    show_view("add_organization");
+    current_view.show_view("add_organization");
     focus_address();
 }
 
@@ -63,7 +63,7 @@ export function focus_address(): void {
 export function close_add_organization_page(): void {
     // This also stops an attempt to connect.
     reset_add_organization_page();
-    show_view("organization");
+    current_view.show_view("organization");
 }
 
 function set_status(new_status: Status): number {
@@ -125,7 +125,7 @@ export function get_add_organization_announcement(): string {
     }
     if (status.type === "found") {
         const {name, url} = status.found;
-        return `${isolate(name)} ${get_display_url(url)}`;
+        return `${isolate(name)} ${organization_ui.get_display_url(url)}`;
     }
     return "";
 }
@@ -171,9 +171,9 @@ function render_description(state: ShellState): TemplateResult {
     if (status.type !== "typing" && status.found !== undefined) {
         const {found} = status;
         return html`<div class="found-org">
-            ${render_organization_icon(found)}<span
+            ${organization_ui.render_organization_icon(found)}<span
                 ><b><bdi>${found.name}</bdi></b
-                ><span class="soft">${get_display_url(found.url)}</span></span
+                ><span class="soft">${organization_ui.get_display_url(found.url)}</span></span
             >
         </div>`;
     }
@@ -198,7 +198,7 @@ function render_problem(
         )}`;
     }
     if (is_managed_configuration_damaged && problem.status === "unreachable") {
-        return get_managed_configuration_problem_text();
+        return managed_configuration_problem.get_managed_configuration_problem_text();
     }
     switch (problem.status) {
         case "already_added":
@@ -215,7 +215,7 @@ function render_problem(
                     defaultMessage:
                         "No Zulip organization found at {address}. Check the address and try again.",
                 },
-                {address: isolate(get_display_url(problem.url))},
+                {address: isolate(organization_ui.get_display_url(problem.url))},
             );
         case "server_error":
             return $t(
@@ -223,7 +223,7 @@ function render_problem(
                     defaultMessage:
                         "{address} has a problem right now. Try again in a few minutes.",
                 },
-                {address: isolate(get_display_url(problem.url))},
+                {address: isolate(organization_ui.get_display_url(problem.url))},
             );
         case "unreachable":
             return $t(
@@ -231,7 +231,7 @@ function render_problem(
                     defaultMessage:
                         "Can't reach {address}. Check the address and your internet connection, and try again.",
                 },
-                {address: isolate(get_display_url(problem.url))},
+                {address: isolate(organization_ui.get_display_url(problem.url))},
             );
         case "untrusted_certificate":
             return $t(
@@ -239,7 +239,7 @@ function render_problem(
                     defaultMessage:
                         "The certificate for {address} isn't valid, so Zulip didn't connect.",
                 },
-                {address: isolate(get_display_url(problem.url))},
+                {address: isolate(organization_ui.get_display_url(problem.url))},
             );
         case "not_saved":
             return describe_save_failure(problem.failure);
@@ -265,7 +265,7 @@ function render_already_added_message(
             type="button"
             class="link"
             @click=${() => {
-                run_in_background(desktop_app.set_active_organization({organization_id}));
+                requests.run_in_background(desktop_app.set_active_organization({organization_id}));
             }}
         >
             ${$t({defaultMessage: "Open it"})}
@@ -301,7 +301,7 @@ function render_links(): TemplateResult {
                 type="button"
                 class="link"
                 @click=${() => {
-                    open_settings("network");
+                    settings_state.open_settings("network");
                 }}
             >
                 ${$t({defaultMessage: "Network settings"})}

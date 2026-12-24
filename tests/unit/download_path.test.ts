@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import {test} from "node:test";
 
-import {choose_download_path, get_path_key} from "../../src/main/download_path.ts";
+import * as download_path from "../../src/main/download_path.ts";
 
 test("adds a number before the extension when a name is taken", () => {
     const cases = [
@@ -22,7 +22,9 @@ test("adds a number before the extension when a name is taken", () => {
     for (const {file_name, taken, expected} of cases) {
         const taken_paths = new Set(taken.map((name) => path.join("downloads", name)));
         assert.equal(
-            choose_download_path("downloads", file_name, (file_path) => taken_paths.has(file_path)),
+            download_path.choose_download_path("downloads", file_name, (file_path) =>
+                taken_paths.has(file_path),
+            ),
             path.join("downloads", expected),
         );
     }
@@ -30,7 +32,7 @@ test("adds a number before the extension when a name is taken", () => {
 
 test("leaves room for the number in a long name", () => {
     const file_name = `${"é".repeat(125)}.pdf`;
-    const file_path = choose_download_path(
+    const file_path = download_path.choose_download_path(
         "downloads",
         file_name,
         (candidate) => path.basename(candidate) === file_name,
@@ -70,15 +72,20 @@ test("shortens a name that is too long for the disk", () => {
         },
     ];
     for (const {file_name, platform, expected} of cases) {
-        const file_path = choose_download_path("downloads", file_name, () => false, platform);
+        const file_path = download_path.choose_download_path(
+            "downloads",
+            file_name,
+            () => false,
+            platform,
+        );
         assert.equal(path.basename(file_path), expected);
     }
 });
 
 test("knows which names can be the same file", () => {
     assert.equal(
-        get_path_key("Café.txt".normalize("NFC")),
-        get_path_key("café.TXT".normalize("NFD")),
+        download_path.get_path_key("Café.txt".normalize("NFC")),
+        download_path.get_path_key("café.TXT".normalize("NFD")),
     );
-    assert.notEqual(get_path_key("a.txt"), get_path_key("b.txt"));
+    assert.notEqual(download_path.get_path_key("a.txt"), download_path.get_path_key("b.txt"));
 });

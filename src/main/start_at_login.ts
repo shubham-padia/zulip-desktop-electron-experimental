@@ -3,7 +3,7 @@ import path from "node:path";
 
 import {app} from "electron/main";
 
-import {update_autostart_entry, write_autostart_entry} from "./autostart_entry.ts";
+import * as autostart_entry from "./autostart_entry.ts";
 import type {SettingsStore} from "./settings_store.ts";
 
 // Starts the app when the user logs in to the computer, if they want that.
@@ -18,7 +18,7 @@ export function start_at_login(settings: SettingsStore): void {
         void set_start_at_login(settings.current.start_at_login);
     } else if (settings.current.start_at_login && process.platform === "linux") {
         void change_start_at_login(() => {
-            update_autostart_entry(get_autostart_file_path(), get_this_program());
+            autostart_entry.update_autostart_entry(get_autostart_file_path(), get_this_program());
         });
     }
     settings.on("change", (current, previous) => {
@@ -43,7 +43,7 @@ export function follow_renamed_app_image(settings: SettingsStore, app_image_path
     }
     const {environment, executable_path} = get_this_program();
     try {
-        update_autostart_entry(get_autostart_file_path(), {
+        autostart_entry.update_autostart_entry(get_autostart_file_path(), {
             environment: {...environment, APPIMAGE: app_image_path},
             executable_path,
         });
@@ -60,7 +60,10 @@ async function set_start_at_login(is_enabled: boolean): Promise<void> {
         if (process.platform !== "linux") {
             app.setLoginItemSettings({openAtLogin: is_enabled});
         } else if (is_enabled) {
-            await write_autostart_entry(get_autostart_file_path(), get_this_program());
+            await autostart_entry.write_autostart_entry(
+                get_autostart_file_path(),
+                get_this_program(),
+            );
         } else {
             await fs.rm(get_autostart_file_path(), {force: true});
         }

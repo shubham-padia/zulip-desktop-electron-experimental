@@ -4,25 +4,21 @@ import path from "node:path";
 import type {Locator} from "@playwright/test";
 
 import {expect, test, wait_for_saved_organizations} from "./lib/fixtures.ts";
-import {wait_for_page, wait_for_shown_page} from "./lib/page_helpers.ts";
-import {
-    answer_questions,
-    pretend_shell_is_focused,
-    pretend_window_is_focused,
-    record_focus_order,
-    record_menus,
-} from "./lib/stand_ins.ts";
+import * as page_helpers from "./lib/page_helpers.ts";
+import * as stand_ins from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["First", "Second"]});
 
 test("the menu of an organization moves it", async ({app, shell, servers}) => {
-    const pages = await Promise.all(servers.map(async ({url}) => wait_for_page(app, url)));
+    const pages = await Promise.all(
+        servers.map(async ({url}) => page_helpers.wait_for_page(app, url)),
+    );
     for (const page of pages) {
         await page.evaluate(() => {
             document.title = "Not loaded again";
         });
     }
-    const menus = await record_menus(app);
+    const menus = await stand_ins.record_menus(app);
     const buttons = shell.locator(".org");
     await buttons.nth(1).click({button: "right"});
     await expect.poll(menus.items).toContainEqual({label: "Move up", enabled: true});
@@ -131,12 +127,12 @@ test("Escape ends a drag", async ({shell}) => {
 });
 
 test("dragging gives the focus back to the page", async ({app, shell, servers}) => {
-    await wait_for_shown_page(app, servers[0]!.url);
-    await pretend_window_is_focused(app);
-    const focused = await record_focus_order(app);
+    await page_helpers.wait_for_shown_page(app, servers[0]!.url);
+    await stand_ins.pretend_window_is_focused(app);
+    const focused = await stand_ins.record_focus_order(app);
     const rows = shell.locator(".org");
 
-    await pretend_shell_is_focused(shell, false);
+    await stand_ins.pretend_shell_is_focused(shell, false);
     await drag_by(rows.nth(1), -50);
     await expect(rows.nth(1)).toBeFocused();
     await expect.poll(focused).toEqual(["shell"]);
@@ -150,7 +146,7 @@ test("dragging gives the focus back to the page", async ({app, shell, servers}) 
     await shell.mouse.up();
 
     // The press itself has moved the focus to the shell.
-    await pretend_shell_is_focused(shell, true);
+    await stand_ins.pretend_shell_is_focused(shell, true);
     await rows.nth(1).hover();
     await shell.evaluate(() => window.dispatchEvent(new Event("focus")));
     await shell.mouse.down();
@@ -183,7 +179,7 @@ test.describe("with three organizations", () => {
 
     test("a drag ends when an organization disappears", async ({app, shell}) => {
         const rows = shell.locator(".org");
-        await answer_questions(app, "Disconnect");
+        await stand_ins.answer_questions(app, "Disconnect");
         await drag_by(rows.nth(1), -50);
         await shell.evaluate(async () =>
             desktop_app.disconnect_organization({organization_id: "id-of-Third"}),
