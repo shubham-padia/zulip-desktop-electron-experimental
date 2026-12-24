@@ -50,6 +50,7 @@ export class OrganizationIcons extends EventEmitter<{change: []}> {
         this.#find_copies();
         this.fetch_missing();
         organizations.on("change", () => {
+            this.#delete_unused();
             this.fetch_missing();
         });
     }
@@ -111,14 +112,31 @@ export class OrganizationIcons extends EventEmitter<{change: []}> {
         }
         for (const name of existing_names) {
             if (!names_in_use.has(name)) {
-                try {
-                    fs.rmSync(path.join(this.directory, name), {force: true});
-                } catch (error) {
-                    // The app can start with it, for example if the folder is
-                    // read-only.
-                    console.error("Could not delete an old icon.", error);
-                }
+                this.#delete_copy(name);
             }
+        }
+    }
+
+    // A server can give an organization any number of icons.
+    #delete_unused(): void {
+        const urls_in_use = new Set(
+            this.#organizations.organizations.map(({icon_url}) => icon_url),
+        );
+        for (const [icon_url, name] of this.#file_names) {
+            if (!urls_in_use.has(icon_url)) {
+                this.#file_names.delete(icon_url);
+                this.#request_times.delete(icon_url);
+                this.#delete_copy(name);
+            }
+        }
+    }
+
+    #delete_copy(name: string): void {
+        try {
+            fs.rmSync(path.join(this.directory, name), {force: true});
+        } catch (error) {
+            // The app can go on with it, for example if the folder is read-only.
+            console.error("Could not delete an old icon.", error);
         }
     }
 
