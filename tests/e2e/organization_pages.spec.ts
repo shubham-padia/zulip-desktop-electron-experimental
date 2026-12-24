@@ -361,6 +361,7 @@ test("a page that is not on screen stays in the window", async ({
     servers,
     app_errors,
 }) => {
+    test.skip(process.platform === "darwin", "a screen reader would read it there");
     app_errors.expect("The page of an organization stopped working (");
     const server = servers[1]!;
     const hidden_page = await wait_for_page(app, server.url);

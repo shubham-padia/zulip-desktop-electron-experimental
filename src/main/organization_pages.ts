@@ -509,7 +509,8 @@ export class OrganizationPages extends EventEmitter<{
         // On Linux, a page that prints ends the whole app if it is in no window.
         // But Chromium gives the keyboard to a page in a window that loads again
         // after a crash, even if the user is typing in another program.
-        if (page.is_process_gone) {
+        // On macOS, a screen reader reads every page in a window, also a hidden one.
+        if (page.is_process_gone || process.platform === "darwin") {
             this.#window.contentView.removeChildView(page.view);
         } else {
             this.#add_to_window(page);

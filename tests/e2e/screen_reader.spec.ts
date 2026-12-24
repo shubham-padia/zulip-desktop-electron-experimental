@@ -47,6 +47,29 @@ test("a screen reader on Linux says every message of the shell once", async ({
     expect((await announcements()).slice(2)).toEqual(["Connecting…"]);
 });
 
+test("a screen reader on macOS only gets the page on screen", async ({app, shell, servers}) => {
+    test.skip(process.platform !== "darwin", "hidden pages stay in the window there");
+    const urls_in_window = async (): Promise<string[]> =>
+        app.evaluate(({BrowserWindow, WebContentsView}) =>
+            BrowserWindow.getAllWindows()[0]!
+                .contentView.children.filter((view) => view instanceof WebContentsView)
+                .map((view) => view.webContents.getURL()),
+        );
+    const pages = [
+        await wait_for_page(app, servers[0]!.url),
+        await wait_for_page(app, servers[1]!.url),
+    ];
+    await wait_for_shown_page(app, servers[0]!.url);
+    expect(await urls_in_window()).toEqual([pages[0]!.url()]);
+
+    await shell.getByRole("button", {name: "Working"}).click();
+    await wait_for_shown_page(app, servers[1]!.url);
+    expect(await urls_in_window()).toEqual([pages[1]!.url()]);
+
+    await shell.getByRole("button", {name: "Settings", exact: true}).click();
+    await expect.poll(urls_in_window).toEqual([]);
+});
+
 test("the heading of the settings doesn't include the button beside it", async ({shell}) => {
     await shell.getByRole("button", {name: "Settings", exact: true}).click();
     await expect(shell.getByRole("heading", {level: 1})).toHaveAccessibleName("App settings");
