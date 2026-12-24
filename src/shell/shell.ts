@@ -77,6 +77,7 @@ let saved_state = await desktop_app.get_state();
 let shown_locale: string | undefined;
 let shown_page: Page | undefined;
 let countdown: ReturnType<typeof setTimeout> | undefined;
+let shown_problem: {organization_id: string; title: string; announcement: string} | undefined;
 
 async function load_translation(): Promise<void> {
     const {locale, messages} = await desktop_app.get_translation();
@@ -138,6 +139,24 @@ function focus_problem(): void {
     if (document.hasFocus() && document.activeElement === document.body) {
         pane.querySelector<HTMLElement>("main.is-problem")?.focus();
     }
+}
+
+// The page about a new problem gets the focus, and a screen reader then says what
+// is wrong.  It would begin twice if this also returned the title.  But the focus
+// stays on a control outside of that page, and if the page only changes.
+function problem_announcement({organization_id}: OrganizationSummary, title: string): string {
+    if (title === "") {
+        shown_problem = undefined;
+        return "";
+    }
+    const is_same_page = shown_problem?.organization_id === organization_id;
+    if (!is_same_page || shown_problem?.title !== title) {
+        const {activeElement: focused} = document;
+        const keeps_focus =
+            is_same_page || (focused !== document.body && focused?.closest("main") === null);
+        shown_problem = {organization_id, title, announcement: keeps_focus ? title : ""};
+    }
+    return shown_problem.announcement;
 }
 
 // Gives the focus to what is beside the rail.  What had it can be gone, such as
@@ -232,6 +251,9 @@ function page_announcement(
     state: ShellState,
     active: OrganizationSummary | undefined,
 ): string {
+    if (page !== "organization") {
+        shown_problem = undefined;
+    }
     switch (page) {
         case "settings":
             return search_announcement(state);
@@ -240,9 +262,12 @@ function page_announcement(
             return add_organization_announcement();
         case "organization":
             assert(active !== undefined);
-            return state.is_managed_configuration_damaged
-                ? managed_configuration_problem_title()
-                : connection_problem_title(active);
+            return problem_announcement(
+                active,
+                state.is_managed_configuration_damaged
+                    ? managed_configuration_problem_title()
+                    : connection_problem_title(active),
+            );
     }
 }
 

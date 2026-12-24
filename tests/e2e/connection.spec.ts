@@ -159,6 +159,8 @@ test("explains what is wrong, and when the app tries again", async ({app, shell,
     const read_announcement = async (): Promise<string | undefined> =>
         (await announcement.textContent())?.trim();
     expect(await read_announcement()).toBe("");
+    // The focus stays in the list, so it doesn't say what is wrong.
+    await shell.getByRole("button", {name: "Settings", exact: true}).focus();
     await show_next_try(180);
     await expect(page.locator("header b")).toHaveText("Broken");
     await expect(page.getByRole("heading")).toHaveText("Can't connect securely");
@@ -174,6 +176,7 @@ test("explains what is wrong, and when the app tries again", async ({app, shell,
     // The certificate does not matter without a network.
     await shell.context().setOffline(true);
     await expect(page.getByRole("heading")).toHaveText("You're offline");
+    expect(await read_announcement()).toBe("You're offline");
     await expect(page.getByRole("button", {name: "Network settings"})).toBeVisible();
     await expect(page).toContainText(/\u{2068}Broken\u{2069} will load when you're back online\./u);
     await shell.context().setOffline(false);

@@ -80,6 +80,9 @@ test("a screen reader says what is wrong with the organization that opens", asyn
     await expect(problem).toBeFocused();
     await expect(problem).toHaveAccessibleName("Broken Can't connect");
     await expect(problem).toHaveAccessibleDescription(/^The server may be down/);
+    // This would begin the same once more.
+    const announcement = shell.locator(".pane > [aria-live]").first();
+    await expect(announcement).toHaveText("");
 
     // The page can appear just before the shell gets the keyboard.
     const is_focused = await problem.evaluate((element) => {
@@ -96,4 +99,9 @@ test("a screen reader says what is wrong with the organization that opens", asyn
         window.dispatchEvent(new FocusEvent("blur"));
     });
     await expect(try_button).toBeFocused();
+
+    // The focus stays there when only the problem changes.
+    await shell.context().setOffline(true);
+    await expect(announcement).toHaveText("You're offline");
+    await shell.context().setOffline(false);
 });
