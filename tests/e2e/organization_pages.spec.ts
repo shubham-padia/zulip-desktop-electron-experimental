@@ -36,6 +36,18 @@ test("switches between organizations that all stay open", async ({app, shell, se
     expect(await first_page!.title()).toBe("Not loaded again");
 });
 
+test("the title of the window says what is open", async ({app, shell}) => {
+    const title = async (): Promise<string> =>
+        app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0]!.getTitle());
+    await expect.poll(title).toBe("Zulip - First");
+    await shell.getByRole("button", {name: "Second"}).click();
+    await expect.poll(title).toBe("Zulip - Second");
+    await shell.getByRole("button", {name: "Settings", exact: true}).click();
+    await expect.poll(title).toBe("Zulip - Settings");
+    await shell.getByRole("button", {name: "Add organization"}).click();
+    await expect.poll(title).toBe("Zulip - Add organization");
+});
+
 test("a video in full screen covers the list of organizations", async ({app, servers}) => {
     const {url} = servers[0]!;
     await wait_for_shown_page(app, url);
