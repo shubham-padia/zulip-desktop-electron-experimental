@@ -14,12 +14,18 @@ You need [Node.js](https://nodejs.org/) 24 or later and
 [uv](https://docs.astral.sh/uv/).
 
 ```bash
+git clone https://github.com/shubham-padia/zulip-desktop-electron-experimental
+cd zulip-desktop-electron-experimental
 pnpm install
 node --run start
 ```
 
-It keeps its data apart from an installed copy of Zulip. On Ubuntu, it does not
-start until you [allow the sandbox](docs/testing.md#the-sandbox-on-ubuntu).
+Connect to an organization that you use, or to `localhost:9991`, a
+[development server](https://zulip.readthedocs.io/en/latest/development/overview.html)
+of Zulip.
+
+The app keeps its data apart from an installed copy of Zulip. On Ubuntu, it does
+not start until you [allow the sandbox](docs/testing.md#the-sandbox-on-ubuntu).
 
 ## Documentation
 
@@ -35,6 +41,10 @@ start until you [allow the sandbox](docs/testing.md#the-sandbox-on-ubuntu).
 [AGENTS.md](AGENTS.md) explains the checks, the rules for the code and what a
 commit should look like. They follow
 [Zulip's contributor guide](https://zulip.readthedocs.io/en/latest/contributing/contributing.html).
+
+For questions, there is the
+[#desktop channel](https://chat.zulip.org/#narrow/channel/16-desktop) of the Zulip
+community.
 
 ## License
 
