@@ -84,7 +84,7 @@ node --run test-e2e     # end-to-end tests of the built app
 node --run test-wayland # start the app on a hidden Wayland screen; needs weston
 node --run test-keyboard # a real key reaches a page; takes the focus
 node --run package      # make an unsigned app in dist/
-node --run test-package # package the app and check that it starts
+node --run test-package # package the app and check that it starts; needs a screen
 ```
 
 To run one test, or to find out why one fails, read
@@ -127,7 +127,7 @@ Messages look like `tray: Fix unread badge at fractional scaling.` Use the
 `commit-message` skill for every one. Don't use Conventional Commits.
 
 Before asking for a review, run
-`tools/check-commits <base> '<checks>'`.
+`tools/check-commits <base> 'node --run lint && node --run test'`.
 
 ## Code style
 

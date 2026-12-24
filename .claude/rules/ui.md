@@ -20,8 +20,8 @@ Electron and Tauri apps.
   dark-theme override.
 - The shared styles use `px`. Check that nothing is cut off with large
   text, at 200% scaling and with long words.
-- Select by class, in kebab-case (`.organization-button`). Don't select
-  by tag, or by ID for styling.
+- Select by class, in kebab-case (`.organization-button`). Select by tag
+  only inside of a component's class, and never by ID.
 - Reuse an existing component before adding one. When you change shared
   CSS, `git grep` for everything that uses it.
 - No inline styles, except for values computed at run time.

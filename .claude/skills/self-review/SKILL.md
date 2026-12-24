@@ -10,8 +10,8 @@ spends time on it.
 
 ## 1. Check the commits
 
-Run `tools/check-commits <base> '<lint, types and tests>'`. A green tip
-doesn't show that the commits in the middle pass.
+Run `tools/check-commits <base> 'node --run lint && node --run test'`. A
+green tip doesn't show that the commits in the middle pass.
 
 ## 2. Review
 

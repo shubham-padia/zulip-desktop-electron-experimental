@@ -31,6 +31,7 @@ Afterwards:
 
 1. `git range-diff <base>..backup/<topic> <base>..HEAD` shows only what you
    meant to change.
-2. `tools/check-commits <base> '<checks>'` passes for every commit.
+2. `tools/check-commits <base> 'node --run lint && node --run test'` passes
+   for every commit.
 3. If the branch was pushed, fetch first and check that nobody else has
    pushed. Then use `git push --force-with-lease`.

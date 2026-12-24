@@ -11,9 +11,9 @@ paths:
 Follow [Electron's security checklist](https://www.electronjs.org/docs/latest/tutorial/security).
 For this app that means:
 
-- Every renderer has `sandbox: true`, `contextIsolation: true` and
-  `nodeIntegration: false`. Never turn off `webSecurity`. Don't use
-  `@electron/remote`.
+- Keep Electron's defaults for every renderer: `sandbox`,
+  `contextIsolation` and `webSecurity` are on, and `nodeIntegration` is
+  off. Don't use `@electron/remote`.
 - Show each organization in a `WebContentsView` with its own
   `session` partition. Don't use the `<webview>` tag. Only organizations
   from zulip-desktop share one, because their logins are in it.
@@ -38,8 +38,10 @@ For this app that means:
 
 - `main` owns windows, sessions, settings and the operating system.
   Renderers draw. `shared` imports from neither.
-- Declare every channel once, in the shared typed IPC module. Don't call
-  `ipcMain` or `ipcRenderer` anywhere else.
+- Declare every channel once, in `src/shared/shell_ipc.ts` or
+  `src/shared/organization_ipc.ts`. The main process listens on the `ipc`
+  of one `webContents`, never on `ipcMain`, which hears every page. Only
+  the preload scripts use `ipcRenderer`.
 - Each handler checks who sent the message (`event.senderFrame`) and
   parses its arguments with Zod. A type annotation checks nothing at run
   time.
