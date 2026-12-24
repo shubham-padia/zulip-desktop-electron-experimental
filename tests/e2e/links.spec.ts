@@ -40,6 +40,16 @@ test("links that could start a program go through the browser", async ({app, ser
     expect(redirect_page).toContain("url=dangerous-scheme:&quot;>&lt;script>");
 });
 
+test("an empty window does not open the browser", async ({app, servers}) => {
+    const opened_links = await stand_ins.record_opened_links(app);
+    const page = await page_helpers.wait_for_shown_page(app, servers[0]!.url);
+    await page.evaluate(() => {
+        window.open("");
+        window.open("https://example.com/");
+    });
+    await expect.poll(opened_links).toEqual(["https://example.com/"]);
+});
+
 test("a server can send the user to another site to log in", async ({app, servers}) => {
     const [server] = servers;
     const page = await page_helpers.wait_for_page(app, server!.url);
