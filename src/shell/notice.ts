@@ -7,13 +7,13 @@ import {$t, isolate} from "../shared/i18n.ts";
 import type {SaveFailure} from "../shared/save_failure.ts";
 import type {OrganizationSummary, ShellState} from "../shared/shell_ipc.ts";
 
+import {get_current_view} from "./current_view.ts";
 import {render_icon} from "./icons.ts";
-import {get_display_url} from "./organization.ts";
+import {get_display_url} from "./organization_ui.ts";
 import {get_platform} from "./platform.ts";
 import {redraw} from "./redraw.ts";
 import {run_in_background} from "./requests.ts";
 import {describe_save_failure} from "./save_failure.ts";
-import {get_current_view} from "./view.ts";
 
 const FULL_SCREEN_NOTICE_MS = 3000;
 

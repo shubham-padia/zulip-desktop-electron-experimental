@@ -10,7 +10,7 @@ import {
     wait_for_accounts,
     wait_for_page,
     wait_for_shown_page,
-} from "./lib/pages.ts";
+} from "./lib/page_helpers.ts";
 import {record_opened_links} from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["Example"]});

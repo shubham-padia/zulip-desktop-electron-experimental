@@ -20,7 +20,7 @@ import {run_between_events} from "./between_events.ts";
 import {start_once_if_broken} from "./failed_start.ts";
 import {FakeZulipServer} from "./fake_zulip_server.ts";
 import {internet_trap} from "./internet_trap.ts";
-import {SECOND_ACCOUNT_ID, wait_for_page} from "./pages.ts";
+import {SECOND_ACCOUNT_ID, wait_for_page} from "./page_helpers.ts";
 import {save_screenshots} from "./screenshots.ts";
 import {shell_report} from "./shell_report.ts";
 

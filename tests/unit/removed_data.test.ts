@@ -7,7 +7,7 @@ import {JsonFile} from "../../src/main/json_file.ts";
 import {OrganizationStore} from "../../src/main/organization_store.ts";
 import {delete_removed_data} from "../../src/main/removed_data.ts";
 
-import {make_server_settings} from "./lib/organizations.ts";
+import {make_server_settings} from "./lib/example_organizations.ts";
 import {make_temporary_directory} from "./lib/temporary_directory.ts";
 
 function make_file(t: TestContext): JsonFile {

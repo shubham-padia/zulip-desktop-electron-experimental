@@ -6,8 +6,8 @@ import assert from "minimalistic-assert";
 
 import {$t, isolate, remove_isolation} from "../../shared/i18n.ts";
 import type {OrganizationSummary, ShellState} from "../../shared/shell_ipc.ts";
+import {get_view_behind_settings, show_view} from "../current_view.ts";
 import {run_in_background} from "../requests.ts";
-import {get_view_behind_settings, show_view} from "../view.ts";
 
 import {build_advanced_section} from "./advanced.ts";
 import {build_files_section} from "./files.ts";
@@ -16,9 +16,14 @@ import {render_settings_icon} from "./icons.ts";
 import {build_network_section} from "./network.ts";
 import {build_notifications_section} from "./notifications.ts";
 import {build_organizations_section} from "./organizations.ts";
-import type {Group, Section} from "./rows.ts";
+import type {Group, Section} from "./setting_rows.ts";
+import {
+    get_current_query,
+    get_current_section_id,
+    search_settings,
+    show_section,
+} from "./settings_state.ts";
 import {build_shortcuts_section} from "./shortcuts.ts";
-import {get_current_query, get_current_section_id, search_settings, show_section} from "./state.ts";
 import {build_updates_section} from "./updates.ts";
 
 function get_all_sections(state: ShellState): Section[] {

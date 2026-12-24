@@ -7,8 +7,8 @@ import type {ElectronApplication, Page} from "@playwright/test";
 
 import type {FakeZulipServer} from "./lib/fake_zulip_server.ts";
 import {expect, start_app, stop_app, test, test_switches} from "./lib/fixtures.ts";
+import {get_web_contents, wait_for_page} from "./lib/page_helpers.ts";
 import {PAGE_WITH_DRAFT} from "./lib/page_with_draft.ts";
-import {get_web_contents, wait_for_page} from "./lib/pages.ts";
 
 const HANGING_PAGE = `
     <textarea></textarea>

@@ -1,7 +1,12 @@
 import type {ShellState} from "../../src/shared/shell_ipc.ts";
 
 import {expect, start_app, stop_app, test, test_switches} from "./lib/fixtures.ts";
-import {crash_page, get_web_contents, wait_for_page, wait_for_shown_page} from "./lib/pages.ts";
+import {
+    crash_page,
+    get_web_contents,
+    wait_for_page,
+    wait_for_shown_page,
+} from "./lib/page_helpers.ts";
 import {pretend_window_is_focused, record_focus_calls} from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["First", "Second"]});

@@ -84,7 +84,7 @@ test("only downloads the organization's own uploaded files", () => {
 });
 
 test("recognizes links to a view of the web app", () => {
-    const links = {
+    const cases = {
         "https://chat.example.com/#narrow/channel/1-general/near/5": true,
         "https://CHAT.example.com:443/#inbox": true,
         "https://chat.example.com/": false,
@@ -98,7 +98,7 @@ test("recognizes links to a view of the web app", () => {
         "https://chat.example.com.evil.example/#inbox": false,
         "vscode://chat.example.com/#inbox": false,
     };
-    for (const [link, is_expected] of Object.entries(links)) {
+    for (const [link, is_expected] of Object.entries(cases)) {
         assert.equal(is_web_app_link(organization_url, link), is_expected, link);
     }
 });
@@ -144,13 +144,13 @@ test("tells which pages an invitation can replace", () => {
 
 test("recognizes the link that the login page opens by itself", () => {
     const login_page = `${organization_url}/accounts/login/social/google`;
-    const links = {
+    const cases = {
         [`${login_page}?desktop_flow_otp=0a`]: true,
         [`${login_page}?next=/&desktop_flow_otp=0a`]: true,
         [`${login_page}?next=desktop_flow_otp`]: false,
         "https://evil.example/?desktop_flow_otp=0a": false,
     };
-    for (const [target_url, is_expected] of Object.entries(links)) {
+    for (const [target_url, is_expected] of Object.entries(cases)) {
         assert.equal(
             is_browser_login_link({organization_url, current_url: login_page, target_url}),
             is_expected,

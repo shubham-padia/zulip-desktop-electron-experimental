@@ -4,7 +4,7 @@ import {createRequire} from "node:module";
 import path from "node:path";
 
 import {REPOSITORY_ROOT, expect, test, test_switches} from "./lib/fixtures.ts";
-import {crash_page, get_web_contents} from "./lib/pages.ts";
+import {crash_page, get_web_contents} from "./lib/page_helpers.ts";
 import {record_opened_links, record_window_shown} from "./lib/stand_ins.ts";
 
 test("shell cannot use Node.js or leave its page", async ({app, shell}) => {

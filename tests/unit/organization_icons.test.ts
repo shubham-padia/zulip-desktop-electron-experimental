@@ -8,7 +8,7 @@ import {JsonFile} from "../../src/main/json_file.ts";
 import {OrganizationIcons} from "../../src/main/organization_icons.ts";
 import {OrganizationStore} from "../../src/main/organization_store.ts";
 
-import {make_server_settings} from "./lib/organizations.ts";
+import {make_server_settings} from "./lib/example_organizations.ts";
 import {make_temporary_directory} from "./lib/temporary_directory.ts";
 
 const FIRST_ICON = "https://chat.example.com/icon.png?version=1";

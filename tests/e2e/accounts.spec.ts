@@ -13,7 +13,7 @@ import {
     start_browser_login,
     wait_for_accounts,
     wait_for_page,
-} from "./lib/pages.ts";
+} from "./lib/page_helpers.ts";
 import {answer_questions} from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["Example"]});

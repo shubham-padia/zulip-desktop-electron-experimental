@@ -7,7 +7,7 @@ import {isolate_in_dialog} from "../../src/main/message_dialog.ts";
 
 import type {FakeZulipServer} from "./lib/fake_zulip_server.ts";
 import {expect, test} from "./lib/fixtures.ts";
-import {get_web_contents, wait_for_page} from "./lib/pages.ts";
+import {get_web_contents, wait_for_page} from "./lib/page_helpers.ts";
 import {answer_file_dialogs, pretend_window_is_focused} from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["Example"]});

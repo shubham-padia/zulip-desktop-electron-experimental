@@ -13,8 +13,8 @@ import {
     build_setting_row,
     get_description_ids,
     render_result_text,
-} from "./rows.ts";
-import {get_current_visit} from "./state.ts";
+} from "./setting_rows.ts";
+import {get_current_visit} from "./settings_state.ts";
 
 let logs_status: "none" | "saving" | "saved" | "failed" = "none";
 let logs_visit: number | undefined;

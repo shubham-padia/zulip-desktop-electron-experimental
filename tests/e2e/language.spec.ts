@@ -1,7 +1,7 @@
 import type {ElectronApplication, Page} from "@playwright/test";
 
 import {expect, test} from "./lib/fixtures.ts";
-import {get_web_contents, wait_for_shown_page} from "./lib/pages.ts";
+import {get_web_contents, wait_for_shown_page} from "./lib/page_helpers.ts";
 
 test("shows the chosen language without a restart", async ({app, shell}) => {
     const address_label = shell.getByLabel("Organization URL");

@@ -20,7 +20,7 @@ import {
     get_description_ids,
     render_locked_line,
     render_picker,
-} from "./rows.ts";
+} from "./setting_rows.ts";
 
 export function build_general_section(state: ShellState): Section {
     const is_macos = get_platform() === "macos";

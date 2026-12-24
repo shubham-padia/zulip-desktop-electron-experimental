@@ -13,10 +13,10 @@ import type {Settings} from "../shared/settings.ts";
 import type {OrganizationSummary, ShellState} from "../shared/shell_ipc.ts";
 
 import {render_icon} from "./icons.ts";
-import {get_display_url, render_organization_icon} from "./organization.ts";
+import {get_display_url, render_organization_icon} from "./organization_ui.ts";
 import {redraw} from "./redraw.ts";
 import {run_in_background} from "./requests.ts";
-import {open_settings} from "./settings/state.ts";
+import {open_settings} from "./settings/settings_state.ts";
 
 type Explanation = {
     title: string;

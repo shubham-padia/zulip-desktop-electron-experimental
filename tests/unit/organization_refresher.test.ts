@@ -5,7 +5,7 @@ import {OrganizationRefresher} from "../../src/main/organization_refresher.ts";
 import type {Organization, OrganizationStore} from "../../src/main/organization_store.ts";
 import type {Fetch} from "../../src/main/server_settings.ts";
 
-import {make_organization_store, make_server_settings} from "./lib/organizations.ts";
+import {make_organization_store, make_server_settings} from "./lib/example_organizations.ts";
 
 const NEW_SETTINGS = {
     realm_uri: "https://chat.example.com",

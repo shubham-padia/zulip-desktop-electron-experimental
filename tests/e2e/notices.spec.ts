@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import {expect, make_read_only, test} from "./lib/fixtures.ts";
-import {add_organization, stop_clock, wait_for_page} from "./lib/pages.ts";
+import {add_organization, stop_clock, wait_for_page} from "./lib/page_helpers.ts";
 import {show_state} from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["Example"]});

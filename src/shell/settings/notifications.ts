@@ -2,7 +2,7 @@ import {$t} from "../../shared/i18n.ts";
 import type {ShellState} from "../../shared/shell_ipc.ts";
 import {get_platform} from "../platform.ts";
 
-import {type Row, type Section, build_checkbox_row} from "./rows.ts";
+import {type Row, type Section, build_checkbox_row} from "./setting_rows.ts";
 
 export function build_notifications_section(state: ShellState): Section {
     return {

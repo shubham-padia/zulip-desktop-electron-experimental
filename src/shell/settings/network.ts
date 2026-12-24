@@ -15,8 +15,8 @@ import {
     build_setting_row,
     get_description_ids,
     render_picker,
-} from "./rows.ts";
-import {get_current_visit} from "./state.ts";
+} from "./setting_rows.ts";
+import {get_current_visit} from "./settings_state.ts";
 
 type ProxySettings = Pick<
     Settings,

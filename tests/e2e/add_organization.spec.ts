@@ -3,7 +3,7 @@ import type {Page} from "@playwright/test";
 import {isolate} from "../../src/shared/i18n.ts";
 
 import {expect, test} from "./lib/fixtures.ts";
-import {wait_for_page} from "./lib/pages.ts";
+import {wait_for_page} from "./lib/page_helpers.ts";
 import {record_opened_links} from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["Example"]});

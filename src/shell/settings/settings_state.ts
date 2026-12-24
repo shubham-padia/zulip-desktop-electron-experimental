@@ -1,7 +1,7 @@
 // Where the user is in the settings.  It stays the same until the app quits.
 
+import {get_current_view, show_view} from "../current_view.ts";
 import {redraw} from "../redraw.ts";
-import {get_current_view, show_view} from "../view.ts";
 
 export type SectionId =
     | "general"

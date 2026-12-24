@@ -4,7 +4,7 @@ import path from "node:path";
 import type {Locator} from "@playwright/test";
 
 import {expect, test, wait_for_saved_organizations} from "./lib/fixtures.ts";
-import {wait_for_page, wait_for_shown_page} from "./lib/pages.ts";
+import {wait_for_page, wait_for_shown_page} from "./lib/page_helpers.ts";
 import {
     answer_questions,
     pretend_shell_is_focused,

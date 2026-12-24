@@ -11,7 +11,7 @@ import {redraw} from "../redraw.ts";
 import {change_settings} from "../requests.ts";
 
 import {type SettingsIconName, render_settings_icon} from "./icons.ts";
-import type {SectionId} from "./state.ts";
+import type {SectionId} from "./settings_state.ts";
 
 export type Row = {
     label: string;

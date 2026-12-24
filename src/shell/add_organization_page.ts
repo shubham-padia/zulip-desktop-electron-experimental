@@ -14,13 +14,13 @@ import type {
     ShellState,
 } from "../shared/shell_ipc.ts";
 
+import {show_view} from "./current_view.ts";
 import {render_icon} from "./icons.ts";
-import {get_display_url, render_organization_icon} from "./organization.ts";
+import {get_display_url, render_organization_icon} from "./organization_ui.ts";
 import {redraw} from "./redraw.ts";
 import {run_in_background} from "./requests.ts";
 import {describe_save_failure} from "./save_failure.ts";
-import {open_settings} from "./settings/state.ts";
-import {show_view} from "./view.ts";
+import {open_settings} from "./settings/settings_state.ts";
 
 const ZULIP_CLOUD_URL = "https://zulipchat.com";
 const NEW_ORGANIZATION_URL = "https://zulip.com/new/";

@@ -5,7 +5,7 @@ import {inspect} from "node:util";
 import {ManagedOrganizations} from "../../src/main/managed_organizations.ts";
 import type {OrganizationStore} from "../../src/main/organization_store.ts";
 
-import {make_organization_store, make_server_settings} from "./lib/organizations.ts";
+import {make_organization_store, make_server_settings} from "./lib/example_organizations.ts";
 
 function make_response(url: string): Response {
     return Response.json({realm_uri: url, realm_name: url, realm_icon: "/icon.png"});

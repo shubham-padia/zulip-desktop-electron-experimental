@@ -4,7 +4,7 @@ import {test} from "node:test";
 import {describe_account, get_display_name} from "../../src/main/account_names.ts";
 import type {Organization} from "../../src/main/organization_store.ts";
 
-import {make_server_settings} from "./lib/organizations.ts";
+import {make_server_settings} from "./lib/example_organizations.ts";
 
 function make_organization(
     organization_id: string,

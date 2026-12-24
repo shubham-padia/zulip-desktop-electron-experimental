@@ -13,8 +13,8 @@ import {
     build_checkbox_row,
     build_setting_row,
     get_description_ids,
-} from "./rows.ts";
-import {get_current_visit} from "./state.ts";
+} from "./setting_rows.ts";
+import {get_current_visit} from "./settings_state.ts";
 
 const chosen_files = new Answer(async () => desktop_app.check_chosen_files());
 

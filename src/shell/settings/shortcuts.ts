@@ -3,7 +3,7 @@ import {type TemplateResult, html} from "lit-html";
 import {$t} from "../../shared/i18n.ts";
 import {get_platform} from "../platform.ts";
 
-import type {Row, Section} from "./rows.ts";
+import type {Row, Section} from "./setting_rows.ts";
 
 type Shortcut = {name: string; keys: readonly string[]};
 

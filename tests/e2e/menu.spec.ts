@@ -6,8 +6,8 @@ import type {ElectronApplication, Page} from "@playwright/test";
 import type {Settings} from "../../src/shared/settings.ts";
 
 import {expect, make_read_only, test} from "./lib/fixtures.ts";
+import {get_web_contents, wait_for_page, wait_for_shown_page} from "./lib/page_helpers.ts";
 import {PAGE_WITH_DRAFT} from "./lib/page_with_draft.ts";
-import {get_web_contents, wait_for_page, wait_for_shown_page} from "./lib/pages.ts";
 import {
     pretend_shell_is_focused,
     pretend_window_is_focused,

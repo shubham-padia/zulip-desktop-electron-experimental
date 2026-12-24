@@ -12,7 +12,7 @@ import {
     build_checkbox_row,
     build_setting_row,
     render_result_text,
-} from "./rows.ts";
+} from "./setting_rows.ts";
 
 export function build_updates_section(state: ShellState): Section {
     // A copy of the app that somebody built from the source has no updates.

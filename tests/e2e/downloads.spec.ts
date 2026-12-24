@@ -8,7 +8,7 @@ import type {ElectronApplication, Page} from "@playwright/test";
 import {isolate} from "../../src/shared/i18n.ts";
 
 import {test as base, delete_directory, expect} from "./lib/fixtures.ts";
-import {get_web_contents, wait_for_page, wait_for_shown_page} from "./lib/pages.ts";
+import {get_web_contents, wait_for_page, wait_for_shown_page} from "./lib/page_helpers.ts";
 import {
     answer_file_dialogs,
     pretend_window_is_focused,

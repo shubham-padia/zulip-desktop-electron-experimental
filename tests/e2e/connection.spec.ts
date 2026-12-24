@@ -8,7 +8,7 @@ import {
     stop_clock,
     wait_for_page,
     wait_for_shown_page,
-} from "./lib/pages.ts";
+} from "./lib/page_helpers.ts";
 import {
     answer_questions,
     pretend_window_is_focused,

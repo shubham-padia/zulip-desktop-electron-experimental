@@ -14,7 +14,7 @@ import {
     record_import_report,
 } from "../../src/main/zulip_desktop_import.ts";
 
-import {make_server_settings} from "./lib/organizations.ts";
+import {make_server_settings} from "./lib/example_organizations.ts";
 import {make_temporary_directory} from "./lib/temporary_directory.ts";
 
 const FIRST = {

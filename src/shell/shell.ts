@@ -25,16 +25,20 @@ import {
     render_loading_page,
     render_managed_configuration_problem_page,
 } from "./connection_page.ts";
+import {get_current_view, show_view} from "./current_view.ts";
 import {get_notice_announcement, render_notice} from "./notice.ts";
-import {retry_failed_icons} from "./organization.ts";
+import {retry_failed_icons} from "./organization_ui.ts";
 import {get_platform} from "./platform.ts";
 import {initialize_rail, update_rail} from "./rail.ts";
 import {set_draw} from "./redraw.ts";
 import {apply_unsaved_settings, run_in_background} from "./requests.ts";
-import {get_search_announcement, handle_escape, render_settings_page} from "./settings/page.ts";
-import {open_settings} from "./settings/state.ts";
+import {
+    get_search_announcement,
+    handle_escape,
+    render_settings_page,
+} from "./settings/settings_page.ts";
+import {open_settings} from "./settings/settings_state.ts";
 import {draw_unread_image} from "./unread_image.ts";
-import {get_current_view, show_view} from "./view.ts";
 import {follow_web_area, report_content_bounds} from "./web_area.ts";
 
 type Page = "add_organization" | "organization" | "settings" | "welcome";

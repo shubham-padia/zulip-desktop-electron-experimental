@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 
 import {test as base, delete_directory, expect} from "./lib/fixtures.ts";
-import {wait_for_page} from "./lib/pages.ts";
+import {wait_for_page} from "./lib/page_helpers.ts";
 import {read_start_messages} from "./lib/stand_ins.ts";
 
 const OLD_BOUNDS = {x: 120, y: 90, width: 800, height: 500};

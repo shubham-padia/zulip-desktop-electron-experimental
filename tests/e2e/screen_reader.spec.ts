@@ -1,7 +1,7 @@
 import type {Page} from "@playwright/test";
 
 import {expect, test} from "./lib/fixtures.ts";
-import {wait_for_page, wait_for_shown_page} from "./lib/pages.ts";
+import {wait_for_page, wait_for_shown_page} from "./lib/page_helpers.ts";
 import {show_state} from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["Broken", "Working"]});

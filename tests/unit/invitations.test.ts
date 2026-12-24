@@ -4,7 +4,7 @@ import {type TestContext, test} from "node:test";
 import {open_invitation, open_invitation_in_new_page} from "../../src/main/invitations.ts";
 import type {OrganizationStore} from "../../src/main/organization_store.ts";
 
-import {make_organization_store, make_server_settings} from "./lib/organizations.ts";
+import {make_organization_store, make_server_settings} from "./lib/example_organizations.ts";
 
 const ORGANIZATION_URL = "https://chat.example.com";
 const INVITATION = `${ORGANIZATION_URL}/join/abcdefghijklmnopqrstu234/`;

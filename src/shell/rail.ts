@@ -12,8 +12,8 @@ import type {OrganizationSummary, ShellState} from "../shared/shell_ipc.ts";
 
 import {open_add_organization_page} from "./add_organization_page.ts";
 import {type ConnectionMark, get_connection_mark} from "./connection_mark.ts";
+import {get_current_view} from "./current_view.ts";
 import {type IconName, render_icon} from "./icons.ts";
-import {render_organization_icon} from "./organization.ts";
 import {
     end_drag_if_list_changed,
     initialize_organization_drag,
@@ -22,11 +22,11 @@ import {
     is_end_of_drag,
     start_press,
 } from "./organization_drag.ts";
+import {render_organization_icon} from "./organization_ui.ts";
 import {get_platform} from "./platform.ts";
 import {redraw} from "./redraw.ts";
 import {change_settings, run_in_background} from "./requests.ts";
-import {open_settings} from "./settings/state.ts";
-import {get_current_view} from "./view.ts";
+import {open_settings} from "./settings/settings_state.ts";
 
 const SCROLL_STEP = 3;
 

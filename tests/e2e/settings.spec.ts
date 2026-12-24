@@ -6,7 +6,7 @@ import type {Locator} from "@playwright/test";
 import {type Settings, setting_name_schema} from "../../src/shared/settings.ts";
 
 import {expect, test} from "./lib/fixtures.ts";
-import {wait_for_page} from "./lib/pages.ts";
+import {wait_for_page} from "./lib/page_helpers.ts";
 import {answer_file_dialogs, answer_questions, show_state} from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["First", "Second", "Third", "Fourth"]});

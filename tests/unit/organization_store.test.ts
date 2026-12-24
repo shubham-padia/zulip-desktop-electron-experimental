@@ -5,7 +5,7 @@ import {setImmediate} from "node:timers/promises";
 
 import {OrganizationStore} from "../../src/main/organization_store.ts";
 
-import {make_organizations_file, make_server_settings} from "./lib/organizations.ts";
+import {make_organizations_file, make_server_settings} from "./lib/example_organizations.ts";
 
 function names(store: OrganizationStore): string[] {
     return store.organizations.map((organization) => organization.name);

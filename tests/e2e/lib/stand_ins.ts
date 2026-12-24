@@ -2,7 +2,7 @@ import type {ElectronApplication, Page} from "@playwright/test";
 
 import type {ShellState} from "../../../src/shared/shell_ipc.ts";
 
-import {get_web_contents, wait_for_page} from "./pages.ts";
+import {get_web_contents, wait_for_page} from "./page_helpers.ts";
 
 // Notices when the app shows its window, and keeps the window hidden.  A test
 // must never take over the screen of the person who runs it.

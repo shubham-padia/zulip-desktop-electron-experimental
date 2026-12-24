@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import {expect, test} from "./lib/fixtures.ts";
-import {get_web_contents, wait_for_page} from "./lib/pages.ts";
+import {get_web_contents, wait_for_page} from "./lib/page_helpers.ts";
 
 test.use({organization_names: ["Example"]});
 

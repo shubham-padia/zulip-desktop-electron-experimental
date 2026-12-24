@@ -3,7 +3,7 @@ import http from "node:http";
 import path from "node:path";
 
 import {test as base, expect, make_read_only} from "./lib/fixtures.ts";
-import {wait_for_page, wait_for_shown_page} from "./lib/pages.ts";
+import {wait_for_page, wait_for_shown_page} from "./lib/page_helpers.ts";
 
 // Passes requests on to the server that they are for.
 class FakeProxy {
