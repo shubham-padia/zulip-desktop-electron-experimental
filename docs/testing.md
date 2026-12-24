@@ -28,6 +28,17 @@ every program:
 sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 ```
 
+## Ubuntu without a screen
+
+A server or a container doesn't have everything that the app needs. Install it,
+and give the tests a screen that nobody sees. Don't run them as `root`, because
+the sandbox refuses that user.
+
+```bash
+sudo apt install libasound2t64 libgbm1 libgtk-3-0t64 libnss3 unzip xvfb
+xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24 -noreset" node --run test-e2e
+```
+
 ## Run only a part
 
 ```bash
