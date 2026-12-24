@@ -17,6 +17,21 @@ test("shows the unread count until the page changes", async ({app, shell, server
     await expect(shell.getByRole("button", {name: "Example", exact: true})).toBeVisible();
 });
 
+test("shortens a large unread count", async ({app, shell, servers}) => {
+    const page = await wait_for_page(app, servers[0]!.url);
+    const count = shell.locator(".org .count");
+    for (const [unread_count, text] of [
+        [999, "999"],
+        [1000, "1K+"],
+        [25_999, "25K+"],
+    ] as const) {
+        await page.evaluate((new_count) => {
+            electron_bridge.send_event("total_unread_count", new_count);
+        }, unread_count);
+        await expect(count).toHaveText(text);
+    }
+});
+
 test("ignores invalid and unknown events", async ({app, shell, servers, app_errors}) => {
     app_errors.expect("A page sent an invalid unread_count.");
     const page = await wait_for_page(app, servers[0]!.url);
