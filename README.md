@@ -26,6 +26,7 @@ start until you [allow the sandbox](docs/testing.md#the-sandbox-on-ubuntu).
 - [Architecture](docs/architecture.md): how the parts of the app work together.
 - [Managed installations](docs/managed-installations.md): choose organizations
   and settings for everybody who uses a computer.
+- [Known limits](docs/known-limits.md): what the app can't do.
 - [Testing](docs/testing.md): run the tests, and understand why one fails.
 - [Packaging and releases](docs/releasing.md)
 
