@@ -1,4 +1,4 @@
-/* Zulip desktop: the app's own surfaces, except settings (settings/settings.css).
+/* Zulip desktop: the app's own surfaces, except settings (settings.css).
    Both apps ship this file unchanged. Values come from tokens.css, icons from icons.css. */
 
 @font-face {

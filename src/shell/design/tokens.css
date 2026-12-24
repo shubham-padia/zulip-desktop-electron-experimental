@@ -1,6 +1,6 @@
 /* Zulip desktop: design tokens. Both apps ship this file unchanged.
 
-   Load order: tokens.css, then app.css, then settings/settings.css.
+   Load order: tokens.css, then app.css, then settings.css.
    Theme: set data-theme="light" or data-theme="dark" on <html>. Without it, the system theme applies.
    Native parts (menus, dialogs, title bar) take their look from the system, never from here. */
 
