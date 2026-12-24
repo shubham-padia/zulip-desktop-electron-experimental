@@ -101,7 +101,7 @@ test("reads nothing from a damaged file without a backup", (t) => {
     assert.equal(file.damage, "none");
 });
 
-test("replaces a damaged file only once there is a copy of it", (t) => {
+test("replaces a damaged file only once there is a copy of it", async (t) => {
     t.mock.method(console, "error", () => undefined);
     const file = make_file(t);
     file.write({name: "Zulip"});
@@ -114,6 +114,7 @@ test("replaces a damaged file only once there is a copy of it", (t) => {
     assert.throws(() => {
         file.write({name: "new"});
     }, /disk is full/);
+    assert.equal(await file.write_later({name: "new"}), false);
     assert.equal(fs.readFileSync(file.file_path, "utf8"), "{");
 
     copy_file.mock.restore();

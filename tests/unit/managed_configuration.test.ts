@@ -73,6 +73,7 @@ test("does not mix its proxy with the fields of the user", (t) => {
         ],
         // Then the user chooses the proxy.
         [{}, {}],
+        [{proxyRules: ""}, {proxy_rules: ""}],
     ]) {
         const content = JSON.stringify({useManualProxy: true, ...chosen_fields});
         assert.deepEqual(read_content(t, content), {

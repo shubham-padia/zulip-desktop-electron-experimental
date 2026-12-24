@@ -66,7 +66,11 @@ test("connects without a proxy where zulip-desktop did", () => {
             `${proxyPAC}, ${proxyRules}`,
         );
     }
-    assert.deepEqual(convert_legacy_user_settings({useManualProxy: true}), {proxy_mode: "direct"});
+    for (const no_address of [{}, {proxyPAC: null, proxyRules: null}]) {
+        assert.deepEqual(convert_legacy_user_settings({useManualProxy: true, ...no_address}), {
+            proxy_mode: "direct",
+        });
+    }
     // A field without a value must not turn off the proxy.
     assert.deepEqual(
         convert_legacy_user_settings({

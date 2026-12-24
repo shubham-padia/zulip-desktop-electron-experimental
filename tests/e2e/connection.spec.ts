@@ -143,8 +143,9 @@ test("explains what is wrong, and when the app tries again", async ({app, shell,
         status: "untrusted_certificate",
         error: "net::ERR_CERT_COMMON_NAME_INVALID",
     } as const;
-    async function show_next_try(seconds: number): Promise<void> {
-        const next_try_at = Date.now() + seconds * 1000;
+    // It is null while the app tries.
+    async function show_next_try(seconds: number | null): Promise<void> {
+        const next_try_at = seconds === null ? null : Date.now() + seconds * 1000;
         await show_state(app, shell, {
             organizations: organizations.map((organization) => ({
                 ...organization,
@@ -172,6 +173,8 @@ test("explains what is wrong, and when the app tries again", async ({app, shell,
     // Someone sets the clock back.
     await shell.clock.setFixedTime(Date.now() - 3_600_000);
     await expect(page).toContainText(/Trying again in 5[0-7] seconds\./);
+    await show_next_try(null);
+    await expect(page.locator(".retry")).toHaveText("Connecting…");
 
     // The certificate does not matter without a network.
     await shell.context().setOffline(true);

@@ -192,6 +192,11 @@ test("tries a site to log in again until it answers", async (t) => {
     page.arrive(`${ORGANIZATION_URL}/login/`);
     page.is_server_up = false;
     page.url = login_url;
+    // The shell counts down to this.
+    let last_told_try: number | null = null;
+    connection.on("change", () => {
+        last_told_try = connection.next_try_at;
+    });
     for (const delay of [5000, 5000, 10_000]) {
         page.fail_to_load();
         assert.deepEqual(connection.current, {
@@ -200,8 +205,10 @@ test("tries a site to log in again until it answers", async (t) => {
             is_retried: true,
         });
         assert.equal(connection.next_try_at, Date.now() + delay);
+        assert.equal(last_told_try, connection.next_try_at);
         await wait(delay);
         assert.equal(connection.next_try_at, null);
+        assert.equal(last_told_try, null);
         assert.equal(connection.current.status, "login_site_failure");
     }
     assert.deepEqual(page.loaded_urls, [login_url, login_url, login_url]);

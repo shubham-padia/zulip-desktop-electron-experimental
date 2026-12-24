@@ -91,10 +91,18 @@ test("says how to leave the full screen, also in the settings", async ({app, she
 });
 
 test("says how to leave the full screen after a video", async ({app, shell}) => {
+    const notice = shell.locator(".notice");
+    // Only runFor() lets the time pass after this.
+    await shell.clock.install({time: 0});
+    await shell.clock.pauseAt(1000);
     await show_state(app, shell, {is_full_screen: true, is_page_full_screen: true});
     // The window stays in full screen if the user goes to another organization.
     await show_state(app, shell, {is_full_screen: true, is_page_full_screen: false});
-    await expect(shell.locator(".notice")).toContainText("to exit full screen.");
+    // At the end of most videos, the window leaves the full screen a moment later.
+    await shell.clock.runFor(500);
+    await expect(notice).toBeHidden();
+    await shell.clock.runFor(1000);
+    await expect(notice).toContainText("to exit full screen.");
 });
 
 test("a video brings back no notice about a full screen that the user chose", async ({
