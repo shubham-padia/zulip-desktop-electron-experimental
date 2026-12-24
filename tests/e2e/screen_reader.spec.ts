@@ -47,6 +47,11 @@ test("a screen reader on Linux says every message of the shell once", async ({
     expect((await announcements()).slice(2)).toEqual(["Connecting…"]);
 });
 
+test("the heading of the settings doesn't include the button beside it", async ({shell}) => {
+    await shell.getByRole("button", {name: "Settings", exact: true}).click();
+    await expect(shell.getByRole("heading", {level: 1})).toHaveAccessibleName("App settings");
+});
+
 test("a screen reader says what is wrong with the organization that opens", async ({
     app,
     shell,
