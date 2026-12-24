@@ -22,13 +22,23 @@ function run_app(
 ): {
     cleared_partitions: string[];
     cleared_origins: (string | undefined)[];
+    cleared_from_app: string[];
     failure_count: () => number;
 } {
     const cleared_partitions: string[] = [];
     const cleared_origins: (string | undefined)[] = [];
+    const cleared_from_app: string[] = [];
     let failures = 0;
     delete_removed_data({
         organizations,
+        app_session: {
+            async clearStorageData(options) {
+                cleared_from_app.push(...(options?.storages ?? []));
+            },
+            async clearCache() {
+                cleared_from_app.push("cache");
+            },
+        },
         get_session: (partition) => ({
             async clearStorageData(options) {
                 cleared_partitions.push(partition);
@@ -42,7 +52,7 @@ function run_app(
             failures += 1;
         },
     });
-    return {cleared_partitions, cleared_origins, failure_count: () => failures};
+    return {cleared_partitions, cleared_origins, cleared_from_app, failure_count: () => failures};
 }
 
 test("deletes the data of a removed organization once", async (t) => {
@@ -53,9 +63,11 @@ test("deletes the data of a removed organization once", async (t) => {
     organizations.remove(organization_id);
     await setImmediate();
     assert.deepEqual(app.cleared_partitions, [session_partition]);
+    assert.deepEqual(app.cleared_from_app, ["cache", "cookies"]);
 
     const next_app = run_app(new OrganizationStore(file), async () => undefined);
     assert.deepEqual(next_app.cleared_partitions, []);
+    assert.deepEqual(next_app.cleared_from_app, []);
 });
 
 test("keeps the data of an organization that uses the old address of another", async (t) => {

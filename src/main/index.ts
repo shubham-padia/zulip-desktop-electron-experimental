@@ -180,6 +180,7 @@ async function run_app(): Promise<void> {
     });
     delete_removed_data({
         organizations,
+        app_session: session.defaultSession,
         get_session: (partition) => session.fromPartition(partition),
         report_failure() {
             void report_undeleted_data(window);

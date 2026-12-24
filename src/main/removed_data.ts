@@ -17,10 +17,13 @@ type RemovedSession = Pick<Session, "clearAuthCache" | "clearCache" | "clearStor
 // of the app could not delete.
 export function delete_removed_data({
     organizations,
+    app_session,
     get_session,
     report_failure,
 }: {
     organizations: OrganizationStore;
+    // The session of what the app itself asks servers for.
+    app_session: Pick<Session, "clearCache" | "clearStorageData">;
     get_session: (partition: string) => RemovedSession;
     report_failure: () => void;
 }): void {
@@ -32,11 +35,17 @@ export function delete_removed_data({
             .filter(({session_partition}) => session_partition === removed.session_partition)
             .map(({url}) => url);
         try {
-            await clear_session(
-                get_session(removed.session_partition),
-                removed.url,
-                other_urls_in_session,
-            );
+            await Promise.all([
+                clear_session(
+                    get_session(removed.session_partition),
+                    removed.url,
+                    other_urls_in_session,
+                ),
+                // This has the organization's icon and address.  The app doesn't
+                // need what it has of the others there.
+                app_session.clearCache(),
+                app_session.clearStorageData({storages: ["cookies"]}),
+            ]);
         } catch (error) {
             console.error("Could not delete the data of a removed organization.", error);
             report_failure();
