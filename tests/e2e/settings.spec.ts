@@ -218,6 +218,22 @@ test("high contrast colors reach the icons and links", async ({shell}) => {
     expect(await color_of(button_like_link)).toBe(await color_of(link));
 });
 
+test("soft text and lines are clear if the user asks for more contrast", async ({shell}) => {
+    await shell.getByRole("button", {name: "Settings", exact: true}).click();
+    const title = shell.getByRole("heading", {name: "General"});
+    const description = shell.getByText("For the app's own screens.");
+    const list = shell.getByRole("combobox").first();
+    const color_of = async (
+        element: Locator,
+        property: "color" | "borderTopColor",
+    ): Promise<string> => element.evaluate((node, name) => getComputedStyle(node)[name], property);
+    expect(await color_of(description, "color")).not.toBe(await color_of(title, "color"));
+
+    await shell.emulateMedia({contrast: "more"});
+    expect(await color_of(description, "color")).toBe(await color_of(title, "color"));
+    expect(await color_of(list, "borderTopColor")).toBe(await color_of(title, "color"));
+});
+
 test("notices when it cannot save to the folder for downloads", async ({
     app,
     shell,
