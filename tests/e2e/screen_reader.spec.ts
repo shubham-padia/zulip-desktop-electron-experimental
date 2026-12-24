@@ -80,4 +80,20 @@ test("a screen reader says what is wrong with the organization that opens", asyn
     await expect(problem).toBeFocused();
     await expect(problem).toHaveAccessibleName("Broken Can't connect");
     await expect(problem).toHaveAccessibleDescription(/^The server may be down/);
+
+    // The page can appear just before the shell gets the keyboard.
+    const is_focused = await problem.evaluate((element) => {
+        element.blur();
+        window.dispatchEvent(new FocusEvent("focus"));
+        return document.activeElement === element;
+    });
+    expect(is_focused).toBe(true);
+
+    // The keyboard stays here while the user is in another program.
+    const try_button = problem.getByRole("button", {name: "Try now"});
+    await try_button.focus();
+    await shell.evaluate(() => {
+        window.dispatchEvent(new FocusEvent("blur"));
+    });
+    await expect(try_button).toBeFocused();
 });

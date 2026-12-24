@@ -157,6 +157,8 @@ test.describe("with a file that cannot be read", () => {
         app_errors.expect("global_config.json. It is not JSON.");
         const title = "Can't use your administrator's settings";
         await expect(shell.getByRole("heading", {name: title})).toBeVisible();
+        // A screen reader then says it.
+        await expect(shell.getByRole("main")).toBeFocused();
         await expect(shell.getByRole("button", {name: "Network settings"})).toBeHidden();
         expect(servers[0]!.user_agents.size).toBe(0);
         const {locked_settings} = await shell.evaluate(async () => desktop_app.get_state());
