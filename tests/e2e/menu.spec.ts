@@ -503,14 +503,20 @@ test("goes back and forward in the history of the active organization", async ({
     await expect(second_page!).toHaveURL(`${servers[1]!.url}/#narrow/is/dm`);
 });
 
-test("opens the release notes of the installed version", async ({app}) => {
+test("opens the website's pages about the app in the browser", async ({app}) => {
     await wait_for_open_page(app);
     const opened_links = await record_opened_links(app);
-    await click_menu_item(app, "Release notes");
+    for (const label of ["Release notes", "Help center", "Report an issue"]) {
+        await click_menu_item(app, label);
+    }
     const version = await app.evaluate(({app}) => app.getVersion());
     await expect
         .poll(opened_links)
-        .toEqual([`https://github.com/zulip/zulip-desktop/releases/tag/v${version}`]);
+        .toEqual([
+            `https://github.com/zulip/zulip-desktop/releases/tag/v${version}`,
+            "https://zulip.com/help/",
+            "https://zulip.com/help/contact-support",
+        ]);
 });
 
 for (const label of ["Reload", "Hard reload"]) {
