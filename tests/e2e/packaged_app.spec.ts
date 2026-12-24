@@ -33,7 +33,8 @@ function find_executable(): string {
     return executable;
 }
 
-test.use({organization_names: ["Example"]});
+// The other tests start the app from its source, which never looks for updates.
+test.use({organization_names: ["Example"], saved_settings: {auto_update: false}});
 
 test("the package starts and identifies itself", async ({user_data_directory, servers}) => {
     const app = spawn(
