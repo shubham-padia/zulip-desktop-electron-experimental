@@ -9,15 +9,15 @@ import {read_response} from "./read_response.ts";
 import {replace_file} from "./replace_file.ts";
 import type {Fetch} from "./server_settings.ts";
 
-// Leaves out SVG, which is a document that can contain scripts and links.
-const EXTENSIONS = new Map([
-    ["image/gif", ".gif"],
-    ["image/jpeg", ".jpg"],
-    ["image/png", ".png"],
-    ["image/webp", ".webp"],
-]);
-
 const MAXIMUM_BYTES = 5 * 1024 * 1024;
+
+// Zulip makes icons of 100 pixels.  In memory, a picture has four bytes for each
+// pixel, so a small file could take gigabytes.
+const MAXIMUM_SIDE_PIXELS = 2048;
+// The signature of a PNG, then the length 13 and the name IHDR.  The width and
+// the height follow.
+const PNG_START = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
+
 const TIMEOUT_MILLISECONDS = 30_000;
 const PREVIEW_TIMEOUT_MILLISECONDS = 500;
 const TIME_BETWEEN_TRIES_MILLISECONDS = 5 * 60 * 1000;
@@ -103,11 +103,11 @@ export class OrganizationIcons extends EventEmitter<{change: []}> {
         }
         const names_in_use = new Set<string>();
         for (const {icon_url} of this.#organizations.organizations) {
-            const name = existing_names.find(
-                (existing_name) =>
-                    icon_url !== null && path.parse(existing_name).name === hash(icon_url),
-            );
-            if (icon_url !== null && name !== undefined) {
+            if (icon_url === null) {
+                continue;
+            }
+            const name = name_of_copy(icon_url);
+            if (existing_names.includes(name)) {
                 this.#file_names.set(icon_url, name);
                 names_in_use.add(name);
             }
@@ -130,21 +130,22 @@ export class OrganizationIcons extends EventEmitter<{change: []}> {
             const response = await this.#fetch(icon_url, {
                 signal: AbortSignal.timeout(TIMEOUT_MILLISECONDS),
             });
-            const [content_type] = (response.headers.get("Content-Type") ?? "").split(";", 1);
-            const extension = EXTENSIONS.get(content_type ?? "");
-            if (!response.ok || extension === undefined) {
-                throw new Error(`Got ${response.status} ${content_type}.`);
+            if (!response.ok) {
+                throw new Error(`Got ${response.status}.`);
             }
             const content = await read_response(response, MAXIMUM_BYTES);
             if (content === "too_large") {
                 throw new Error("The icon is too large.");
+            }
+            if (!is_small_png(content)) {
+                throw new Error("The icon is no PNG picture, or has too many pixels.");
             }
             if (this.#file_names.has(icon_url)) {
                 // The app asked twice, for example because the server is back.
                 // On Windows, nobody can replace a copy while the shell reads it.
                 return;
             }
-            const file_name = hash(icon_url) + extension;
+            const file_name = name_of_copy(icon_url);
             fs.mkdirSync(this.directory, {recursive: true});
             const file_path = path.join(this.directory, file_name);
             // A part of an icon would look like a copy at the next start.
@@ -158,6 +159,18 @@ export class OrganizationIcons extends EventEmitter<{change: []}> {
     }
 }
 
-function hash(icon_url: string): string {
-    return createHash("sha256").update(icon_url).digest("hex");
+// Zulip makes a PNG of each icon.  The start of another type can say one size
+// while the browser shows a larger one.  An SVG can contain scripts and links.
+function is_small_png(content: Uint8Array): boolean {
+    const start = Buffer.from(content.subarray(0, PNG_START.length + 8));
+    if (start.length < PNG_START.length + 8 || !start.subarray(0, -8).equals(PNG_START)) {
+        return false;
+    }
+    const width = start.readUInt32BE(PNG_START.length);
+    const height = start.readUInt32BE(PNG_START.length + 4);
+    return Math.max(width, height) <= MAXIMUM_SIDE_PIXELS;
+}
+
+function name_of_copy(icon_url: string): string {
+    return `${createHash("sha256").update(icon_url).digest("hex")}.png`;
 }

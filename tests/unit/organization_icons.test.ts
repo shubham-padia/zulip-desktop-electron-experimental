@@ -23,8 +23,17 @@ function set_up(t: TestContext): {directory: string; organizations: Organization
     return {directory: path.join(directory, "icons"), organizations};
 }
 
+// Only has what comes before the pixels, and then a text.
+function make_png(text: string, width = 100, height = 100): Buffer {
+    const size = Buffer.alloc(8);
+    size.writeUInt32BE(width);
+    size.writeUInt32BE(height, 4);
+    const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    return Buffer.concat([signature, Buffer.from("\0\0\0\rIHDR"), size, Buffer.from(text)]);
+}
+
 async function fetch_png(url: string): Promise<Response> {
-    return new Response(`icon at ${url}`, {headers: {"Content-Type": "image/png"}});
+    return new Response(new Uint8Array(make_png(url)), {headers: {"Content-Type": "image/png"}});
 }
 
 async function no_network(): Promise<Response> {
@@ -39,10 +48,7 @@ test("keeps a copy of each icon", async (t) => {
     const first_name = icons.file_name(FIRST_ICON);
     assert.ok(first_name !== null);
     assert.equal(path.extname(first_name), ".png");
-    assert.equal(
-        fs.readFileSync(path.join(directory, first_name), "utf8"),
-        `icon at ${FIRST_ICON}`,
-    );
+    assert.deepEqual(fs.readFileSync(path.join(directory, first_name)), make_png(FIRST_ICON));
 
     // The copy is there at the next start, without a network.
     const next_icons = new OrganizationIcons({directory, organizations, fetch: no_network});
@@ -82,25 +88,35 @@ test("gets an icon again after a full disk left a part of it", async (t) => {
     assert.equal(next_icons.file_name(FIRST_ICON), null);
     await once(next_icons, "change");
     const name = next_icons.file_name(FIRST_ICON)!;
-    assert.equal(fs.readFileSync(path.join(directory, name), "utf8"), `icon at ${FIRST_ICON}`);
+    assert.deepEqual(fs.readFileSync(path.join(directory, name)), make_png(FIRST_ICON));
 });
 
 test("starts with an old icon that it cannot delete", (t) => {
     t.mock.method(console, "error", () => undefined);
     const {directory, organizations} = set_up(t);
+    organizations.add(make_server_settings({name: "No icon", icon_url: null}));
     // Only a folder needs another way to delete it.
     fs.mkdirSync(path.join(directory, "old.png"), {recursive: true});
     const icons = new OrganizationIcons({directory, organizations, fetch: no_network});
     assert.equal(icons.file_name(FIRST_ICON), null);
 });
 
-test("refuses anything but a small picture", async (t) => {
+test("refuses anything but a small PNG", async (t) => {
     const errors = t.mock.method(console, "error", () => undefined);
     const headers = {"Content-Type": "image/png"};
+    // Both start with a size of 100 by 100 pixels.
+    const gif = Buffer.from("47494638396164006400000000", "hex");
+    const jpeg = Buffer.from("ffd8ffc00011080064006403", "hex");
     for (const response of [
         new Response("<svg>", {headers: {"Content-Type": "image/svg+xml"}}),
         new Response("Not found", {status: 404, headers}),
         new Response(new Uint8Array(6 * 1024 * 1024), {headers}),
+        new Response("<html>", {headers}),
+        new Response(gif, {headers: {"Content-Type": "image/gif"}}),
+        new Response(jpeg, {headers: {"Content-Type": "image/jpeg"}}),
+        new Response(new Uint8Array(make_png("").subarray(0, 20)), {headers}),
+        new Response(new Uint8Array(make_png("", 20_000)), {headers}),
+        new Response(new Uint8Array(make_png("", 100, 20_000)), {headers}),
     ]) {
         const {directory, organizations} = set_up(t);
         const errors_before = errors.mock.callCount();
@@ -109,7 +125,7 @@ test("refuses anything but a small picture", async (t) => {
             organizations,
             fetch: async () => response,
         });
-        while (errors.mock.callCount() === errors_before) {
+        while (errors.mock.callCount() === errors_before && icons.file_name(FIRST_ICON) === null) {
             await new Promise(setImmediate);
         }
         assert.equal(icons.file_name(FIRST_ICON), null);
@@ -124,7 +140,7 @@ test("shows the icon of an organization before the user adds it", async (t) => {
     assert.equal(await icons.fetch_file_name(null), null);
     const name = await icons.fetch_file_name(SECOND_ICON);
     assert.ok(name !== null);
-    assert.equal(fs.readFileSync(path.join(directory, name), "utf8"), `icon at ${SECOND_ICON}`);
+    assert.deepEqual(fs.readFileSync(path.join(directory, name)), make_png(SECOND_ICON));
 });
 
 test("does not wait long for an icon that the user could do without", async (t) => {
