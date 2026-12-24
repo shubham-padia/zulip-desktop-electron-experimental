@@ -134,6 +134,8 @@ export class PageConnection extends EventEmitter<{
     async load(url: string): Promise<void> {
         this.#has_started_loading = true;
         this.#is_on_login_site = false;
+        // Its answer would load another page over this one.
+        this.#check_abort_controller.abort();
         try {
             await this.#contents.loadURL(url);
         } catch {

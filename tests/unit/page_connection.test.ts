@@ -355,6 +355,19 @@ test("loads a page again at once that the user has ended", async (t) => {
     assert.equal(connection.current.status, "unreachable");
 });
 
+test("keeps what the user opens right after they have ended a page", async (t) => {
+    t.mock.method(console, "error", () => undefined);
+    t.mock.method(process, "kill", () => true);
+    const {page, connection, wait} = follow_page(t);
+    page.arrive(ORGANIZATION_URL);
+    page.emit("unresponsive");
+    connection.retry_now();
+    page.crash("killed");
+    connection.open(CONVERSATION_URL);
+    await wait(0);
+    assert.deepEqual(page.loaded_urls, [CONVERSATION_URL]);
+});
+
 test("does not load a page again that is going away while it hangs", async (t) => {
     t.mock.method(console, "error", () => undefined);
     const {page, connection, wait} = follow_page(t);
