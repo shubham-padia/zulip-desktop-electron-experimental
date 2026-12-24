@@ -12,6 +12,11 @@ proxies and certificates.
 - **The `.tar.xz` doesn't start on Ubuntu 24.04 or later**, for the same reason.
 - **Saving can replace a file without a question.** If the app asks where to save
   a download, and you type the name of a file that exists, Electron replaces it.
+- **Without a desktop portal, Enter and a double click don't choose a file.** To
+  upload one, use the button of the window instead. This is
+  [a mistake in Electron](https://github.com/electron/electron/issues/54670).
+  Enter also does nothing in the window to save a file. Most desktops come with a
+  portal.
 
 ## macOS
 
