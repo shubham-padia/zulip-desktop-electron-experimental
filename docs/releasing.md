@@ -88,6 +88,9 @@ them in the repository's settings:
   whoever can change a release can change the app on Windows and Linux.
 - On Windows, and for the AppImage, an update removes the old version before it
   writes the new one. So the app doesn't start one with less than 1 GB of free
-  space on Windows, or 300 MB for the AppImage, and tells the user why.
+  space on Windows, or 300 MB for the AppImage, and tells the user why. The same
+  can happen on macOS if the app is on another disk than the system. Nothing can
+  stop the update after the download there, so the app doesn't download it with
+  less than 1 GB of free space.
 - The AppImage, macOS and Windows apps update themselves. Other packages for
   Linux tell the user to use the package manager.

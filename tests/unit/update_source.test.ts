@@ -284,3 +284,23 @@ test("needs space to replace the app", (t) => {
         );
     }
 });
+
+test("gives Squirrel no update that could leave no app", async (t) => {
+    const executable_path = "/Volumes/Apps/Zulip.app/Contents/MacOS/Zulip";
+    let free_space = 1024 ** 3 - 1;
+    const {auto_updater, squirrel, source} = start(t, {
+        platform: "darwin",
+        executable_path,
+        get_free_space: (folder) => (folder === "/Volumes/Apps" ? free_space : 0),
+    });
+    await assert.rejects(source.download(), /not enough space/);
+    assert.equal(auto_updater.autoInstallOnAppQuit, false);
+
+    free_space += 1;
+    const download = source.download();
+    auto_updater.update_file.resolve([]);
+    await setImmediate();
+    squirrel.emit("update-downloaded");
+    await download;
+    assert.equal(auto_updater.autoInstallOnAppQuit, true);
+});

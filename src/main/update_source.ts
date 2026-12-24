@@ -19,6 +19,8 @@ const MIN_WINDOWS_SPACE_BYTES = 1024 ** 3;
 // The old AppImage takes up its space until the app has quit. This is about
 // twice the size of the new one.
 const MIN_APP_IMAGE_SPACE_BYTES = 300 * 1024 ** 2;
+// More than twice the size of the app.
+const MIN_MAC_SPACE_BYTES = 1024 ** 3;
 
 type ListenerMethod = ((event: "download-progress", listener: () => void) => unknown) &
     ((event: "error", listener: (error: Error) => void) => unknown);
@@ -92,6 +94,11 @@ export function make_update_source({
         return is_app_writable({platform, executable_path, app_image_path});
     }
 
+    function has_space(folder: string, min_space: number): boolean {
+        // The update can still find out what this cannot.
+        return (get_free_space(folder) ?? Infinity) >= min_space;
+    }
+
     // electron-updater has no time limit that works in Electron. It also
     // returns the same promise again until a request ends, so end the request.
     async function limit_silence<Result>(
@@ -133,6 +140,15 @@ export function make_update_source({
                 assert(app_image_path !== undefined);
                 throw new Error(`${path.dirname(app_image_path)} is read-only.`);
             }
+            // If the app is on another disk than the temporary files, Squirrel moves
+            // the old version away before it copies the new one. Nothing can stop
+            // Squirrel once it has the update.
+            if (
+                platform === "darwin" &&
+                !has_space(path.posix.resolve(executable_path, "../../../.."), MIN_MAC_SPACE_BYTES)
+            ) {
+                throw new Error("There is not enough space on the disk with the app.");
+            }
             auto_updater.autoInstallOnAppQuit = true;
             const limit = platform === "win32" ? WINDOWS_DOWNLOAD_LIMIT_MS : SILENCE_LIMIT_MS;
             await limit_silence(limit, async () => {
@@ -150,8 +166,7 @@ export function make_update_source({
                           MIN_APP_IMAGE_SPACE_BYTES,
                           ...(app_image_path ? [path.dirname(app_image_path)] : []),
                       ];
-            // The update can still find out what this cannot.
-            return folders.every((folder) => (get_free_space(folder) ?? Infinity) >= min_space);
+            return folders.every((folder) => has_space(folder, min_space));
         },
         async install() {
             // Some installers do not wait for the app after they have started.
