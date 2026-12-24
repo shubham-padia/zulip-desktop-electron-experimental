@@ -18,7 +18,7 @@ type LinkAction = "open_here" | "open_in_browser";
 // Redirects from a server are not decided here.  Some servers sit behind a
 // login page on another site, and send the user there with a redirect.  On
 // that site, let the user move around until it sends them back.
-export function action_for_navigation({
+export function get_action_for_navigation({
     organization_url,
     current_url,
     target_url,
@@ -119,7 +119,7 @@ type NewWindowAction = "download" | "open_in_browser";
 
 // Decides what to do when a page asks for a new window.  The browser may not be
 // logged in to the organization, so the app itself downloads uploaded files.
-export function action_for_new_window({
+export function get_action_for_new_window({
     organization_url,
     current_url,
     target_url,
@@ -159,7 +159,7 @@ export function leads_from_upload_to_login(
 }
 
 // Returns the name of a file as the user knows it.
-export function file_name_in(url: string): string {
+export function get_file_name_from_url(url: string): string {
     const name = new URL(url).pathname.split("/").at(-1)!;
     try {
         return decodeURIComponent(name).replaceAll(/[\p{Cc}\p{Bidi_Control}]/gv, "_");
@@ -169,7 +169,7 @@ export function file_name_in(url: string): string {
 }
 
 // Returns null if the link is not for an email.
-export function email_address_of(link: string): string | null {
+export function get_email_address(link: string): string | null {
     const url = URL.parse(link);
     if (url?.protocol !== "mailto:") {
         return null;

@@ -4,8 +4,8 @@ import {parse_server_address} from "./server_address.ts";
 import {
     type Fetch,
     type ServerSettings,
+    build_unknown_server,
     fetch_server_settings,
-    unknown_server,
 } from "./server_settings.ts";
 
 const MAXIMUM_WAIT_MILLISECONDS = 5000;
@@ -35,15 +35,17 @@ export class ManagedOrganizations {
     }
 
     is_managed(organization: Organization): boolean {
-        return known_addresses(organization).some((address) => this.#urls.has(address));
+        return get_known_addresses(organization).some((address) => this.#urls.has(address));
     }
 
     // The user can disconnect all but the last of several accounts on a server.
     can_disconnect(organization: Organization): boolean {
         const others = this.#organizations.organizations.filter((other) => other !== organization);
-        return known_addresses(organization)
+        return get_known_addresses(organization)
             .filter((address) => this.#urls.has(address))
-            .every((address) => others.some((other) => known_addresses(other).includes(address)));
+            .every((address) =>
+                others.some((other) => get_known_addresses(other).includes(address)),
+            );
     }
 
     // Asks the servers first, because one can call itself something else.  One
@@ -66,7 +68,7 @@ export class ManagedOrganizations {
             }
             try {
                 this.#add(
-                    result.status === "ok" ? result.server_settings : unknown_server(url),
+                    result.status === "ok" ? result.server_settings : build_unknown_server(url),
                     url,
                 );
             } catch (error) {
@@ -92,12 +94,12 @@ export class ManagedOrganizations {
 
     #is_added(address: string): boolean {
         return this.#organizations.organizations.some((organization) =>
-            known_addresses(organization).includes(address),
+            get_known_addresses(organization).includes(address),
         );
     }
 }
 
-function known_addresses({
+function get_known_addresses({
     url,
     administrator_address = url,
     earlier_urls = [],

@@ -4,7 +4,7 @@ import {app} from "electron/main";
 
 import type {ChosenFiles} from "../shared/shell_ipc.ts";
 
-import {folder_test_path} from "./folder_test.ts";
+import {get_folder_test_path} from "./folder_test.ts";
 import type {SettingsStore} from "./settings_store.ts";
 
 // The user can delete or move these at any time, or disconnect the disk.  A
@@ -13,8 +13,9 @@ export async function check_chosen_files({
     current: {download_directory, custom_css_path},
 }: SettingsStore): Promise<ChosenFiles> {
     const [can_save_downloads, can_read_custom_css] = await Promise.all([
-        download_directory === null || works(async () => write_test_file(download_directory)),
-        custom_css_path === null || works(async () => fs.readFile(custom_css_path)),
+        download_directory === null ||
+            does_succeed(async () => write_test_file(download_directory)),
+        custom_css_path === null || does_succeed(async () => fs.readFile(custom_css_path)),
     ]);
     return {
         system_download_directory: app.getPath("downloads"),
@@ -23,7 +24,7 @@ export async function check_chosen_files({
     };
 }
 
-async function works(action: () => Promise<unknown>): Promise<boolean> {
+async function does_succeed(action: () => Promise<unknown>): Promise<boolean> {
     try {
         await action();
         return true;
@@ -33,7 +34,7 @@ async function works(action: () => Promise<unknown>): Promise<boolean> {
 }
 
 async function write_test_file(directory: string): Promise<void> {
-    const test_path = folder_test_path(directory);
+    const test_path = get_folder_test_path(directory);
     await fs.writeFile(test_path, "", {flag: "wx"});
     await fs.rm(test_path, {force: true});
 }

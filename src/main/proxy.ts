@@ -3,7 +3,7 @@ import {isDeepStrictEqual} from "node:util";
 
 import {type ProxyConfig, type Session, type WebContents, app, webContents} from "electron/main";
 
-import {type UnusableProxyField, schemes_without_proxy} from "../shared/proxy_rules.ts";
+import {type UnusableProxyField, get_schemes_without_proxy} from "../shared/proxy_rules.ts";
 import type {Settings} from "../shared/settings.ts";
 
 import type {SettingsStore} from "./settings_store.ts";
@@ -26,7 +26,7 @@ export class ProxySwitch extends EventEmitter<{change: []}> {
         super();
         app.on("session-created", (session) => {
             this.#sessions.add(session);
-            void set_proxy(session, proxy_config(settings.current));
+            void set_proxy(session, get_proxy_config(settings.current));
         });
         app.on("web-contents-created", (_event, contents) => {
             restrict_webrtc(contents, settings.current);
@@ -35,8 +35,8 @@ export class ProxySwitch extends EventEmitter<{change: []}> {
             for (const contents of webContents.getAllWebContents()) {
                 restrict_webrtc(contents, current);
             }
-            const config = proxy_config(current);
-            if (!isDeepStrictEqual(config, proxy_config(previous))) {
+            const config = get_proxy_config(current);
+            if (!isDeepStrictEqual(config, get_proxy_config(previous))) {
                 void this.#switch_to(config);
             }
         });
@@ -77,7 +77,7 @@ async function set_proxy(session: Session, config: ProxyConfig): Promise<void> {
     }
 }
 
-function proxy_config(settings: Settings): ProxyConfig {
+function get_proxy_config(settings: Settings): ProxyConfig {
     const {proxy_mode, proxy_pac_url, proxy_rules, proxy_bypass_rules} = settings;
     if (proxy_mode !== "manual") {
         return {mode: proxy_mode};
@@ -104,7 +104,7 @@ export function find_unusable_field({
         return is_script_address(proxy_pac_url) ? null : "proxy_pac_url";
     }
     // Rules for only some addresses are allowed, and the settings say so.
-    return schemes_without_proxy(proxy_rules).length === 2 ? "proxy_rules" : null;
+    return get_schemes_without_proxy(proxy_rules).length === 2 ? "proxy_rules" : null;
 }
 
 // "data:" is for an address that has the whole script in it.

@@ -4,7 +4,7 @@ import path from "node:path";
 import {test} from "node:test";
 
 import {
-    autostart_entry,
+    build_autostart_entry,
     update_autostart_entry,
     write_autostart_entry,
 } from "../../src/main/autostart_entry.ts";
@@ -25,7 +25,7 @@ test("quotes the path of the program", () => {
         "/home/me/back\\slash": String.raw`"/home/me/back\\\\slash"`,
     };
     for (const [program_path, expected] of Object.entries(cases)) {
-        const exec_line = autostart_entry(program_path)
+        const exec_line = build_autostart_entry(program_path)
             .split("\n")
             .find((line) => line.startsWith("Exec="));
         assert.equal(exec_line, `Exec=${expected}`);
@@ -47,7 +47,7 @@ test("follows an AppImage that an update has renamed", (t) => {
     assert.equal(fs.existsSync(file_path), false);
 
     // Some desktops turn an entry off in this way.
-    const old_entry = `${autostart_entry("/home/me/Zulip-6.0.0.AppImage")}Hidden=true\n`;
+    const old_entry = `${build_autostart_entry("/home/me/Zulip-6.0.0.AppImage")}Hidden=true\n`;
     fs.writeFileSync(file_path, old_entry);
     update_autostart_entry(file_path, APP_IMAGE);
     assert.equal(fs.readFileSync(file_path, "utf8"), old_entry.replace("6.0.0", "6.0.1"));

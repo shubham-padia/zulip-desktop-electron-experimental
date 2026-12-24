@@ -54,14 +54,14 @@ function find_start_problems({
 }: StartResults): (() => StartProblem)[] {
     const problems: (() => StartProblem)[] = [];
     if (is_managed_configuration_damaged) {
-        problems.push(managed_configuration_problem);
+        problems.push(get_managed_configuration_problem);
     }
     if (settings_damage !== "none") {
         problems.push(() => {
             replace_damaged_file(() => {
                 settings.update({});
             });
-            return damaged_settings_problem(settings_damage, state_directory);
+            return get_damaged_settings_problem(settings_damage, state_directory);
         });
     }
     if (are_old_settings_damaged) {
@@ -69,7 +69,7 @@ function find_start_problems({
             replace_damaged_file(() => {
                 settings.update({});
             });
-            return damaged_settings_problem("lost", zulip_desktop_directory);
+            return get_damaged_settings_problem("lost", zulip_desktop_directory);
         });
     }
     if (organizations.is_incomplete) {
@@ -77,19 +77,19 @@ function find_start_problems({
             replace_damaged_file(() => {
                 organizations.forget_unreadable();
             });
-            return lost_list_problem(state_directory);
+            return get_lost_list_problem(state_directory);
         });
     }
     if (is_something_missing) {
         problems.push(() => {
             record_import_report(import_file);
-            return import_problem(zulip_desktop_directory);
+            return get_import_problem(zulip_desktop_directory);
         });
     }
     return problems;
 }
 
-function managed_configuration_problem(): StartProblem {
+function get_managed_configuration_problem(): StartProblem {
     return {
         message: $t({defaultMessage: "Error loading global_config"}),
         detail: $t({
@@ -107,7 +107,10 @@ function replace_damaged_file(save: () => void): void {
     }
 }
 
-function damaged_settings_problem(damage: "restored" | "lost", directory: string): StartProblem {
+function get_damaged_settings_problem(
+    damage: "restored" | "lost",
+    directory: string,
+): StartProblem {
     if (damage === "restored") {
         // Somebody may have changed the file by hand since the app saved it.
         return {
@@ -133,7 +136,7 @@ function damaged_settings_problem(damage: "restored" | "lost", directory: string
     };
 }
 
-function lost_list_problem(directory: string): StartProblem {
+function get_lost_list_problem(directory: string): StartProblem {
     return {
         message: $t({defaultMessage: "Some of your organizations are missing"}),
         detail: $t(
@@ -146,7 +149,7 @@ function lost_list_problem(directory: string): StartProblem {
     };
 }
 
-function import_problem(zulip_desktop_directory: string): StartProblem {
+function get_import_problem(zulip_desktop_directory: string): StartProblem {
     return {
         message: $t({defaultMessage: "Some of your organizations are missing"}),
         detail: $t(

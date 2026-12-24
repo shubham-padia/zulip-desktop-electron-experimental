@@ -15,8 +15,8 @@ import type {WebAppCommand} from "../shared/organization_ipc.ts";
 
 import type {ChangeSaver} from "./change_saver.ts";
 import {open_in_browser} from "./external_browser.ts";
-import {join_groups} from "./menu_groups.ts";
-import {menu_label} from "./menu_label.ts";
+import {join_menu_groups} from "./menu_groups.ts";
+import {escape_menu_label} from "./menu_label.ts";
 import type {OrganizationPages} from "./organization_pages.ts";
 import type {OrganizationStore} from "./organization_store.ts";
 import {reset_zoom, zoom_in, zoom_out} from "./page_zoom.ts";
@@ -56,7 +56,7 @@ export function show_application_menu(context: MenuContext): void {
         // close it while the user is looking at it.
         if (!isDeepStrictEqual(state, shown_state)) {
             shown_state = state;
-            Menu.setApplicationMenu(Menu.buildFromTemplate(menu_template(context)));
+            Menu.setApplicationMenu(Menu.buildFromTemplate(build_menu_template(context)));
         }
     }
 
@@ -91,17 +91,17 @@ export function show_application_menu(context: MenuContext): void {
     });
 }
 
-function menu_template(context: MenuContext): MenuItemConstructorOptions[] {
+function build_menu_template(context: MenuContext): MenuItemConstructorOptions[] {
     const is_macos = process.platform === "darwin";
     return [
         {
             label: is_macos ? "Zulip" : $t({defaultMessage: "File"}),
-            submenu: join_groups([
-                app_items(context),
-                organization_items(context),
-                is_macos ? macos_items() : [],
+            submenu: join_menu_groups([
+                get_app_items(context),
+                get_organization_items(context),
+                is_macos ? get_macos_items() : [],
                 [
-                    ...window_items(),
+                    ...get_window_items(),
                     {
                         label: $t({defaultMessage: "Quit"}),
                         role: "quit",
@@ -110,38 +110,38 @@ function menu_template(context: MenuContext): MenuItemConstructorOptions[] {
                 ],
             ]),
         },
-        {label: $t({defaultMessage: "Edit"}), submenu: edit_items()},
+        {label: $t({defaultMessage: "Edit"}), submenu: get_edit_items()},
         {
             label: $t({defaultMessage: "View"}),
-            submenu: join_groups([
-                reload_items(context),
+            submenu: join_menu_groups([
+                get_reload_items(context),
                 [
                     {label: $t({defaultMessage: "Toggle full screen"}), role: "togglefullscreen"},
-                    ...zoom_items(context),
+                    ...get_zoom_items(context),
                 ],
-                appearance_items(context),
+                get_appearance_items(context),
             ]),
         },
-        {label: $t({defaultMessage: "History"}), submenu: history_items(context)},
+        {label: $t({defaultMessage: "History"}), submenu: get_history_items(context)},
         {
             label: $t({defaultMessage: "Window"}),
             role: "window",
-            submenu: join_groups([
-                window_items(),
-                organization_list_items(context),
-                next_organization_items(context),
+            submenu: join_menu_groups([
+                get_window_items(),
+                get_organization_list_items(context),
+                get_next_organization_items(context),
             ]),
         },
-        {label: $t({defaultMessage: "Tools"}), submenu: tools_items(context)},
+        {label: $t({defaultMessage: "Tools"}), submenu: get_tools_items(context)},
         {
             label: $t({defaultMessage: "Help"}),
             role: "help",
-            submenu: help_items(),
+            submenu: get_help_items(),
         },
     ];
 }
 
-function app_items(context: MenuContext): MenuItemConstructorOptions[] {
+function get_app_items(context: MenuContext): MenuItemConstructorOptions[] {
     const {window} = context;
     return [
         {
@@ -155,7 +155,7 @@ function app_items(context: MenuContext): MenuItemConstructorOptions[] {
         {
             label: $t({defaultMessage: "Do not disturb"}),
             accelerator: "CommandOrControl+Shift+M",
-            ...setting_checkbox(context, "do_not_disturb"),
+            ...build_setting_checkbox(context, "do_not_disturb"),
         },
         {
             label: $t({defaultMessage: "App settings"}),
@@ -166,7 +166,7 @@ function app_items(context: MenuContext): MenuItemConstructorOptions[] {
             },
         },
         {
-            ...web_app_item(
+            ...build_web_app_item(
                 context,
                 $t({defaultMessage: "Keyboard shortcuts"}),
                 "show-keyboard-shortcuts",
@@ -176,7 +176,7 @@ function app_items(context: MenuContext): MenuItemConstructorOptions[] {
     ];
 }
 
-function organization_items(context: MenuContext): MenuItemConstructorOptions[] {
+function get_organization_items(context: MenuContext): MenuItemConstructorOptions[] {
     return [
         {
             label: $t({defaultMessage: "Copy Zulip URL"}),
@@ -190,11 +190,11 @@ function organization_items(context: MenuContext): MenuItemConstructorOptions[] 
                 }
             },
         },
-        web_app_item(context, $t({defaultMessage: "Log out of organization"}), "logout"),
+        build_web_app_item(context, $t({defaultMessage: "Log out of organization"}), "logout"),
     ];
 }
 
-function web_app_item(
+function build_web_app_item(
     {window, pages}: MenuContext,
     label: string,
     command: WebAppCommand,
@@ -210,15 +210,15 @@ function web_app_item(
     };
 }
 
-function window_items(): MenuItemConstructorOptions[] {
+function get_window_items(): MenuItemConstructorOptions[] {
     return [
         {label: $t({defaultMessage: "Minimize"}), role: "minimize"},
         {label: $t({defaultMessage: "Close"}), role: "close"},
     ];
 }
 
-function macos_items(): MenuItemConstructorOptions[] {
-    return join_groups([
+function get_macos_items(): MenuItemConstructorOptions[] {
+    return join_menu_groups([
         [{label: $t({defaultMessage: "Services"}), role: "services"}],
         [
             {label: $t({defaultMessage: "Hide"}), role: "hide"},
@@ -228,8 +228,8 @@ function macos_items(): MenuItemConstructorOptions[] {
     ]);
 }
 
-function edit_items(): MenuItemConstructorOptions[] {
-    return join_groups([
+function get_edit_items(): MenuItemConstructorOptions[] {
+    return join_menu_groups([
         [
             {label: $t({defaultMessage: "Undo"}), role: "undo"},
             {label: $t({defaultMessage: "Redo"}), role: "redo"},
@@ -244,7 +244,7 @@ function edit_items(): MenuItemConstructorOptions[] {
     ]);
 }
 
-function reload_items(context: MenuContext): MenuItemConstructorOptions[] {
+function get_reload_items(context: MenuContext): MenuItemConstructorOptions[] {
     const {window, pages} = context;
     function reload_everything(): void {
         window.webContents.reloadIgnoringCache();
@@ -259,7 +259,7 @@ function reload_items(context: MenuContext): MenuItemConstructorOptions[] {
                 pages.page_in_window?.reload();
             },
         },
-        ...with_extra_shortcuts(
+        ...add_extra_shortcuts(
             {
                 label: $t({defaultMessage: "Hard reload"}),
                 accelerator: "CommandOrControl+Shift+R",
@@ -270,7 +270,7 @@ function reload_items(context: MenuContext): MenuItemConstructorOptions[] {
     ];
 }
 
-function zoom_items(context: MenuContext): MenuItemConstructorOptions[] {
+function get_zoom_items(context: MenuContext): MenuItemConstructorOptions[] {
     function zoom_item(
         label: string,
         accelerator: string,
@@ -289,31 +289,31 @@ function zoom_items(context: MenuContext): MenuItemConstructorOptions[] {
         };
     }
     return [
-        ...with_extra_shortcuts(
+        ...add_extra_shortcuts(
             zoom_item($t({defaultMessage: "Zoom in"}), "CommandOrControl+=", zoom_in),
             ["CommandOrControl+Plus", "CommandOrControl+numadd"],
         ),
-        ...with_extra_shortcuts(
+        ...add_extra_shortcuts(
             zoom_item($t({defaultMessage: "Zoom out"}), "CommandOrControl+-", zoom_out),
             ["CommandOrControl+numsub"],
         ),
-        ...with_extra_shortcuts(
+        ...add_extra_shortcuts(
             zoom_item($t({defaultMessage: "Actual size"}), "CommandOrControl+0", reset_zoom),
             ["CommandOrControl+num0"],
         ),
     ];
 }
 
-function appearance_items(context: MenuContext): MenuItemConstructorOptions[] {
+function get_appearance_items(context: MenuContext): MenuItemConstructorOptions[] {
     return [
         {
             label: $t({defaultMessage: "Show tray icon"}),
-            ...setting_checkbox(context, "show_tray_icon"),
+            ...build_setting_checkbox(context, "show_tray_icon"),
         },
         {
             label: $t({defaultMessage: "Show organization list"}),
             accelerator: "CommandOrControl+Shift+S",
-            ...setting_checkbox(context, "show_organization_list"),
+            ...build_setting_checkbox(context, "show_organization_list"),
         },
         {
             // The Tab key never leaves the page of an organization.  The web
@@ -331,14 +331,14 @@ function appearance_items(context: MenuContext): MenuItemConstructorOptions[] {
             : [
                   {
                       label: $t({defaultMessage: "Auto hide menu bar"}),
-                      ...setting_checkbox(context, "auto_hide_menu_bar"),
+                      ...build_setting_checkbox(context, "auto_hide_menu_bar"),
                   },
               ]),
     ];
 }
 
-function tools_items(context: MenuContext): MenuItemConstructorOptions[] {
-    return join_groups([
+function get_tools_items(context: MenuContext): MenuItemConstructorOptions[] {
+    return join_menu_groups([
         [
             {
                 label: $t({defaultMessage: "Check for updates"}),
@@ -365,11 +365,11 @@ function tools_items(context: MenuContext): MenuItemConstructorOptions[] {
                 },
             },
         ],
-        developer_items(context),
+        get_developer_items(context),
     ]);
 }
 
-function developer_items({window, pages}: MenuContext): MenuItemConstructorOptions[] {
+function get_developer_items({window, pages}: MenuContext): MenuItemConstructorOptions[] {
     const is_macos = process.platform === "darwin";
     return [
         {
@@ -401,7 +401,7 @@ function toggle_developer_tools(contents: WebContents): void {
     }
 }
 
-function history_items({pages}: MenuContext): MenuItemConstructorOptions[] {
+function get_history_items({pages}: MenuContext): MenuItemConstructorOptions[] {
     const modifier = process.platform === "darwin" ? "Command" : "Alt";
     const enabled = pages.open_page !== undefined;
     return [
@@ -424,12 +424,12 @@ function history_items({pages}: MenuContext): MenuItemConstructorOptions[] {
     ];
 }
 
-function organization_list_items(context: MenuContext): MenuItemConstructorOptions[] {
+function get_organization_list_items(context: MenuContext): MenuItemConstructorOptions[] {
     const {organizations, active_organization} = context.organizations;
     const shown_organization =
         context.pages.page_in_window === undefined ? undefined : active_organization;
     return organizations.map((organization, index) => ({
-        label: menu_label(context.pages.display_name(organization)),
+        label: escape_menu_label(context.pages.display_name(organization)),
         type: "checkbox",
         checked: organization === shown_organization,
         ...(index < MAX_NUMBERED_SHORTCUTS && {accelerator: `CommandOrControl+${index + 1}`}),
@@ -441,7 +441,7 @@ function organization_list_items(context: MenuContext): MenuItemConstructorOptio
     }));
 }
 
-function next_organization_items(context: MenuContext): MenuItemConstructorOptions[] {
+function get_next_organization_items(context: MenuContext): MenuItemConstructorOptions[] {
     const {organizations} = context.organizations;
     function show_neighbor(distance: 1 | -1): void {
         const {organizations: list, active_organization} = context.organizations;
@@ -483,7 +483,7 @@ function show_organization(
     pages.focus_active_page();
 }
 
-function help_items(): MenuItemConstructorOptions[] {
+function get_help_items(): MenuItemConstructorOptions[] {
     return [
         {label: `Zulip Desktop v${app.getVersion()}`, enabled: false},
         {label: $t({defaultMessage: "About Zulip"}), role: "about"},
@@ -505,7 +505,7 @@ function help_items(): MenuItemConstructorOptions[] {
 type BooleanSetting =
     "auto_hide_menu_bar" | "do_not_disturb" | "show_organization_list" | "show_tray_icon";
 
-function setting_checkbox(
+function build_setting_checkbox(
     {settings, changes}: MenuContext,
     name: BooleanSetting,
 ): MenuItemConstructorOptions {
@@ -524,7 +524,7 @@ function setting_checkbox(
 }
 
 // A menu item can only have one shortcut, so others need hidden copies of it.
-function with_extra_shortcuts(
+function add_extra_shortcuts(
     item: MenuItemConstructorOptions,
     accelerators: readonly string[],
 ): MenuItemConstructorOptions[] {

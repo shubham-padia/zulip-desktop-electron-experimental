@@ -6,9 +6,9 @@ import {decrypt_clipboard} from "./clipboard_decrypter.ts";
 import type {ElectronBridge} from "./electron_bridge.ts";
 import {silence_notification_sounds} from "./notification_sounds.ts";
 import {new_notification} from "./notifications.ts";
-import {send} from "./page_messages.ts";
+import {send_page_message} from "./page_messages.ts";
 import {page_state} from "./page_state.ts";
-import {switch_value} from "./switch_value.ts";
+import {get_switch_value} from "./switch_value.ts";
 import {report_user} from "./user.ts";
 import {on_event} from "./web_app_commands.ts";
 import {hide_website_frame} from "./website_frame.ts";
@@ -22,11 +22,11 @@ const electron_bridge: ElectronBridge = {
     send_event(event_name, ...args) {
         switch (event_name) {
             case "total_unread_count":
-                send("unread_count", args[0]);
+                send_page_message("unread_count", args[0]);
                 break;
             case "realm_name":
             case "realm_icon_url":
-                send("organization_changed");
+                send_page_message("organization_changed");
                 break;
         }
         return true;
@@ -40,7 +40,7 @@ const electron_bridge: ElectronBridge = {
 
 // An organization's view can show another site while the user logs in.  That
 // site must not reach the app.
-if (window.location.origin === switch_value(ORGANIZATION_ORIGIN_SWITCH)) {
+if (window.location.origin === get_switch_value(ORGANIZATION_ORIGIN_SWITCH)) {
     hide_website_frame();
     // The web app has more urgent questions for the server while it loads.
     window.addEventListener("load", () => {

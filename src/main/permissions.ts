@@ -16,7 +16,7 @@ type PermissionPolicy = (permission: string, origin: string) => boolean;
 // request.
 export function set_permission_policy(session: Session, is_allowed: PermissionPolicy): void {
     session.setPermissionCheckHandler((_contents, permission, requesting_origin) =>
-        is_allowed(permission, origin_of(requesting_origin)),
+        is_allowed(permission, get_origin(requesting_origin)),
     );
     const notification_limiter = new BurstLimiter(
         MAXIMUM_NOTIFICATIONS,
@@ -24,18 +24,18 @@ export function set_permission_policy(session: Session, is_allowed: PermissionPo
     );
     session.setPermissionRequestHandler((_contents, permission, callback, details) => {
         callback(
-            is_allowed(permission, origin_of(details.requestingUrl)) &&
+            is_allowed(permission, get_origin(details.requestingUrl)) &&
                 // Electron requests this for each notification.
                 (permission !== "notifications" || notification_limiter.try_next()),
         );
     });
 }
 
-function origin_of(url: string): string {
+function get_origin(url: string): string {
     return URL.parse(url)?.origin ?? "null";
 }
 
-export function organization_page_may_use(
+export function can_organization_page_use(
     permission: string,
     {is_known_origin, settings}: {is_known_origin: boolean; settings: Settings},
 ): boolean {

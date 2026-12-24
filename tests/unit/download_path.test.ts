@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import {test} from "node:test";
 
-import {choose_download_path, path_key} from "../../src/main/download_path.ts";
+import {choose_download_path, get_path_key} from "../../src/main/download_path.ts";
 
 test("adds a number before the extension when a name is taken", () => {
     const cases = [
@@ -76,6 +76,9 @@ test("shortens a name that is too long for the disk", () => {
 });
 
 test("knows which names can be the same file", () => {
-    assert.equal(path_key("Café.txt".normalize("NFC")), path_key("café.TXT".normalize("NFD")));
-    assert.notEqual(path_key("a.txt"), path_key("b.txt"));
+    assert.equal(
+        get_path_key("Café.txt".normalize("NFC")),
+        get_path_key("café.TXT".normalize("NFD")),
+    );
+    assert.notEqual(get_path_key("a.txt"), get_path_key("b.txt"));
 });

@@ -3,10 +3,10 @@ import {EventEmitter} from "node:events";
 import type {Certificate, RenderProcessGoneDetails, Session, WebContents} from "electron/main";
 
 import type {Connection, LoadFailure, PageFailure} from "../shared/connection.ts";
-import {failure_from_error, is_failure} from "../shared/connection.ts";
+import {get_failure_from_error, is_failure} from "../shared/connection.ts";
 
 import {is_own_url} from "./links.ts";
-import {retry_delay} from "./retry_delay.ts";
+import {get_retry_delay} from "./retry_delay.ts";
 import {fetch_server_settings} from "./server_settings.ts";
 
 // Chromium reports this when something else replaces a navigation, such as a
@@ -188,7 +188,7 @@ export class PageConnection extends EventEmitter<{
         });
         contents.on("did-fail-load", (_event, error_code, error, url, is_main_frame) => {
             if (is_main_frame && error_code !== ERR_ABORTED) {
-                this.#fail(this.#explain(failure_from_error(error), url), url);
+                this.#fail(this.#explain(get_failure_from_error(error), url), url);
             }
         });
         contents.on("render-process-gone", (_event, {reason}) => {
@@ -265,7 +265,7 @@ export class PageConnection extends EventEmitter<{
         this.#has_failed = true;
         if (failure.status !== "login_site_failure" || failure.is_retried) {
             this.#failed_attempts += 1;
-            const delay = retry_delay(this.#failed_attempts);
+            const delay = get_retry_delay(this.#failed_attempts);
             this.next_try_at = Date.now() + delay;
             this.#retry_timer = setTimeout(() => {
                 if (failure.status === "login_site_failure") {

@@ -10,7 +10,7 @@ import type {ShellState} from "../../shared/shell_ipc.ts";
 import {redraw} from "../redraw.ts";
 import {change_settings} from "../requests.ts";
 
-import {type SettingsIconName, settings_icon} from "./icons.ts";
+import {type SettingsIconName, render_settings_icon} from "./icons.ts";
 import type {SectionId} from "./state.ts";
 
 export type Row = {
@@ -41,14 +41,14 @@ type BooleanSetting = {
     [Name in keyof Settings]: Settings[Name] extends boolean ? Name : never;
 }[keyof Settings];
 
-export function locked_line(id: string): TemplateResult {
+export function render_locked_line(id: string): TemplateResult {
     return html`<p class="lock" id=${id}>
-        ${settings_icon("lock")}${$t({defaultMessage: "Set by your administrator"})}
+        ${render_settings_icon("lock")}${$t({defaultMessage: "Set by your administrator"})}
     </p>`;
 }
 
 // The ids of the lines that explain a control, for screen readers.
-export function description_ids(
+export function get_description_ids(
     id: string,
     {
         hint,
@@ -67,7 +67,7 @@ export function description_ids(
 }
 
 // A setting with its name above the control.
-export function setting_row({
+export function build_setting_row({
     id,
     label,
     hint,
@@ -103,23 +103,26 @@ export function setting_row({
                 error === undefined
                     ? nothing
                     : html`<p class="field-error" id="${id}-error">
-                          ${settings_icon("circle-alert")}${error}
+                          ${render_settings_icon("circle-alert")}${error}
                       </p>`
-            }${below ?? nothing}${is_locked ? locked_line(`${id}-lock`) : nothing}
+            }${below ?? nothing}${is_locked ? render_locked_line(`${id}-lock`) : nothing}
         </div>`,
     };
 }
 
 // Says how something went that the user started with a button.
-export function result_text(text: string, {is_failed}: {is_failed: boolean}): TemplateResult {
+export function render_result_text(
+    text: string,
+    {is_failed}: {is_failed: boolean},
+): TemplateResult {
     return html`<span class=${is_failed ? "field-error" : "result"} role="status"
-        >${is_failed ? settings_icon("circle-alert") : nothing}${text}</span
+        >${is_failed ? render_settings_icon("circle-alert") : nothing}${text}</span
     >`;
 }
 
 type Option = {value: string; name: string};
 
-export function picker({
+export function render_picker({
     id,
     options,
     value,
@@ -154,11 +157,11 @@ export function picker({
                         ${option.name}
                     </option>`,
             )}</select
-        >${settings_icon("chevron-down")}</span
+        >${render_settings_icon("chevron-down")}</span
     >`;
 }
 
-export function checkbox_row(
+export function build_checkbox_row(
     {settings, locked_settings}: ShellState,
     name: BooleanSetting,
     {
@@ -188,7 +191,7 @@ export function checkbox_row(
     const value = is_quiet ? value_while_do_not_disturb : is_available && settings[name];
     const shown_hint =
         is_quiet && !is_locked ? $t({defaultMessage: "Set by Do not disturb."}) : hint;
-    const described_by = description_ids(id, {hint: shown_hint, is_locked});
+    const described_by = get_description_ids(id, {hint: shown_hint, is_locked});
 
     return {
         label,
@@ -208,7 +211,7 @@ export function checkbox_row(
                             change_settings({...other_changes?.(new_value), [name]: new_value});
                         }
                     }}
-                /><i>${settings_icon("check")}</i
+                /><i>${render_settings_icon("check")}</i
                 ><span
                     ><span id="${id}-label">${label}</span>${
                         shown_hint === undefined
@@ -216,7 +219,7 @@ export function checkbox_row(
                             : html`<small id="${id}-hint">${shown_hint}</small>`
                     }</span
                 ></label
-            >${is_locked ? locked_line(`${id}-lock`) : nothing}
+            >${is_locked ? render_locked_line(`${id}-lock`) : nothing}
         </div>`,
     };
 }

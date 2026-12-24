@@ -1,5 +1,5 @@
 // People look for the name of a language in that language.
-export function name_of_language(locale: string): string {
+export function get_language_display_name(locale: string): string {
     switch (locale) {
         // Chromium only has English names for these.
         case "be":
@@ -44,13 +44,13 @@ export function name_of_language(locale: string): string {
 }
 
 // Each of these also has a translation for another country.
-export function name_of_translation(locale: string): string {
+export function get_translation_display_name(locale: string): string {
     switch (locale) {
         case "en":
-            return name_of_language("en-US");
+            return get_language_display_name("en-US");
         case "pt":
-            return name_of_language("pt-BR");
+            return get_language_display_name("pt-BR");
         default:
-            return name_of_language(locale);
+            return get_language_display_name(locale);
     }
 }

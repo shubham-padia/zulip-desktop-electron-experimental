@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
 
-import {describe_account, display_name} from "../../src/main/account_names.ts";
+import {describe_account, get_display_name} from "../../src/main/account_names.ts";
 import type {Organization} from "../../src/main/organization_store.ts";
 
 import {make_server_settings} from "./lib/organizations.ts";
@@ -21,7 +21,7 @@ function make_organization(
 // Without the invisible marks around each name.
 function display_names(organizations: Organization[], is_logged_out = false): string[] {
     return organizations.map((organization) =>
-        display_name(organization, organizations, {is_logged_out}).replaceAll(
+        get_display_name(organization, organizations, {is_logged_out}).replaceAll(
             /[\u{2068}\u{2069}]/gu,
             "",
         ),

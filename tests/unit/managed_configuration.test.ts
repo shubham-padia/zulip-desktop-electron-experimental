@@ -5,7 +5,7 @@ import {type TestContext, test} from "node:test";
 import {inspect} from "node:util";
 
 import {
-    managed_configuration_path,
+    get_managed_configuration_path,
     read_managed_configuration,
 } from "../../src/main/managed_configuration.ts";
 
@@ -32,10 +32,10 @@ test("reads the names that zulip-desktop uses", (t) => {
 
 test("looks where administrators put the file for zulip-desktop", () => {
     const unix_path = "/etc/zulip-desktop-config/global_config.json";
-    assert.equal(managed_configuration_path("darwin"), unix_path);
-    assert.equal(managed_configuration_path("linux"), unix_path);
+    assert.equal(get_managed_configuration_path("darwin"), unix_path);
+    assert.equal(get_managed_configuration_path("linux"), unix_path);
     assert.equal(
-        managed_configuration_path("win32"),
+        get_managed_configuration_path("win32"),
         String.raw`C:\Program Files\Zulip-Desktop-Config\global_config.json`,
     );
 });

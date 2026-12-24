@@ -2,7 +2,11 @@ import type {WebContents} from "electron/main";
 
 import {BurstLimiter} from "./burst_limiter.ts";
 import {open_in_browser} from "./external_browser.ts";
-import {action_for_navigation, action_for_new_window, is_browser_login_link} from "./links.ts";
+import {
+    get_action_for_navigation,
+    get_action_for_new_window,
+    is_browser_login_link,
+} from "./links.ts";
 
 // How many links a page can open in this time.
 const MAXIMUM_LINKS = 5;
@@ -67,7 +71,7 @@ export class PageLinks {
             this.#waiting_login_link = undefined;
         });
         contents.on("will-navigate", (event) => {
-            const action = action_for_navigation({
+            const action = get_action_for_navigation({
                 organization_url,
                 current_url: contents.getURL(),
                 target_url: event.url,
@@ -78,7 +82,7 @@ export class PageLinks {
             }
         });
         contents.setWindowOpenHandler(({url}) => {
-            const action = action_for_new_window({
+            const action = get_action_for_new_window({
                 organization_url,
                 current_url: contents.getURL(),
                 target_url: url,

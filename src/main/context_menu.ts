@@ -9,9 +9,9 @@ import {
 
 import {$t} from "../shared/i18n.ts";
 
-import {email_address_of} from "./links.ts";
-import {join_groups} from "./menu_groups.ts";
-import {menu_label} from "./menu_label.ts";
+import {get_email_address} from "./links.ts";
+import {join_menu_groups} from "./menu_groups.ts";
+import {escape_menu_label} from "./menu_label.ts";
 import {add_to_dictionaries} from "./spelling.ts";
 
 const MAX_LOOK_UP_LABEL_LENGTH = 30;
@@ -24,12 +24,12 @@ export function show_context_menus(
     get_page_position: () => {x: number; y: number},
 ): void {
     contents.on("context-menu", (_event, params) => {
-        const items = join_groups([
-            spelling_items(contents, params),
-            look_up_items(contents, params),
-            edit_items(contents, params),
-            link_items(params),
-            image_items(contents, params),
+        const items = join_menu_groups([
+            get_spelling_items(contents, params),
+            get_look_up_items(contents, params),
+            get_edit_items(contents, params),
+            get_link_items(params),
+            get_image_items(contents, params),
         ]);
         if (items.length === 0) {
             // Linux would show a menu that says "(empty)".
@@ -52,7 +52,7 @@ export function show_context_menus(
     });
 }
 
-function spelling_items(
+function get_spelling_items(
     contents: WebContents,
     {isEditable: is_editable, misspelledWord: word, dictionarySuggestions}: ContextMenuParams,
 ): MenuItemConstructorOptions[] {
@@ -60,7 +60,7 @@ function spelling_items(
         return [];
     }
     const suggestions = dictionarySuggestions.map((suggestion) => ({
-        label: menu_label(suggestion),
+        label: escape_menu_label(suggestion),
         click() {
             contents.replaceMisspelling(suggestion);
         },
@@ -80,7 +80,7 @@ function spelling_items(
     ];
 }
 
-function look_up_items(
+function get_look_up_items(
     contents: WebContents,
     {selectionText: selection}: ContextMenuParams,
 ): MenuItemConstructorOptions[] {
@@ -94,7 +94,7 @@ function look_up_items(
             : words;
     return [
         {
-            label: menu_label($t({defaultMessage: "Look up “{text}”"}, {text})),
+            label: escape_menu_label($t({defaultMessage: "Look up “{text}”"}, {text})),
             click() {
                 contents.showDefinitionForSelection();
             },
@@ -102,7 +102,7 @@ function look_up_items(
     ];
 }
 
-function edit_items(
+function get_edit_items(
     contents: WebContents,
     {isEditable: is_editable, editFlags: can, selectionText: selection}: ContextMenuParams,
 ): MenuItemConstructorOptions[] {
@@ -139,11 +139,11 @@ function edit_items(
     ];
 }
 
-function link_items({linkURL: link}: ContextMenuParams): MenuItemConstructorOptions[] {
+function get_link_items({linkURL: link}: ContextMenuParams): MenuItemConstructorOptions[] {
     if (link === "") {
         return [];
     }
-    const email_address = email_address_of(link);
+    const email_address = get_email_address(link);
     if (email_address !== null) {
         return [
             {
@@ -164,7 +164,7 @@ function link_items({linkURL: link}: ContextMenuParams): MenuItemConstructorOpti
     ];
 }
 
-function image_items(
+function get_image_items(
     contents: WebContents,
     {mediaType: media_type, srcURL: image_url, x, y}: ContextMenuParams,
 ): MenuItemConstructorOptions[] {

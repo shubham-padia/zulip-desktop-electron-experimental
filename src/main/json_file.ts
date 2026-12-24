@@ -41,7 +41,7 @@ export class JsonFile {
             return undefined;
         }
 
-        const value = parse(content);
+        const value = parse_json_object(content);
         if (value !== undefined && is_valid(value)) {
             this.#write_backup(content);
             return value;
@@ -128,7 +128,7 @@ export class JsonFile {
     #read_backup(): Record<string, unknown> | undefined {
         try {
             const content = read_if_exists(this.#backup_path);
-            return content === undefined ? undefined : parse(content);
+            return content === undefined ? undefined : parse_json_object(content);
         } catch (error) {
             // The app can start without it, for example if it may not read it.
             console.error(`Could not read the backup of ${this.file_path}.`, error);
@@ -182,7 +182,7 @@ function read_if_exists(file_path: string): string | undefined {
 }
 
 // Returns undefined for anything but an object, which every file holds.
-function parse(content: string): Record<string, unknown> | undefined {
+function parse_json_object(content: string): Record<string, unknown> | undefined {
     try {
         return z.record(z.string(), z.unknown()).safeParse(JSON.parse(content)).data;
     } catch {

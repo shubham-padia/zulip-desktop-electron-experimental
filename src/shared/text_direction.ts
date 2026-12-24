@@ -12,6 +12,6 @@ const RIGHT_TO_LEFT_LANGUAGES: ReadonlySet<string> = new Set([
     "yi",
 ]);
 
-export function text_direction(locale: string): "ltr" | "rtl" {
+export function get_text_direction(locale: string): "ltr" | "rtl" {
     return RIGHT_TO_LEFT_LANGUAGES.has(new Intl.Locale(locale).language) ? "rtl" : "ltr";
 }

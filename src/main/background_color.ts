@@ -13,7 +13,7 @@ const COLORS = {
 // black text, which would be unreadable on the dark color above.
 export const LOADED_PAGE_COLOR = "#ffffff";
 
-export function background_color(part: keyof typeof COLORS, {theme}: Settings): string {
+export function get_background_color(part: keyof typeof COLORS, {theme}: Settings): string {
     // Setting nativeTheme.themeSource instead would also change the theme that
     // the pages of the organizations see.
     const is_dark = theme === "automatic" ? nativeTheme.shouldUseDarkColors : theme === "dark";

@@ -12,11 +12,11 @@ import {
 } from "electron/main";
 
 import {is_failure} from "../shared/connection.ts";
-import {text_direction} from "../shared/text_direction.ts";
+import {get_text_direction} from "../shared/text_direction.ts";
 
 import {
-    account_name,
-    display_name,
+    get_account_name,
+    get_display_name,
     has_other_account,
     is_named_as_logged_out,
 } from "./account_names.ts";
@@ -191,12 +191,12 @@ export class OrganizationPages extends EventEmitter<{
 
     // Tells two accounts on one server apart.
     display_name(organization: Organization): string {
-        return display_name(organization, this.#organizations.organizations, {
+        return get_display_name(organization, this.#organizations.organizations, {
             is_logged_out: this.get(organization.organization_id)?.is_logged_out ?? false,
         });
     }
 
-    // Whether display_name() already says that nobody is logged in.
+    // Whether get_display_name() already says that nobody is logged in.
     is_named_as_logged_out(organization: Organization): boolean {
         return is_named_as_logged_out(organization, this.#organizations.organizations, {
             is_logged_out: this.get(organization.organization_id)?.is_logged_out ?? false,
@@ -445,7 +445,7 @@ export class OrganizationPages extends EventEmitter<{
         const {organizations} = this.#organizations;
         const organization = this.#organizations.get(organization_id);
         return organization !== undefined && has_other_account(organization, organizations)
-            ? account_name(organization, organizations)
+            ? get_account_name(organization, organizations)
             : null;
     }
 
@@ -540,7 +540,7 @@ export class OrganizationPages extends EventEmitter<{
     // not of a menu, from the right side of the window.  This doesn't depend on the
     // language that the user chose for the app.
     #mirror(bounds: Rectangle): Rectangle {
-        if (text_direction(app.getLocale()) === "ltr") {
+        if (get_text_direction(app.getLocale()) === "ltr") {
             return bounds;
         }
         const {width} = this.#window.getContentBounds();

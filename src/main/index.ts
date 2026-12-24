@@ -16,7 +16,10 @@ import {check_folder} from "./folder_test.ts";
 import {JsonFile} from "./json_file.ts";
 import {AppLanguage} from "./language.ts";
 import {log_shell_problems, write_log_file} from "./log_file.ts";
-import {managed_configuration_path, read_managed_configuration} from "./managed_configuration.ts";
+import {
+    get_managed_configuration_path,
+    read_managed_configuration,
+} from "./managed_configuration.ts";
 import {ManagedOrganizations} from "./managed_organizations.ts";
 import {show_application_menu} from "./menu.ts";
 import {isolate_in_dialog, wait_for_focus} from "./message_dialog.ts";
@@ -42,7 +45,7 @@ import {UnreadTotal} from "./unread_total.ts";
 import {start_updates} from "./updates.ts";
 import {reset_user_data_if_requested} from "./user_data_reset.ts";
 import {remember_window_state} from "./window_state.ts";
-import {HIDDEN_SWITCH, starts_with_window} from "./window_switches.ts";
+import {HIDDEN_SWITCH, should_show_window} from "./window_switches.ts";
 import {handle_closing, show_window} from "./window_visibility.ts";
 import {
     find_zulip_desktop_directory,
@@ -60,12 +63,12 @@ const MANAGED_CONFIGURATION_SWITCH = "managed-configuration";
 
 // zulip-desktop keeps its files in a folder named "config", which must stay as
 // it is for people who go back to it.
-function state_directory(): string {
+function get_state_directory(): string {
     return path.join(app.getPath("userData"), "state");
 }
 
-function logs_directory(): string {
-    return path.join(state_directory(), "logs");
+function get_logs_directory(): string {
+    return path.join(get_state_directory(), "logs");
 }
 
 // The user may be giving the computer to someone else.
@@ -104,7 +107,7 @@ async function run_app(): Promise<void> {
 
     const managed_configuration = read_managed_configuration(find_managed_configuration());
     const zulip_desktop_directory = find_zulip_desktop_directory(app.getPath("userData"));
-    const settings_file = new JsonFile(path.join(state_directory(), "settings.json"));
+    const settings_file = new JsonFile(path.join(get_state_directory(), "settings.json"));
     const settings_import = import_settings(zulip_desktop_directory, settings_file);
     const settings = new SettingsStore(
         settings_file,
@@ -129,7 +132,7 @@ async function run_app(): Promise<void> {
     });
     const window = create_shell_window(settings);
     log_shell_problems(window.webContents);
-    const window_file = new JsonFile(path.join(state_directory(), "window.json"));
+    const window_file = new JsonFile(path.join(get_state_directory(), "window.json"));
     import_window_state(zulip_desktop_directory, window_file, window.getBounds());
     remember_window_state(
         window,
@@ -138,8 +141,8 @@ async function run_app(): Promise<void> {
         () => pages.is_any_full_screen,
     );
     show_context_menus(window.webContents, window, () => ({x: 0, y: 0}));
-    const organizations_file = new JsonFile(path.join(state_directory(), "organizations.json"));
-    const import_file = new JsonFile(path.join(state_directory(), "import.json"));
+    const organizations_file = new JsonFile(path.join(get_state_directory(), "organizations.json"));
+    const import_file = new JsonFile(path.join(get_state_directory(), "import.json"));
     const is_something_missing = import_organizations({
         zulip_desktop_directory,
         organizations_file,
@@ -154,7 +157,7 @@ async function run_app(): Promise<void> {
         organizations,
         is_something_missing,
         import_file,
-        state_directory: state_directory(),
+        state_directory: get_state_directory(),
         zulip_desktop_directory,
     });
     const icons = new OrganizationIcons({
@@ -197,7 +200,12 @@ async function run_app(): Promise<void> {
     flash_taskbar(window, pages, settings);
     show_tray_icon(window, unread_total, settings);
     const changes = new ChangeSaver();
-    const updates = start_updates({window, pages, settings, state_directory: state_directory()});
+    const updates = start_updates({
+        window,
+        pages,
+        settings,
+        state_directory: get_state_directory(),
+    });
     show_application_menu({
         window,
         organizations,
@@ -205,7 +213,7 @@ async function run_app(): Promise<void> {
         settings,
         changes,
         save_logs() {
-            save_and_show_logs(logs_directory(), settings);
+            save_and_show_logs(get_logs_directory(), settings);
         },
         update_messages: updates?.messages,
     });
@@ -246,10 +254,10 @@ async function run_app(): Promise<void> {
                 fetch: fetch_from_server,
                 last_used: (organization_ids) => pages.last_used(organization_ids),
             }),
-            logs_directory: logs_directory(),
+            logs_directory: get_logs_directory(),
         },
     );
-    if (starts_with_window((name) => app.commandLine.hasSwitch(name), settings.current)) {
+    if (should_show_window((name) => app.commandLine.hasSwitch(name), settings.current)) {
         show_when_loaded(window);
     }
     app.on("second-instance", (_event, command_line) => {
@@ -271,7 +279,7 @@ function find_managed_configuration(): string {
     const chosen_path = app.commandLine.getSwitchValue(MANAGED_CONFIGURATION_SWITCH);
     return !app.isPackaged && chosen_path !== ""
         ? chosen_path
-        : managed_configuration_path(process.platform);
+        : get_managed_configuration_path(process.platform);
 }
 
 // The user may not be there when a login from an earlier run cannot be deleted.
@@ -308,7 +316,7 @@ async function main(): Promise<void> {
     try {
         // This comes first, because the log file is in the same folder.
         const reset_errors = reset_user_data_if_requested(app.getPath("userData"));
-        write_log_file(logs_directory());
+        write_log_file(get_logs_directory());
         console.log(
             `Starting Zulip ${app.getVersion()} on ${process.platform} ${process.getSystemVersion()}.`,
         );

@@ -3,7 +3,7 @@ import {EventEmitter} from "node:events";
 import {test} from "node:test";
 
 import {
-    ask,
+    ask_user,
     isolate_in_dialog,
     make_message_dialog,
     wait_for_focus,
@@ -55,8 +55,8 @@ test("the button that refuses comes first on Linux", async (t) => {
     // Presses the button on the left.
     const show = t.mock.fn(async (_options: unknown) => ({response: 0, checkboxChecked: false}));
     const question = {message: "", buttons: ["Disconnect", "Cancel"], default_button: 1};
-    assert.equal(await ask(show, question, "linux"), 1);
-    assert.equal(await ask(show, question, "win32"), 0);
+    assert.equal(await ask_user(show, question, "linux"), 1);
+    assert.equal(await ask_user(show, question, "win32"), 0);
     assert.partialDeepStrictEqual(
         show.mock.calls.map((call) => call.arguments[0]),
         [

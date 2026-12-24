@@ -6,7 +6,7 @@ export function fit_in_area(window_bounds: Rectangle, area: Rectangle): Rectangl
     const width = Math.min(window_bounds.width, area.width);
     const height = Math.min(window_bounds.height, area.height);
     const has_room = width === window_bounds.width && height === window_bounds.height;
-    if (has_room && is_in_area(title_bar_middle(window_bounds), area)) {
+    if (has_room && is_in_area(get_title_bar_middle(window_bounds), area)) {
         // Some people keep a part of the window outside the display.
         return window_bounds;
     }
@@ -19,7 +19,7 @@ export function fit_in_area(window_bounds: Rectangle, area: Rectangle): Rectangl
 }
 
 // The user moves the window with this part.
-export function title_bar_middle({x, y, width}: Rectangle): Point {
+export function get_title_bar_middle({x, y, width}: Rectangle): Point {
     return {x: x + Math.round(width / 2), y: y + 10};
 }
 

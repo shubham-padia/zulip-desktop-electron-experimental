@@ -6,12 +6,12 @@ const SHOWN_SWITCH = "shown";
 
 // Takes the arguments of a program and returns them for a start that shows the
 // window.
-export function with_shown_window(arguments_: string[]): string[] {
+export function add_shown_switch(arguments_: string[]): string[] {
     const switches = new Set([`--${HIDDEN_SWITCH}`, `--${SHOWN_SWITCH}`]);
     return [...arguments_.filter((item) => !switches.has(item)), `--${SHOWN_SWITCH}`];
 }
 
-export function starts_with_window(
+export function should_show_window(
     has_switch: (name: string) => boolean,
     {start_hidden}: {start_hidden: boolean},
 ): boolean {

@@ -8,7 +8,7 @@ import {$t} from "../shared/i18n.ts";
 import type {Settings} from "../shared/settings.ts";
 
 import {choose_download_path} from "./download_path.ts";
-import {download_directory} from "./downloads.ts";
+import {get_download_directory} from "./downloads.ts";
 import type {SettingsStore} from "./settings_store.ts";
 import {show_system_notification} from "./system_notifications.ts";
 import {make_zip} from "./zip.ts";
@@ -22,7 +22,7 @@ export function save_logs(logs_directory: string, settings: SettingsStore): stri
             {name: "about.txt", content: Buffer.from(describe_app())},
             {
                 name: "settings.json",
-                content: Buffer.from(JSON.stringify(without_proxy(settings.current), null, 4)),
+                content: Buffer.from(JSON.stringify(remove_proxy(settings.current), null, 4)),
             },
             ...log_names.map((name) => ({
                 name,
@@ -31,7 +31,7 @@ export function save_logs(logs_directory: string, settings: SettingsStore): stri
         ]);
         const date = new Date().toISOString().slice(0, "2000-01-01".length);
         const file_path = choose_download_path(
-            download_directory(settings),
+            get_download_directory(settings),
             `Zulip-logs-${date}.zip`,
             fs.existsSync,
         );
@@ -68,7 +68,7 @@ function describe_app(): string {
 }
 
 // These can name computers in the network of a company, or have a password.
-function without_proxy(settings: Settings): Partial<Settings> {
+function remove_proxy(settings: Settings): Partial<Settings> {
     const {
         proxy_pac_url: _pac_url,
         proxy_rules: _rules,

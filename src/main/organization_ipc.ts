@@ -8,8 +8,8 @@ import {
     type PageState,
     WEB_APP_COMMAND_CHANNEL,
     type WebAppCommand,
+    get_page_message_channel,
     login_token_key_schema,
-    page_message_channel,
     page_message_names,
     page_message_schemas,
 } from "../shared/organization_ipc.ts";
@@ -27,7 +27,7 @@ export function handle_page_messages(
         name: Name,
         handler: PageMessageHandlers[Name],
     ): void {
-        contents.ipc.on(page_message_channel(name), (event, value: unknown) => {
+        contents.ipc.on(get_page_message_channel(name), (event, value: unknown) => {
             if (!is_from_organization(event.senderFrame, organization_origin)) {
                 return;
             }

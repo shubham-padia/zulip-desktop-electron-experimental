@@ -1,15 +1,15 @@
 import {type TemplateResult, html} from "lit-html";
 
 import {$t} from "../../shared/i18n.ts";
-import {platform} from "../platform.ts";
+import {get_platform} from "../platform.ts";
 
 import type {Row, Section} from "./rows.ts";
 
 type Shortcut = {name: string; keys: readonly string[]};
 
 // Nearly all of these belong to the menu, which the main process makes.
-export function shortcuts_section(): Section {
-    const is_macos = platform() === "macos";
+export function build_shortcuts_section(): Section {
+    const is_macos = get_platform() === "macos";
     const primary = is_macos ? "⌘" : "Ctrl";
     const control = is_macos ? "⌃" : "Ctrl";
     const with_shift = (key: string): string[] =>
@@ -23,7 +23,7 @@ export function shortcuts_section(): Section {
             {
                 title: $t({defaultMessage: "Organizations"}),
                 rows: [
-                    shortcuts_row($t({defaultMessage: "Organization shortcuts"}), [
+                    build_shortcuts_row($t({defaultMessage: "Organization shortcuts"}), [
                         {
                             name: $t({defaultMessage: "Switch to organization 1 to 9"}),
                             keys: [primary, "1–9"],
@@ -57,7 +57,7 @@ export function shortcuts_section(): Section {
             {
                 title: $t({defaultMessage: "App"}),
                 rows: [
-                    shortcuts_row($t({defaultMessage: "App shortcuts"}), [
+                    build_shortcuts_row($t({defaultMessage: "App shortcuts"}), [
                         {name: $t({defaultMessage: "App settings"}), keys: [primary, ","]},
                         {name: $t({defaultMessage: "Do not disturb"}), keys: with_shift("M")},
                         {
@@ -87,19 +87,19 @@ export function shortcuts_section(): Section {
     };
 }
 
-function shortcuts_row(label: string, shortcuts: readonly Shortcut[]): Row {
+function build_shortcuts_row(label: string, shortcuts: readonly Shortcut[]): Row {
     return {
         label,
         search_text: shortcuts.map(({name}) => name).join(" "),
         content: html`<table class="shortcut-keys" aria-label=${label}>
             <tbody>
-                ${shortcuts.map((shortcut) => shortcut_line(shortcut))}
+                ${shortcuts.map((shortcut) => render_shortcut_line(shortcut))}
             </tbody>
         </table>`,
     };
 }
 
-function shortcut_line({name, keys}: Shortcut): TemplateResult {
+function render_shortcut_line({name, keys}: Shortcut): TemplateResult {
     return html`<tr>
         <th scope="row">${name}</th>
         <td>${keys.map((key) => html`<kbd>${key}</kbd>`)}</td>

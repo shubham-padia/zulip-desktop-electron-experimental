@@ -35,7 +35,7 @@ async function open_url(url: URL): Promise<void> {
     const directory = await fs.mkdtemp(path.join(os.tmpdir(), "zulip-redirect-"));
     try {
         const file_path = path.join(directory, "redirect.html");
-        await fs.writeFile(file_path, redirect_page(url));
+        await fs.writeFile(file_path, build_redirect_page(url));
         await shell.openExternal(pathToFileURL(file_path).href);
         await setTimeout(REDIRECT_LIFETIME_MILLISECONDS, undefined, {ref: false});
     } finally {
@@ -43,7 +43,7 @@ async function open_url(url: URL): Promise<void> {
     }
 }
 
-function redirect_page(url: URL): string {
+function build_redirect_page(url: URL): string {
     const href = url.href
         .replaceAll("&", "&amp;")
         .replaceAll('"', "&quot;")

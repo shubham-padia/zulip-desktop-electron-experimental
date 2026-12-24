@@ -9,7 +9,7 @@ import assert from "minimalistic-assert";
 import type {OrganizationSummary} from "../shared/shell_ipc.ts";
 
 import {redraw} from "./redraw.ts";
-import {run} from "./requests.ts";
+import {run_in_background} from "./requests.ts";
 
 // A press that moves less is a click.
 const START_DISTANCE = 5;
@@ -45,7 +45,7 @@ let is_focus_new = false;
 
 // A press moves the focus from the page to the shell before the shell hears of
 // the press.  So this tells who had the focus before.
-export function follow_focus(): void {
+export function initialize_organization_drag(): void {
     window.addEventListener("focus", () => {
         is_focus_new = true;
     });
@@ -91,7 +91,7 @@ export function start_press(
     row.setPointerCapture(event.pointerId);
     const options = {signal: listeners.signal, capture: true};
     window.addEventListener("pointermove", follow_pointer, options);
-    window.addEventListener("pointerup", drop, options);
+    window.addEventListener("pointerup", drop_organization, options);
     window.addEventListener("pointercancel", end_drag, options);
     window.addEventListener("keydown", handle_key, options);
     list.addEventListener("scroll", place_rows, options);
@@ -112,7 +112,7 @@ export function is_end_of_drag(click: MouseEvent): boolean {
 
 // Call this before the rail draws a list.  If it is not the one that the drag
 // started with, the drag is over.
-export function check_drag(organizations: readonly OrganizationSummary[]): void {
+export function end_drag_if_list_changed(organizations: readonly OrganizationSummary[]): void {
     const is_same_list =
         drag?.organization_ids.length === organizations.length &&
         organizations.every(
@@ -129,7 +129,7 @@ function follow_pointer(event: PointerEvent): void {
     const is_main_button_pressed = event.buttons % 2 === 1;
     if (!is_main_button_pressed) {
         // The system did not tell when the user released the button.
-        drop();
+        drop_organization();
         return;
     }
     if (step === "pressed") {
@@ -140,7 +140,7 @@ function follow_pointer(event: PointerEvent): void {
         is_click_from_drag = true;
         // Not every system does this after a press, and Escape has to arrive.
         drag.rows[drag.index]!.focus({preventScroll: true});
-        run(desktop_app.focus_shell());
+        run_in_background(desktop_app.focus_shell());
         redraw();
         scroll_near_edge(performance.now());
         // The list can have changed since the press.
@@ -179,22 +179,22 @@ function handle_key(event: KeyboardEvent): void {
     }
 }
 
-function drop(): void {
+function drop_organization(): void {
     assert(drag !== undefined);
     const dropped = drag;
     dropped.listeners.abort();
-    const step_count = moved_steps(dropped);
+    const step_count = get_moved_steps(dropped);
     if (dropped.step === "pressed" || step_count === 0) {
         end_drag();
         return;
     }
     dropped.step = "dropped";
     place_rows();
-    void save_and_end(dropped, step_count);
+    void save_order(dropped, step_count);
 }
 
 // The rows stay where they are until the new list arrives.
-async function save_and_end(dropped: Drag, step_count: number): Promise<void> {
+async function save_order(dropped: Drag, step_count: number): Promise<void> {
     try {
         await dropped.move(dropped.organization, step_count);
     } catch (error) {
@@ -217,7 +217,7 @@ function forget_drag(): void {
     drag?.listeners.abort();
     const rows = drag?.rows ?? [];
     if (is_dragging() && drag?.was_page_focused === true) {
-        run(desktop_app.focus_page());
+        run_in_background(desktop_app.focus_page());
     }
     drag = undefined;
     for (const row of rows) {
@@ -230,11 +230,11 @@ function place_rows(): void {
         return;
     }
     const {index, rows, row_height, step} = drag;
-    const step_count = moved_steps(drag);
+    const step_count = get_moved_steps(drag);
     for (const [other_index, row] of rows.entries()) {
         let offset = 0;
         if (other_index === index) {
-            offset = step === "dropped" ? step_count * row_height : moved_distance(drag);
+            offset = step === "dropped" ? step_count * row_height : get_moved_distance(drag);
         } else if (other_index > index && other_index <= index + step_count) {
             offset = -row_height;
         } else if (other_index < index && other_index >= index + step_count) {
@@ -244,12 +244,12 @@ function place_rows(): void {
     }
 }
 
-function moved_steps(moved: Drag): number {
-    return Math.round(moved_distance(moved) / moved.row_height);
+function get_moved_steps(moved: Drag): number {
+    return Math.round(get_moved_distance(moved) / moved.row_height);
 }
 
 // The dragged row stops at the ends of the list.
-function moved_distance({
+function get_moved_distance({
     organization_ids,
     index,
     list,

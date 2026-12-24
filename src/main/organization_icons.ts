@@ -106,7 +106,7 @@ export class OrganizationIcons extends EventEmitter<{change: []}> {
             if (icon_url === null) {
                 continue;
             }
-            const name = name_of_copy(icon_url);
+            const name = get_copy_name(icon_url);
             if (existing_names.includes(name)) {
                 this.#file_names.set(icon_url, name);
                 names_in_use.add(name);
@@ -145,7 +145,7 @@ export class OrganizationIcons extends EventEmitter<{change: []}> {
                 // On Windows, nobody can replace a copy while the shell reads it.
                 return;
             }
-            const file_name = name_of_copy(icon_url);
+            const file_name = get_copy_name(icon_url);
             fs.mkdirSync(this.directory, {recursive: true});
             const file_path = path.join(this.directory, file_name);
             // A part of an icon would look like a copy at the next start.
@@ -171,6 +171,6 @@ function is_small_png(content: Uint8Array): boolean {
     return Math.max(width, height) <= MAXIMUM_SIDE_PIXELS;
 }
 
-function name_of_copy(icon_url: string): string {
+function get_copy_name(icon_url: string): string {
     return `${createHash("sha256").update(icon_url).digest("hex")}.png`;
 }

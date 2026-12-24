@@ -14,11 +14,11 @@ export function has_other_account(
     organization: Organization,
     organizations: readonly Organization[],
 ): boolean {
-    return other_accounts(organization, organizations).length > 0;
+    return get_other_accounts(organization, organizations).length > 0;
 }
 
 // Returns null if the app does not know who has logged in.
-export function account_name(
+export function get_account_name(
     organization: Organization,
     organizations: readonly Organization[],
 ): string | null {
@@ -26,7 +26,7 @@ export function account_name(
     if (user === undefined) {
         return null;
     }
-    const is_name_used_twice = other_accounts(organization, organizations).some(
+    const is_name_used_twice = get_other_accounts(organization, organizations).some(
         (other) => other.user?.full_name === user.full_name,
     );
     return is_name_used_twice ? user.email : user.full_name;
@@ -39,15 +39,15 @@ export function describe_account(
     organizations: readonly Organization[],
 ): {mark: string; email: string} | null {
     const {user} = organization;
-    const others = other_accounts(organization, organizations);
+    const others = get_other_accounts(organization, organizations);
     if (user === undefined || others.length === 0) {
         return null;
     }
     const accounts = [organization, ...others];
     const letters = accounts
-        .map((account) => account_name(account, organizations))
+        .map((account) => get_account_name(account, organizations))
         .filter((name) => name !== null)
-        .map((name) => first_letter(name));
+        .map((name) => get_first_letter(name));
     // The order of the IDs means nothing, but unlike the order of the list, it
     // never changes.
     const position = others.filter(
@@ -59,7 +59,7 @@ export function describe_account(
     };
 }
 
-function first_letter(name: string): string {
+function get_first_letter(name: string): string {
     // A letter can be more than one character for the computer.
     const letters = [...new Intl.Segmenter().segment(name)].map(({segment}) => segment);
     const first = letters.find((letter) => VISIBLE_CHARACTER.test(letter));
@@ -79,7 +79,7 @@ export function is_named_as_logged_out(
     );
 }
 
-export function display_name(
+export function get_display_name(
     organization: Organization,
     organizations: readonly Organization[],
     state: {is_logged_out: boolean},
@@ -88,7 +88,7 @@ export function display_name(
         return organization.name;
     }
     const name = isolate(organization.name);
-    const user = account_name(organization, organizations);
+    const user = get_account_name(organization, organizations);
     if (user !== null) {
         return $t({defaultMessage: "{name} ({user})"}, {name, user: isolate(user)});
     }
@@ -97,7 +97,7 @@ export function display_name(
         : organization.name;
 }
 
-function other_accounts(
+function get_other_accounts(
     organization: Organization,
     organizations: readonly Organization[],
 ): Organization[] {

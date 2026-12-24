@@ -22,8 +22,8 @@ export function show_tray_icon(
     let tray: Tray | null = null;
 
     function show_unread_count(): void {
-        tray?.setToolTip(tool_tip(unread_total.count));
-        const icon = icon_for(unread_total);
+        tray?.setToolTip(get_tool_tip(unread_total.count));
+        const icon = get_tray_icon(unread_total);
         if (icon !== null) {
             tray?.setImage(icon);
         }
@@ -33,7 +33,7 @@ export function show_tray_icon(
         if (settings.current.show_tray_icon) {
             tray ??= make_tray(window);
             // The language may have changed.
-            tray.setContextMenu(Menu.buildFromTemplate(menu_items(window)));
+            tray.setContextMenu(Menu.buildFromTemplate(get_menu_items(window)));
             show_unread_count();
         } else {
             tray?.destroy();
@@ -46,7 +46,7 @@ export function show_tray_icon(
     unread_total.on("change", show_unread_count);
 }
 
-function tool_tip(unread_count: number): string {
+function get_tool_tip(unread_count: number): string {
     return unread_count === 0
         ? $t({defaultMessage: "No unread messages"})
         : $t(
@@ -56,16 +56,16 @@ function tool_tip(unread_count: number): string {
 }
 
 // Returns null while the picture of a new number is not ready.
-function icon_for({count, image}: UnreadTotal): NativeImage | string | null {
+function get_tray_icon({count, image}: UnreadTotal): NativeImage | string | null {
     if (process.platform === "darwin" || count === 0) {
-        return icon_path(process.platform);
+        return get_icon_path(process.platform);
     }
     // A number would be too small to read on Windows, and the taskbar shows it.
     return process.platform === "win32" ? path.join(ICON_DIRECTORY, "windows-unread.ico") : image;
 }
 
 function make_tray(window: BrowserWindow): Tray {
-    const tray = new Tray(icon_path(process.platform));
+    const tray = new Tray(get_icon_path(process.platform));
     // On macOS, a click opens the menu.
     if (process.platform !== "darwin") {
         tray.on("click", () => {
@@ -79,7 +79,7 @@ function make_tray(window: BrowserWindow): Tray {
     return tray;
 }
 
-function menu_items(window: BrowserWindow): MenuItemConstructorOptions[] {
+function get_menu_items(window: BrowserWindow): MenuItemConstructorOptions[] {
     return [
         {
             label: "Zulip",
@@ -104,7 +104,7 @@ function menu_items(window: BrowserWindow): MenuItemConstructorOptions[] {
     ];
 }
 
-function icon_path(platform: NodeJS.Platform): string {
+function get_icon_path(platform: NodeJS.Platform): string {
     if (platform === "darwin") {
         // The end of this name tells macOS to match the color of the menu bar.
         return path.join(ICON_DIRECTORY, "macosTemplate.png");

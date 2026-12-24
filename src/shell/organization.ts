@@ -13,11 +13,11 @@ export function retry_failed_icons(): void {
 }
 
 // Nearly every address starts with https://, so only the others show it.
-export function display_url(url: string): string {
+export function get_display_url(url: string): string {
     return url.replace(/^https:\/\//, "");
 }
 
-export function organization_icon({icon_url}: {icon_url: string | null}): TemplateResult {
+export function render_organization_icon({icon_url}: {icon_url: string | null}): TemplateResult {
     const has_icon = icon_url !== null && !failed_icon_urls.has(icon_url);
     return html`<img
         class="org-icon"

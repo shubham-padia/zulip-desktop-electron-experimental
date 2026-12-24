@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
 
-import {schemes_without_proxy} from "../../src/shared/proxy_rules.ts";
+import {get_schemes_without_proxy} from "../../src/shared/proxy_rules.ts";
 
 test("finds the addresses that proxy rules do not cover", () => {
     const rules = {
@@ -27,6 +27,6 @@ test("finds the addresses that proxy rules do not cover", () => {
         "": ["https", "http"],
     };
     for (const [text, schemes] of Object.entries(rules)) {
-        assert.deepEqual(schemes_without_proxy(text), schemes, text);
+        assert.deepEqual(get_schemes_without_proxy(text), schemes, text);
     }
 });

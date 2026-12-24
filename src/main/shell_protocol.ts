@@ -66,6 +66,6 @@ export function serve_shell({
     });
 }
 
-export function icon_address(file_name: string): string {
+export function get_icon_address(file_name: string): string {
     return `${SHELL_ORIGIN}${ICONS_PATH}${file_name}`;
 }

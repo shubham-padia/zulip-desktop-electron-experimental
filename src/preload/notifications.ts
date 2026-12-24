@@ -2,9 +2,9 @@ import {notification_text} from "../shared/notification_text.ts";
 import {ORGANIZATION_ID_SWITCH} from "../shared/organization_ipc.ts";
 
 import type {ElectronBridge} from "./electron_bridge.ts";
-import {send} from "./page_messages.ts";
+import {send_page_message} from "./page_messages.ts";
 import {page_state} from "./page_state.ts";
-import {switch_value} from "./switch_value.ts";
+import {get_switch_value} from "./switch_value.ts";
 
 const EVENT_TYPES = ["click", "close", "error", "show"];
 
@@ -18,14 +18,14 @@ export const new_notification: ElectronBridge["new_notification"] = (title, opti
         // A new notification replaces the one with the same tag, also if it
         // comes from another session.  Two accounts on one server get the same
         // messages, and the web app uses the ID of the message.
-        tag: tag === "" ? "" : `${switch_value(ORGANIZATION_ID_SWITCH)}:${tag}`,
+        tag: tag === "" ? "" : `${get_switch_value(ORGANIZATION_ID_SWITCH)}:${tag}`,
         // The web app plays a sound itself.
         silent: true,
     });
     for (const type of EVENT_TYPES) {
         notification.addEventListener(type, (event) => {
             if (type === "click") {
-                send("notification_clicked");
+                send_page_message("notification_clicked");
             }
             // Only plain values can cross into the web app's world.
             const {bubbles, cancelable} = event;

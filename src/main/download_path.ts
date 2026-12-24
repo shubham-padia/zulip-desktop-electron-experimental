@@ -16,9 +16,9 @@ export function choose_download_path(
     platform = process.platform,
 ): string {
     const {name, extension} = split_name(file_name);
-    const length = platform === "linux" ? byte_length : character_count;
+    const length = platform === "linux" ? get_byte_length : get_character_count;
     const path_with_end = (end: string): string =>
-        path.join(directory, shorten(name, MAX_NAME_LENGTH - length(end), length) + end);
+        path.join(directory, shorten_file_name(name, MAX_NAME_LENGTH - length(end), length) + end);
     let file_path = path_with_end(extension);
     for (let number = 1; is_taken(file_path); number += 1) {
         file_path = path_with_end(` (${number})${extension}`);
@@ -29,7 +29,7 @@ export function choose_download_path(
 // Programs know a compressed archive only by both ends of its name.
 function split_name(file_name: string): {name: string; extension: string} {
     const {name, ext} = path.parse(file_name);
-    if (byte_length(ext) > MAX_EXTENSION_LENGTH) {
+    if (get_byte_length(ext) > MAX_EXTENSION_LENGTH) {
         return {name: file_name, extension: ""};
     }
     const inner_extension = /(?<=.)\.tar$/i.exec(name)?.[0] ?? "";
@@ -41,11 +41,15 @@ function split_name(file_name: string): {name: string; extension: string} {
 
 // Paths with the same key can be the same file.  macOS and Windows ignore the
 // case of names, and macOS also ignores how accents are encoded.
-export function path_key(file_path: string): string {
+export function get_path_key(file_path: string): string {
     return file_path.normalize("NFC").toLowerCase();
 }
 
-function shorten(name: string, max_length: number, length: (text: string) => number): string {
+function shorten_file_name(
+    name: string,
+    max_length: number,
+    length: (text: string) => number,
+): string {
     let short_name = "";
     for (const character of name) {
         if (length(short_name + character) > max_length) {
@@ -56,10 +60,10 @@ function shorten(name: string, max_length: number, length: (text: string) => num
     return short_name;
 }
 
-function byte_length(text: string): number {
+function get_byte_length(text: string): number {
     return Buffer.byteLength(text);
 }
 
-function character_count(text: string): number {
+function get_character_count(text: string): number {
     return text.length;
 }

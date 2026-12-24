@@ -3,7 +3,7 @@ import {test} from "node:test";
 
 import {
     choose_spelling_languages,
-    default_spelling_languages,
+    get_default_spelling_languages,
 } from "../../src/main/spelling_languages.ts";
 
 test("finds the closest dictionary for each language", () => {
@@ -51,6 +51,6 @@ test("checks English if the computer names no language", () => {
         {system_languages: ["eu-ES", "eu"], expected: []},
     ];
     for (const {system_languages, expected} of cases) {
-        assert.deepEqual(default_spelling_languages(system_languages, available), expected);
+        assert.deepEqual(get_default_spelling_languages(system_languages, available), expected);
     }
 });

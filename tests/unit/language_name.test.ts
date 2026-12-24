@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
 
-import {name_of_language, name_of_translation} from "../../src/shared/language_name.ts";
+import {
+    get_language_display_name,
+    get_translation_display_name,
+} from "../../src/shared/language_name.ts";
 
 test("a language has its name in the language itself", () => {
-    assert.equal(name_of_language("de-AT"), "Deutsch (Österreich)");
-    assert.equal(name_of_language("fr"), "Français");
+    assert.equal(get_language_display_name("de-AT"), "Deutsch (Österreich)");
+    assert.equal(get_language_display_name("fr"), "Français");
 });
 
 test("a language that Chromium cannot name has its name too", () => {
@@ -24,17 +27,17 @@ test("a language that Chromium cannot name has its name too", () => {
         tg: "Тоҷикӣ",
     };
     for (const [locale, name] of Object.entries(names)) {
-        assert.equal(name_of_language(locale), name);
+        assert.equal(get_language_display_name(locale), name);
     }
 });
 
 test("a translation for one of several countries says which one it is", () => {
-    assert.equal(name_of_translation("en"), "English (United States)");
-    assert.equal(name_of_translation("en-GB"), "English (United Kingdom)");
-    assert.equal(name_of_translation("pt"), "Português (Brasil)");
-    assert.equal(name_of_translation("fr"), "Français");
+    assert.equal(get_translation_display_name("en"), "English (United States)");
+    assert.equal(get_translation_display_name("en-GB"), "English (United Kingdom)");
+    assert.equal(get_translation_display_name("pt"), "Português (Brasil)");
+    assert.equal(get_translation_display_name("fr"), "Français");
 });
 
 test("an unknown code stays as it is", () => {
-    assert.equal(name_of_language("not a language"), "not a language");
+    assert.equal(get_language_display_name("not a language"), "not a language");
 });

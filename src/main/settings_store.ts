@@ -49,12 +49,12 @@ export class SettingsStore extends EventEmitter<{change: [current: Settings, pre
         super();
         this.setMaxListeners(MAX_LISTENERS);
         this.#file = file;
-        this.#managed_settings = valid_stored_settings(managed_settings);
+        this.#managed_settings = get_valid_settings(managed_settings);
         this.locked_names = z.array(setting_name_schema).parse(Object.keys(this.#managed_settings));
         const stored_settings = file.read(has_valid_proxy) ?? unsaved_settings;
         this.#user_settings = settings_schema.parse({
             ...default_settings,
-            ...valid_stored_settings(stored_settings),
+            ...get_valid_settings(stored_settings),
         });
         this.#unknown_settings = Object.fromEntries(
             Object.entries(stored_settings).filter(
@@ -112,7 +112,7 @@ function has_valid_proxy(stored: Record<string, unknown>): boolean {
 // Returns the settings in a file that any version of the app may have written,
 // or that someone has edited by hand.  An invalid value is dropped on its own,
 // so that the user keeps the other settings.
-function valid_stored_settings(stored: Record<string, unknown>): Record<string, unknown> {
+function get_valid_settings(stored: Record<string, unknown>): Record<string, unknown> {
     const values = new Map(
         Object.entries(stored).filter(([name]) => Object.hasOwn(default_settings, name)),
     );

@@ -4,37 +4,37 @@ import assert from "minimalistic-assert";
 
 import {is_failure} from "../shared/connection.ts";
 import {$t, set_language} from "../shared/i18n.ts";
-import {managed_configuration_problem_title} from "../shared/managed_configuration_problem.ts";
+import {get_managed_configuration_problem_title} from "../shared/managed_configuration_problem.ts";
 import type {OrganizationSummary, ShellState} from "../shared/shell_ipc.ts";
-import {text_direction} from "../shared/text_direction.ts";
+import {get_text_direction} from "../shared/text_direction.ts";
 
 import {
-    add_organization_announcement,
-    add_organization_page,
     close_add_organization_page,
     focus_address,
+    get_add_organization_announcement,
     open_add_organization_page,
+    render_add_organization_page,
     reset_add_organization_page,
 } from "./add_organization_page.ts";
 import {announce_live_regions} from "./announcer.ts";
 import {
-    connection_problem_page,
-    connection_problem_title,
     follow_connections,
-    loading_page,
-    managed_configuration_problem_page,
-    usual_loading_time_left,
+    get_connection_problem_title,
+    get_usual_loading_time_left,
+    render_connection_problem_page,
+    render_loading_page,
+    render_managed_configuration_problem_page,
 } from "./connection_page.ts";
-import {notice, notice_announcement} from "./notice.ts";
+import {get_notice_announcement, render_notice} from "./notice.ts";
 import {retry_failed_icons} from "./organization.ts";
-import {platform} from "./platform.ts";
-import {initialize_rail, render_rail} from "./rail.ts";
+import {get_platform} from "./platform.ts";
+import {initialize_rail, update_rail} from "./rail.ts";
 import {set_draw} from "./redraw.ts";
-import {run, with_pending_settings} from "./requests.ts";
-import {handle_escape, search_announcement, settings_page} from "./settings/page.ts";
+import {apply_unsaved_settings, run_in_background} from "./requests.ts";
+import {get_search_announcement, handle_escape, render_settings_page} from "./settings/page.ts";
 import {open_settings} from "./settings/state.ts";
 import {draw_unread_image} from "./unread_image.ts";
-import {current_view, show_view} from "./view.ts";
+import {get_current_view, show_view} from "./view.ts";
 import {follow_web_area, report_content_bounds} from "./web_area.ts";
 
 type Page = "add_organization" | "organization" | "settings" | "welcome";
@@ -42,7 +42,7 @@ type Page = "add_organization" | "organization" | "settings" | "welcome";
 const pane = document.createElement("div");
 pane.className = "pane";
 document.body.replaceChildren(initialize_rail(), pane);
-if (platform() === "linux") {
+if (get_platform() === "linux") {
     announce_live_regions(document.body);
 }
 
@@ -83,7 +83,7 @@ async function load_translation(): Promise<void> {
     const {locale, messages} = await desktop_app.get_translation();
     set_language(locale, messages);
     document.documentElement.lang = locale;
-    document.documentElement.dir = text_direction(locale);
+    document.documentElement.dir = get_text_direction(locale);
     shown_locale = locale;
 }
 
@@ -98,13 +98,15 @@ async function follow_locale(): Promise<void> {
 function send_unread_image(): void {
     const unread_count = saved_state.wanted_unread_image;
     if (unread_count !== null) {
-        run(desktop_app.set_unread_image({unread_count, png_url: draw_unread_image(unread_count)}));
+        run_in_background(
+            desktop_app.set_unread_image({unread_count, png_url: draw_unread_image(unread_count)}),
+        );
     }
 }
 
 function draw(): void {
     clearTimeout(countdown);
-    const state = with_pending_settings(saved_state);
+    const state = apply_unsaved_settings(saved_state);
     const had_focus = document.activeElement !== document.body;
     show_theme(state);
     document.body.hidden = false;
@@ -112,17 +114,19 @@ function draw(): void {
     const active = state.organizations.find(
         ({organization_id}) => organization_id === state.active_organization_id,
     );
-    const page = current_page(active);
-    document.title = window_title(page, active);
-    render_rail(state);
+    const page = get_current_page(active);
+    document.title = get_window_title(page, active);
+    update_rail(state);
     // This also starts and ends the notice about the full screen.
-    const shown_notice = notice(state, active);
+    const shown_notice = render_notice(state, active);
     render(
         html`<p class="visually-hidden" aria-live="polite">
-                ${page_announcement(page, state, active)}
+                ${get_page_announcement(page, state, active)}
             </p>
-            <p class="visually-hidden" aria-live="polite">${notice_announcement(state, active)}</p>
-            ${shown_notice}${page_template(page, state, active)}`,
+            <p class="visually-hidden" aria-live="polite">
+                ${get_notice_announcement(state, active)}
+            </p>
+            ${shown_notice}${render_page(page, state, active)}`,
         pane,
     );
     follow_web_area(pane);
@@ -145,7 +149,7 @@ function focus_problem(): void {
 // The page about a new problem gets the focus, and a screen reader then says what
 // is wrong.  It would begin twice if this also returned the title.  But the focus
 // stays on a control outside of that page, and if the page only changes.
-function problem_announcement({organization_id}: OrganizationSummary, title: string): string {
+function get_problem_announcement({organization_id}: OrganizationSummary, title: string): string {
     if (title === "") {
         shown_problem = undefined;
         return "";
@@ -167,7 +171,7 @@ function focus_page(): void {
     if (main === null) {
         // The main process knows which organization is active now.  The state
         // here can be older than that.
-        run(desktop_app.focus_page());
+        run_in_background(desktop_app.focus_page());
     } else {
         if (!main.hasAttribute("tabindex")) {
             main.tabIndex = -1;
@@ -187,7 +191,7 @@ function switch_area(): void {
         focus_page();
         return;
     }
-    run(desktop_app.focus_shell());
+    run_in_background(desktop_app.focus_shell());
     const button =
         area.querySelector<HTMLElement>('[aria-current="page"]') ?? area.querySelector("button");
     button?.focus({focusVisible: true});
@@ -198,7 +202,7 @@ function switch_area(): void {
 // the rail.
 function forget_focus(): void {
     const {activeElement: focused} = document;
-    if (current_view() !== "settings" && focused instanceof HTMLElement) {
+    if (get_current_view() !== "settings" && focused instanceof HTMLElement) {
         focused.blur();
     }
 }
@@ -211,12 +215,12 @@ function show_theme({settings: {theme}}: ShellState): void {
     }
 }
 
-function current_page(active: OrganizationSummary | undefined): Page {
-    const view = current_view();
+function get_current_page(active: OrganizationSummary | undefined): Page {
+    const view = get_current_view();
     return view !== "settings" && active === undefined ? "welcome" : view;
 }
 
-function window_title(page: Page, active: OrganizationSummary | undefined): string {
+function get_window_title(page: Page, active: OrganizationSummary | undefined): string {
     const titles = {
         add_organization: $t({defaultMessage: "Add organization"}),
         organization: active?.name ?? "",
@@ -226,28 +230,28 @@ function window_title(page: Page, active: OrganizationSummary | undefined): stri
     return `Zulip - ${titles[page]}`;
 }
 
-function page_template(
+function render_page(
     page: Page,
     state: ShellState,
     active: OrganizationSummary | undefined,
 ): unknown {
     switch (page) {
         case "settings":
-            return settings_page(state);
+            return render_settings_page(state);
         case "add_organization":
         case "welcome":
-            return add_organization_page(state);
+            return render_add_organization_page(state);
         case "organization":
             assert(active !== undefined);
             // Another organization gets new elements, so that its loading page
             // also appears only after a moment.
-            return keyed(active.organization_id, organization_page(state, active));
+            return keyed(active.organization_id, render_organization_page(state, active));
     }
 }
 
 // What a screen reader says when it changes.  It only notices a change inside an
 // element that was already there, so all pages share this one.
-function page_announcement(
+function get_page_announcement(
     page: Page,
     state: ShellState,
     active: OrganizationSummary | undefined,
@@ -257,38 +261,41 @@ function page_announcement(
     }
     switch (page) {
         case "settings":
-            return search_announcement(state);
+            return get_search_announcement(state);
         case "add_organization":
         case "welcome":
-            return add_organization_announcement();
+            return get_add_organization_announcement();
         case "organization":
             assert(active !== undefined);
-            return problem_announcement(
+            return get_problem_announcement(
                 active,
                 state.is_managed_configuration_damaged
-                    ? managed_configuration_problem_title()
-                    : connection_problem_title(active),
+                    ? get_managed_configuration_problem_title()
+                    : get_connection_problem_title(active),
             );
     }
 }
 
-function organization_page(state: ShellState, organization: OrganizationSummary): TemplateResult {
+function render_organization_page(
+    state: ShellState,
+    organization: OrganizationSummary,
+): TemplateResult {
     if (state.is_managed_configuration_damaged) {
-        return managed_configuration_problem_page(organization);
+        return render_managed_configuration_problem_page(organization);
     }
     const {connection, next_try_at} = organization;
     if (connection.status === "loading") {
-        const time_left = usual_loading_time_left(organization);
+        const time_left = get_usual_loading_time_left(organization);
         if (time_left > 0) {
             countdown = setTimeout(draw, time_left);
         }
-        return loading_page(organization);
+        return render_loading_page(organization);
     }
     if (is_failure(connection)) {
         if (next_try_at !== null) {
             countdown = setTimeout(draw, 1000);
         }
-        return connection_problem_page(organization, connection, state);
+        return render_connection_problem_page(organization, connection, state);
     }
     return html`<div class="web-area"></div>`;
 }
@@ -298,7 +305,7 @@ function follow_page(page: Page): void {
         return;
     }
     shown_page = page;
-    run(desktop_app.set_organization_shown(page === "organization"));
+    run_in_background(desktop_app.set_organization_shown(page === "organization"));
     if (page === "add_organization" || page === "welcome") {
         focus_address();
     } else if (page === "organization") {
@@ -329,7 +336,7 @@ window.addEventListener("blur", () => {
     }
 });
 window.addEventListener("online", () => {
-    run(desktop_app.retry_failed_connections());
+    run_in_background(desktop_app.retry_failed_connections());
     retry_failed_icons();
     draw();
 });

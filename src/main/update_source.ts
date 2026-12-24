@@ -3,7 +3,7 @@ import path from "node:path";
 import assert from "minimalistic-assert";
 
 import {find_app_image} from "./app_image.ts";
-import {first_line} from "./first_line.ts";
+import {get_first_line} from "./first_line.ts";
 import {wait_for_squirrel} from "./squirrel_download.ts";
 import type {UpdateSource} from "./updater.ts";
 import {is_app_writable} from "./writable_app.ts";
@@ -65,13 +65,13 @@ export function make_update_source({
     let is_caller_waiting = false;
     auto_updater.logger = {
         info(message) {
-            console.log(first_line(message));
+            console.log(get_first_line(message));
         },
         warn(message) {
-            console.warn(first_line(message));
+            console.warn(get_first_line(message));
         },
         error(message) {
-            const line = first_line(message);
+            const line = get_first_line(message);
             // This is how electron-updater logs an "error" event.
             if (!(is_caller_waiting && line.startsWith("Error: "))) {
                 console.error(line);

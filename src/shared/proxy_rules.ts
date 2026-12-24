@@ -13,7 +13,7 @@ const PROXY_SERVER =
     /^(?:(?:https?|socks[45]?):\/\/)?(?:\[[\da-f:.]+\]|[^\s:/\\;,=?#@%[\]]+)(?::(?<port>\d{1,5}))?$/i;
 
 // Returns the kinds of addresses that these rules have no proxy for.
-export function schemes_without_proxy(rules: string): ProxiedScheme[] {
+export function get_schemes_without_proxy(rules: string): ProxiedScheme[] {
     const entries = rules
         .split(";")
         .map((entry) => entry.trim())

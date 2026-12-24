@@ -53,7 +53,7 @@ function complete_proxy(settings: Record<string, unknown>): Record<string, unkno
         : settings;
 }
 
-export function managed_configuration_path(platform: NodeJS.Platform): string {
+export function get_managed_configuration_path(platform: NodeJS.Platform): string {
     return platform === "win32"
         ? String.raw`C:\Program Files\Zulip-Desktop-Config\global_config.json`
         : "/etc/zulip-desktop-config/global_config.json";

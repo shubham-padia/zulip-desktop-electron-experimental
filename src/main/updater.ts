@@ -2,7 +2,7 @@ import {EventEmitter} from "node:events";
 
 import type {UpdateStatus} from "../shared/update.ts";
 
-import {first_line} from "./first_line.ts";
+import {get_first_line} from "./first_line.ts";
 import type {SettingsStore} from "./settings_store.ts";
 import type {ShellRequestHandlers} from "./shell_ipc.ts";
 import type {UpdateHistory} from "./update_history.ts";
@@ -133,7 +133,7 @@ export class Updater extends EventEmitter<{change: []}> {
             await this.#source.install();
             return true;
         } catch (error) {
-            console.error(`Could not install version ${status.version}.`, first_line(error));
+            console.error(`Could not install version ${status.version}.`, get_first_line(error));
             this.#history.record_failure(status.version);
             this.#set_status({status: "install_failed", version: status.version});
             return false;
@@ -195,7 +195,7 @@ export class Updater extends EventEmitter<{change: []}> {
             }
             return update.version;
         } catch (error) {
-            console.error("Could not check for updates.", first_line(error));
+            console.error("Could not check for updates.", get_first_line(error));
             if (!is_version_known) {
                 this.#set_status({status: "failed", is_offline: is_network_error(error)});
             }
@@ -209,7 +209,7 @@ export class Updater extends EventEmitter<{change: []}> {
             await this.#source.download();
             this.#set_status({status: "ready", version});
         } catch (error) {
-            console.error(`Could not download version ${version}.`, first_line(error));
+            console.error(`Could not download version ${version}.`, get_first_line(error));
             this.#set_status({
                 status: "download_failed",
                 version,

@@ -8,11 +8,11 @@ const pending_settings = new PendingSettings();
 
 // Sends a request whose answer does not matter here.  The main process logs why
 // a request failed.
-export function run(request: Promise<unknown>): void {
-    void ignore_failure(request);
+export function run_in_background(request: Promise<unknown>): void {
+    void log_failure(request);
 }
 
-async function ignore_failure(request: Promise<unknown>): Promise<void> {
+async function log_failure(request: Promise<unknown>): Promise<void> {
     try {
         await request;
     } catch (error) {
@@ -23,16 +23,16 @@ async function ignore_failure(request: Promise<unknown>): Promise<void> {
 }
 
 export function change_settings(changes: SettingsChanges): void {
-    run(change_and_redraw(changes));
+    run_in_background(save_settings(changes));
 }
 
-async function change_and_redraw(changes: SettingsChanges): Promise<void> {
+async function save_settings(changes: SettingsChanges): Promise<void> {
     const request = pending_settings.wait_for(changes, desktop_app.update_settings(changes));
     redraw();
     await request;
     redraw();
 }
 
-export function with_pending_settings(state: ShellState): ShellState {
+export function apply_unsaved_settings(state: ShellState): ShellState {
     return {...state, settings: pending_settings.apply(state.settings)};
 }

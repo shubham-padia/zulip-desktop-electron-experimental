@@ -35,7 +35,7 @@ export function isolate(name: string): string {
 }
 
 // Use this before comparing a text with what the user types.
-export function without_isolation(text: string): string {
+export function remove_isolation(text: string): string {
     return text.replaceAll(START_OF_NAME, "").replaceAll(END_OF_NAME, "");
 }
 

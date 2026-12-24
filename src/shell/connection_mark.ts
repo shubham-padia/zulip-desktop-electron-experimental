@@ -10,7 +10,7 @@ export type ConnectionMark = {
 };
 
 // The mark beside an organization, or undefined if there is nothing to say.
-export function connection_mark({
+export function get_connection_mark({
     connection,
     is_logged_out,
 }: OrganizationSummary): ConnectionMark | undefined {
@@ -21,11 +21,13 @@ export function connection_mark({
             title: $t({defaultMessage: "Logged out"}),
         };
     }
-    const text = describe_problem(connection);
+    const text = describe_connection_problem(connection);
     return text && {kind: "problem", ...text};
 }
 
-function describe_problem(connection: Connection): Omit<ConnectionMark, "kind"> | undefined {
+function describe_connection_problem(
+    connection: Connection,
+): Omit<ConnectionMark, "kind"> | undefined {
     switch (connection.status) {
         case "loading":
         case "ready":

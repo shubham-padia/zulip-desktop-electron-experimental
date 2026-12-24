@@ -4,14 +4,14 @@ import {repeat} from "lit-html/directives/repeat.js";
 import {$t, isolate} from "../../shared/i18n.ts";
 import type {OrganizationSummary, ShellState} from "../../shared/shell_ipc.ts";
 import {open_add_organization_page} from "../add_organization_page.ts";
-import {connection_mark} from "../connection_mark.ts";
-import {display_url, organization_icon} from "../organization.ts";
-import {run} from "../requests.ts";
+import {get_connection_mark} from "../connection_mark.ts";
+import {get_display_url, render_organization_icon} from "../organization.ts";
+import {run_in_background} from "../requests.ts";
 
-import {settings_icon} from "./icons.ts";
+import {render_settings_icon} from "./icons.ts";
 import type {Section} from "./rows.ts";
 
-export function organizations_section({organizations}: ShellState): Section {
+export function build_organizations_section({organizations}: ShellState): Section {
     const title = $t({defaultMessage: "Connected organizations"});
     return {
         section_id: "organizations",
@@ -26,7 +26,7 @@ export function organizations_section({organizations}: ShellState): Section {
                         search_text: organizations
                             .map(({name, url, account}) => `${name} ${url} ${account?.email ?? ""}`)
                             .join(" "),
-                        content: organization_list(organizations),
+                        content: render_organization_list(organizations),
                     },
                 ],
             },
@@ -37,7 +37,7 @@ export function organizations_section({organizations}: ShellState): Section {
 // The row whose button the user pressed to disconnect.
 let pressed: {organization_id: string; index: number} | undefined;
 
-async function disconnect(organization_id: string, index: number): Promise<void> {
+async function disconnect_organization(organization_id: string, index: number): Promise<void> {
     pressed = {organization_id, index};
     try {
         await desktop_app.disconnect_organization({organization_id});
@@ -67,7 +67,7 @@ function follow_disconnect(organizations: readonly OrganizationSummary[]): void 
     });
 }
 
-function organization_list(organizations: readonly OrganizationSummary[]): TemplateResult {
+function render_organization_list(organizations: readonly OrganizationSummary[]): TemplateResult {
     follow_disconnect(organizations);
     return html`${
             organizations.length === 0
@@ -76,7 +76,7 @@ function organization_list(organizations: readonly OrganizationSummary[]): Templ
                       ${repeat(
                           organizations,
                           ({organization_id}) => organization_id,
-                          organization_item,
+                          render_organization_item,
                       )}
                   </ul>`
         }
@@ -94,26 +94,29 @@ function organization_list(organizations: readonly OrganizationSummary[]): Templ
         </div>`;
 }
 
-function organization_item(organization: OrganizationSummary, index: number): TemplateResult {
+function render_organization_item(
+    organization: OrganizationSummary,
+    index: number,
+): TemplateResult {
     const {name, url, account, can_disconnect} = organization;
     return html`<li>
-        ${organization_icon(organization)}
+        ${render_organization_icon(organization)}
         <div class="who">
             <b><bdi>${name}</bdi></b
-            ><small>${display_url(url)}</small
-            >${account === null ? nothing : html`<small><bdi>${account.email}</bdi></small>`}${problem_line(organization)}
+            ><small>${get_display_url(url)}</small
+            >${account === null ? nothing : html`<small><bdi>${account.email}</bdi></small>`}${render_problem_line(organization)}
         </div>
         ${
             can_disconnect
-                ? disconnect_button(organization, index)
+                ? render_disconnect_button(organization, index)
                 : html`<span class="lock"
-                      >${settings_icon("lock")}${$t({defaultMessage: "Added by your administrator"})}</span
+                      >${render_settings_icon("lock")}${$t({defaultMessage: "Added by your administrator"})}</span
                   >`
         }
     </li>`;
 }
 
-function disconnect_button(
+function render_disconnect_button(
     {organization_id, name}: OrganizationSummary,
     index: number,
 ): TemplateResult {
@@ -122,20 +125,20 @@ function disconnect_button(
         class="button"
         aria-label=${$t({defaultMessage: "Disconnect {name}"}, {name: isolate(name)})}
         @click=${() => {
-            run(disconnect(organization_id, index));
+            run_in_background(disconnect_organization(organization_id, index));
         }}
     >
         ${$t({defaultMessage: "Disconnect"})}
     </button>`;
 }
 
-function problem_line(organization: OrganizationSummary): TemplateResult | typeof nothing {
-    const mark = connection_mark(organization);
+function render_problem_line(organization: OrganizationSummary): TemplateResult | typeof nothing {
+    const mark = get_connection_mark(organization);
     if (mark === undefined) {
         return nothing;
     }
     const is_logged_out = mark.kind === "logged_out";
     return html`<small class="problem ${is_logged_out ? "is-mild" : ""}"
-        >${settings_icon(is_logged_out ? "log-in" : "circle-alert")}${mark.title}</small
+        >${render_settings_icon(is_logged_out ? "log-in" : "circle-alert")}${mark.title}</small
     >`;
 }

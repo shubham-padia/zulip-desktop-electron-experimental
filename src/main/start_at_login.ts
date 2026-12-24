@@ -18,7 +18,7 @@ export function start_at_login(settings: SettingsStore): void {
         void set_start_at_login(settings.current.start_at_login);
     } else if (settings.current.start_at_login && process.platform === "linux") {
         void change_start_at_login(() => {
-            update_autostart_entry(autostart_file_path(), this_program());
+            update_autostart_entry(get_autostart_file_path(), get_this_program());
         });
     }
     settings.on("change", (current, previous) => {
@@ -41,9 +41,9 @@ export function follow_renamed_app_image(settings: SettingsStore, app_image_path
     if (!settings.current.start_at_login) {
         return;
     }
-    const {environment, executable_path} = this_program();
+    const {environment, executable_path} = get_this_program();
     try {
-        update_autostart_entry(autostart_file_path(), {
+        update_autostart_entry(get_autostart_file_path(), {
             environment: {...environment, APPIMAGE: app_image_path},
             executable_path,
         });
@@ -60,9 +60,9 @@ async function set_start_at_login(is_enabled: boolean): Promise<void> {
         if (process.platform !== "linux") {
             app.setLoginItemSettings({openAtLogin: is_enabled});
         } else if (is_enabled) {
-            await write_autostart_entry(autostart_file_path(), this_program());
+            await write_autostart_entry(get_autostart_file_path(), get_this_program());
         } else {
-            await fs.rm(autostart_file_path(), {force: true});
+            await fs.rm(get_autostart_file_path(), {force: true});
         }
     });
 }
@@ -83,10 +83,10 @@ async function change_start_at_login(change: () => void | Promise<void>): Promis
 
 // zulip-desktop used the same name, so the app takes over its file.  It is the name
 // of the program, in lower case.
-function autostart_file_path(): string {
+function get_autostart_file_path(): string {
     return path.join(app.getPath("appData"), "autostart", "zulip.desktop");
 }
 
-function this_program(): {environment: NodeJS.ProcessEnv; executable_path: string} {
+function get_this_program(): {environment: NodeJS.ProcessEnv; executable_path: string} {
     return {environment: process.env, executable_path: process.execPath};
 }

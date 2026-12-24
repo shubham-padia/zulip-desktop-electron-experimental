@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import {test} from "node:test";
 
 import {
-    action_for_navigation,
-    action_for_new_window,
-    email_address_of,
-    file_name_in,
+    get_action_for_navigation,
+    get_action_for_new_window,
+    get_email_address,
+    get_file_name_from_url,
     has_nothing_to_lose,
     is_browser_login_link,
     is_login_page,
@@ -28,7 +28,7 @@ test("keeps an organization's page in its own site", () => {
     for (const [target_url, action] of Object.entries(actions)) {
         const current_url = "https://chat.example.com/#narrow/is/dm";
         assert.equal(
-            action_for_navigation({organization_url, current_url, target_url}),
+            get_action_for_navigation({organization_url, current_url, target_url}),
             action,
             target_url,
         );
@@ -45,7 +45,7 @@ test("lets the user finish a login on another site", () => {
     };
     for (const [target_url, action] of Object.entries(actions)) {
         assert.equal(
-            action_for_navigation({organization_url, current_url, target_url}),
+            get_action_for_navigation({organization_url, current_url, target_url}),
             action,
             target_url,
         );
@@ -76,7 +76,7 @@ test("only downloads the organization's own uploaded files", () => {
     ];
     for (const {current_url, target_url, action} of cases) {
         assert.equal(
-            action_for_new_window({organization_url, current_url, target_url}),
+            get_action_for_new_window({organization_url, current_url, target_url}),
             action,
             target_url,
         );
@@ -168,7 +168,7 @@ test("recognizes the link that the login page opens by itself", () => {
 });
 
 test("a copied email address is only the address", () => {
-    assert.equal(email_address_of("mailto:a%2Bb@example.com?subject=Hello"), "a+b@example.com");
+    assert.equal(get_email_address("mailto:a%2Bb@example.com?subject=Hello"), "a+b@example.com");
     for (const address of [
         "%zz@example.com",
         "a%0Ab@example.com",
@@ -176,9 +176,9 @@ test("a copied email address is only the address", () => {
         "a%1Bb@example.com",
         "a%7Fb@example.com",
     ]) {
-        assert.equal(email_address_of(`mailto:${address}`), address);
+        assert.equal(get_email_address(`mailto:${address}`), address);
     }
-    assert.equal(email_address_of("https://example.com/mailto:a@example.com"), null);
+    assert.equal(get_email_address("https://example.com/mailto:a@example.com"), null);
 });
 
 test("an upload can come from another address, but not from the login page", () => {
@@ -214,6 +214,9 @@ test("the name of a file in an address is readable and safe", () => {
         "50%.txt": "50%.txt",
     };
     for (const [end, name] of Object.entries(names)) {
-        assert.equal(file_name_in(`https://chat.example.com/user_uploads/2/${end}`), name);
+        assert.equal(
+            get_file_name_from_url(`https://chat.example.com/user_uploads/2/${end}`),
+            name,
+        );
     }
 });

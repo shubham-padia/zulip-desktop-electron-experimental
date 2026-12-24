@@ -2,9 +2,9 @@ import {crc32, deflateRawSync} from "node:zlib";
 
 type ZipEntry = {name: string; content: Buffer};
 
-const FILE_SIGNATURE = signature(0x04_03_4b_50);
-const DIRECTORY_SIGNATURE = signature(0x02_01_4b_50);
-const END_SIGNATURE = signature(0x06_05_4b_50);
+const FILE_SIGNATURE = build_signature(0x04_03_4b_50);
+const DIRECTORY_SIGNATURE = build_signature(0x02_01_4b_50);
+const END_SIGNATURE = build_signature(0x06_05_4b_50);
 const VERSION = 20;
 const NAMES_ARE_UTF8 = 0x08_00;
 const DEFLATE = 8;
@@ -47,7 +47,7 @@ export function make_zip(entries: readonly ZipEntry[]): Buffer {
     return Buffer.concat([...files, ...directory, END_SIGNATURE, end]);
 }
 
-function signature(value: number): Buffer {
+function build_signature(value: number): Buffer {
     const bytes = Buffer.alloc(4);
     bytes.writeUInt32LE(value);
     return bytes;

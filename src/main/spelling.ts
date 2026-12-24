@@ -1,10 +1,10 @@
 import {type Session, app, webContents} from "electron/main";
 
-import {name_of_language} from "../shared/language_name.ts";
+import {get_language_display_name} from "../shared/language_name.ts";
 import type {SpellingLanguages} from "../shared/shell_ipc.ts";
 
 import type {SettingsStore} from "./settings_store.ts";
-import {choose_spelling_languages, default_spelling_languages} from "./spelling_languages.ts";
+import {choose_spelling_languages, get_default_spelling_languages} from "./spelling_languages.ts";
 
 // Underlines misspelled words in every session.
 export function check_spelling(settings: SettingsStore): void {
@@ -15,7 +15,9 @@ export function check_spelling(settings: SettingsStore): void {
         // macOS has its own spelling checker, which detects the language.
         if (process.platform !== "darwin") {
             // Each language can start the download of a dictionary.
-            session.setSpellCheckerLanguages(is_enabled ? wanted_languages(settings, session) : []);
+            session.setSpellCheckerLanguages(
+                is_enabled ? get_wanted_languages(settings, session) : [],
+            );
         }
         // This comes last, because choosing languages turns the checker on.
         session.setSpellCheckerEnabled(is_enabled);
@@ -37,11 +39,11 @@ export function check_spelling(settings: SettingsStore): void {
     });
 }
 
-function wanted_languages(settings: SettingsStore, session: Session): string[] {
+function get_wanted_languages(settings: SettingsStore, session: Session): string[] {
     const {spelling_languages} = settings.current;
     const available = session.availableSpellCheckerLanguages;
     return spelling_languages === null
-        ? default_spelling_languages(app.getPreferredSystemLanguages(), available)
+        ? get_default_spelling_languages(app.getPreferredSystemLanguages(), available)
         : choose_spelling_languages(spelling_languages, available);
 }
 
@@ -55,9 +57,9 @@ export function list_spelling_languages(
     }
     return {
         available: session.availableSpellCheckerLanguages
-            .map((locale) => ({locale, name: name_of_language(locale)}))
+            .map((locale) => ({locale, name: get_language_display_name(locale)}))
             .toSorted((a, b) => a.name.localeCompare(b.name)),
-        chosen: wanted_languages(settings, session),
+        chosen: get_wanted_languages(settings, session),
     };
 }
 

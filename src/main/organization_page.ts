@@ -14,7 +14,7 @@ import {
 } from "../shared/organization_ipc.ts";
 import {may_play_notification_sounds} from "../shared/settings.ts";
 
-import {LOADED_PAGE_COLOR, background_color} from "./background_color.ts";
+import {LOADED_PAGE_COLOR, get_background_color} from "./background_color.ts";
 import {apply_custom_css} from "./custom_css.ts";
 import type {IdleMonitor} from "./idle_monitor.ts";
 import {has_nothing_to_lose, is_login_page, is_waiting_for_email} from "./links.ts";
@@ -29,7 +29,7 @@ import type {Organization} from "./organization_store.ts";
 import {PageConnection} from "./page_connection.ts";
 import {PageLinks} from "./page_links.ts";
 import {zoom_with_mouse_wheel} from "./page_zoom.ts";
-import {organization_page_may_use, set_permission_policy} from "./permissions.ts";
+import {can_organization_page_use, set_permission_policy} from "./permissions.ts";
 import {PRESS_EVENT_TYPES} from "./press_events.ts";
 import {parse_invitation} from "./server_address.ts";
 import type {SettingsStore} from "./settings_store.ts";
@@ -114,7 +114,7 @@ export class OrganizationPage extends EventEmitter<{
         const {origin} = new URL(organization.url);
         const organization_session = session.fromPartition(organization.session_partition);
         set_permission_policy(organization_session, (permission, requesting_origin) =>
-            organization_page_may_use(permission, {
+            can_organization_page_use(permission, {
                 is_known_origin: is_known_origin(requesting_origin),
                 settings: settings.current,
             }),
@@ -247,7 +247,7 @@ export class OrganizationPage extends EventEmitter<{
         this.view.setBackgroundColor(
             this.#has_content
                 ? LOADED_PAGE_COLOR
-                : background_color("organization", this.#settings.current),
+                : get_background_color("organization", this.#settings.current),
         );
     }
 

@@ -5,10 +5,10 @@ import {app} from "electron/main";
 import * as z from "zod/mini";
 
 import {set_language} from "../shared/i18n.ts";
-import {name_of_translation} from "../shared/language_name.ts";
+import {get_translation_display_name} from "../shared/language_name.ts";
 import type {Language, Translation} from "../shared/shell_ipc.ts";
 
-import {closest_language} from "./closest_language.ts";
+import {find_closest_language} from "./closest_language.ts";
 import type {SettingsStore} from "./settings_store.ts";
 
 const TRANSLATIONS_DIRECTORY = path.join(import.meta.dirname, "../../translations");
@@ -28,7 +28,7 @@ export class AppLanguage {
             .filter((file_name) => file_name.endsWith(".json"))
             .map((file_name) => path.basename(file_name, ".json"))
             .toSorted((a, b) => a.localeCompare(b, "en"))
-            .map((locale) => ({locale, name: name_of_translation(locale)}));
+            .map((locale) => ({locale, name: get_translation_display_name(locale)}));
         this.translation = this.#load(settings.current.language);
         settings.on("change", (current, previous) => {
             if (current.language !== previous.language) {
@@ -43,7 +43,7 @@ export class AppLanguage {
             ...app.getPreferredSystemLanguages(),
         ];
         const locale =
-            closest_language(
+            find_closest_language(
                 wanted,
                 this.languages.map((language) => language.locale),
             ) ?? "en";

@@ -4,7 +4,7 @@ import {isDeepStrictEqual} from "node:util";
 import type {BrowserWindow, Point, Rectangle} from "electron/main";
 import * as z from "zod/mini";
 
-import {fit_in_area, title_bar_middle} from "./fit_in_area.ts";
+import {fit_in_area, get_title_bar_middle} from "./fit_in_area.ts";
 import type {JsonFile} from "./json_file.ts";
 
 // Moving, maximizing and full screen send many events until they are done.
@@ -54,7 +54,7 @@ export function remember_window_state(
 ): void {
     let saved_state = read_state(file);
     if (saved_state !== undefined) {
-        restore(window, saved_state, find_work_area);
+        restore_window_state(window, saved_state, find_work_area);
     }
 
     // On macOS, getNormalBounds() does not know where the user moved the window
@@ -126,12 +126,12 @@ function read_state(file: JsonFile): WindowState | undefined {
     }
 }
 
-function restore(
+function restore_window_state(
     window: RememberedWindow,
     {bounds, is_maximized, is_full_screen}: WindowState,
     find_work_area: (point: Point) => Rectangle,
 ): void {
-    window.setBounds(fit_in_area(bounds, find_work_area(title_bar_middle(bounds))));
+    window.setBounds(fit_in_area(bounds, find_work_area(get_title_bar_middle(bounds))));
     // Both of these would show a hidden window.
     window.once("show", () => {
         if (is_maximized) {

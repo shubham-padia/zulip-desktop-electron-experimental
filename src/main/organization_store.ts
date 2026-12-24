@@ -151,7 +151,7 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
     update(organization_id: string, changes: Partial<ServerSettings> & Addresses): void {
         const organization = this.get(organization_id);
         if (organization !== undefined) {
-            this.#save(replace(this.#organizations, {...organization, ...changes}));
+            this.#save(replace_organization(this.#organizations, {...organization, ...changes}));
         }
     }
 
@@ -166,7 +166,7 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
         if (isDeepStrictEqual(organization.user, user)) {
             return;
         }
-        this.#organizations = replace(this.#organizations, {...organization, user});
+        this.#organizations = replace_organization(this.#organizations, {...organization, user});
         this.#is_unsaved = true;
         if (organization.user === undefined) {
             this.save_unsaved();
@@ -349,7 +349,7 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
     }
 }
 
-function replace(
+function replace_organization(
     organizations: readonly Organization[],
     changed: Organization,
 ): readonly Organization[] {

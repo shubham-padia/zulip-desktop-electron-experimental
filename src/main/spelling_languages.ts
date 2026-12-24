@@ -29,7 +29,7 @@ export function choose_spelling_languages(
 // example with LANG=C.UTF-8, and then reports nothing or "c".  A language without
 // a dictionary is another case: checking its text as English would underline
 // nearly every word.
-export function default_spelling_languages(
+export function get_default_spelling_languages(
     system_languages: readonly string[],
     available: readonly string[],
 ): string[] {

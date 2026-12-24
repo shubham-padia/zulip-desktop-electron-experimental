@@ -1,7 +1,7 @@
 // Where the user is in the settings.  It stays the same until the app quits.
 
 import {redraw} from "../redraw.ts";
-import {current_view, show_view} from "../view.ts";
+import {get_current_view, show_view} from "../view.ts";
 
 export type SectionId =
     | "general"
@@ -17,16 +17,16 @@ let section_id: SectionId = "general";
 let query = "";
 let visit = 0;
 
-export function current_section_id(): SectionId {
+export function get_current_section_id(): SectionId {
     return section_id;
 }
 
-export function current_query(): string {
+export function get_current_query(): string {
     return query;
 }
 
 // Changes each time that the user opens a section.
-export function current_visit(): number {
+export function get_current_visit(): number {
     return visit;
 }
 
@@ -46,7 +46,7 @@ export function search_settings(new_query: string): void {
 // section.  If they are already open, this must not discard what the user has
 // typed.
 export function open_settings(new_section_id = section_id): void {
-    if (current_view() === "settings" && new_section_id === section_id) {
+    if (get_current_view() === "settings" && new_section_id === section_id) {
         return;
     }
     section_id = new_section_id;

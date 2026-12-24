@@ -1,4 +1,4 @@
-import {run} from "./requests.ts";
+import {run_in_background} from "./requests.ts";
 
 // The main process puts the organization's page on top of this element.
 let web_area: Element | null = null;
@@ -13,7 +13,7 @@ export function follow_web_area(pane: Element): void {
     web_area_observer.disconnect();
     web_area = new_web_area;
     if (web_area === null) {
-        run(desktop_app.set_content_bounds(null));
+        run_in_background(desktop_app.set_content_bounds(null));
     } else {
         // This also reports the first size.
         web_area_observer.observe(web_area);
@@ -24,6 +24,6 @@ export function report_content_bounds(): void {
     // The element can be gone by the time that the observer runs.
     if (web_area !== null) {
         const {x, y, width, height} = web_area.getBoundingClientRect();
-        run(desktop_app.set_content_bounds({x, y, width, height}));
+        run_in_background(desktop_app.set_content_bounds({x, y, width, height}));
     }
 }

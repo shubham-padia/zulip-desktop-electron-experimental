@@ -2,7 +2,7 @@ import {once} from "node:events";
 
 import type {MessageBoxOptions, MessageBoxReturnValue} from "electron/main";
 
-import {isolate, without_isolation} from "../shared/i18n.ts";
+import {isolate, remove_isolation} from "../shared/i18n.ts";
 
 import type {ShowDialog} from "./update_messages.ts";
 
@@ -24,11 +24,11 @@ type Question = Omit<MessageBoxOptions, "buttons" | "cancelId" | "defaultId" | "
 // Use this instead of isolate() for a name in a dialog.  The dialogs of Windows draw
 // the invisible characters around it as boxes.
 export function isolate_in_dialog(name: string, platform = process.platform): string {
-    return platform === "win32" ? without_isolation(name) : isolate(name);
+    return platform === "win32" ? remove_isolation(name) : isolate(name);
 }
 
 // Shows a dialog and returns the position of the button that the user pressed.
-export async function ask(
+export async function ask_user(
     show: (options: MessageBoxOptions) => Promise<MessageBoxReturnValue>,
     {buttons, default_button, ...question}: Question,
     platform = process.platform,
@@ -56,7 +56,7 @@ export function make_message_dialog<Window extends {isVisible: () => boolean}>(
     platform = process.platform,
 ): ShowDialog {
     return async ({message, detail, buttons, is_expected}) =>
-        ask(
+        ask_user(
             // People can use the menu on macOS while the window is closed.
             async (options) =>
                 window.isVisible()

@@ -1,7 +1,7 @@
 import * as z from "zod/mini";
 
 import {clean_text} from "../shared/clean_text.ts";
-import {type ServerFailure, failure_from_error} from "../shared/connection.ts";
+import {type ServerFailure, get_failure_from_error} from "../shared/connection.ts";
 
 import {read_response} from "./read_response.ts";
 
@@ -60,7 +60,7 @@ function parse_icon_address(address: string, server_url: string): string | null 
 }
 
 // For a server that has not answered yet.
-export function unknown_server(url: string): ServerSettings {
+export function build_unknown_server(url: string): ServerSettings {
     return {
         url,
         name: new URL(url).host,
@@ -99,7 +99,7 @@ export async function fetch_server_settings(
         if (error instanceof SyntaxError) {
             return {status: "not_zulip"};
         }
-        return failure_from_error(String(error));
+        return get_failure_from_error(String(error));
     }
 
     const result = response_schema.safeParse(body);

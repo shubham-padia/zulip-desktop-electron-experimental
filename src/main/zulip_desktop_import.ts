@@ -95,7 +95,7 @@ export function import_settings(zulip_desktop_directory: string, file: JsonFile)
     }
     const old_settings = read_settings(zulip_desktop_directory);
     if (old_settings === undefined) {
-        return {is_damaged: fs.existsSync(settings_path(zulip_desktop_directory))};
+        return {is_damaged: fs.existsSync(get_settings_path(zulip_desktop_directory))};
     }
     const settings = convert_legacy_user_settings(old_settings);
     if (Object.keys(settings).length === 0) {
@@ -179,7 +179,7 @@ export function import_organizations({
         const saved_urls = new Set(
             saved.organizations.map((organization) => read_url(organization)),
         );
-        const organizations = without_duplicates(
+        const organizations = remove_duplicates(
             imported.filter((organization) => organization !== undefined),
         ).filter(({url}) => !saved_urls.has(url));
         organizations_file.write({
@@ -233,12 +233,12 @@ function read_url(organization: unknown): string | undefined {
     return z.object({url: z.string()}).safeParse(organization).data?.url;
 }
 
-function settings_path(zulip_desktop_directory: string): string {
+function get_settings_path(zulip_desktop_directory: string): string {
     return path.join(zulip_desktop_directory, "settings.json");
 }
 
 function read_settings(zulip_desktop_directory: string): Record<string, unknown> | undefined {
-    return settings_schema.safeParse(read_json(settings_path(zulip_desktop_directory))).data;
+    return settings_schema.safeParse(read_json(get_settings_path(zulip_desktop_directory))).data;
 }
 
 function import_organization(stored: unknown): Organization | undefined {
@@ -251,7 +251,7 @@ function import_organization(stored: unknown): Organization | undefined {
 
 // zulip-desktop could list an organization twice, if its address was typed in
 // different ways.  Both entries have the same login.
-function without_duplicates(organizations: Organization[]): Organization[] {
+function remove_duplicates(organizations: Organization[]): Organization[] {
     return organizations.filter(
         ({url}, index) => organizations.findIndex((other) => other.url === url) === index,
     );

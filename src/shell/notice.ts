@@ -7,13 +7,13 @@ import {$t, isolate} from "../shared/i18n.ts";
 import type {SaveFailure} from "../shared/save_failure.ts";
 import type {OrganizationSummary, ShellState} from "../shared/shell_ipc.ts";
 
-import {icon} from "./icons.ts";
-import {display_url} from "./organization.ts";
-import {platform} from "./platform.ts";
+import {render_icon} from "./icons.ts";
+import {get_display_url} from "./organization.ts";
+import {get_platform} from "./platform.ts";
 import {redraw} from "./redraw.ts";
-import {run} from "./requests.ts";
+import {run_in_background} from "./requests.ts";
 import {describe_save_failure} from "./save_failure.ts";
-import {current_view} from "./view.ts";
+import {get_current_view} from "./view.ts";
 
 const FULL_SCREEN_NOTICE_MS = 3000;
 
@@ -32,64 +32,64 @@ let is_full_screen_notice_shown = false;
 let is_full_screen_explained = false;
 let full_screen_timer: ReturnType<typeof setTimeout> | undefined;
 
-export function notice(
+export function render_notice(
     {save_failure, is_full_screen, is_page_full_screen}: ShellState,
     active: OrganizationSummary | undefined,
 ): TemplateResult | typeof nothing {
     follow_full_screen(is_full_screen, is_page_full_screen);
     if (save_failure !== null) {
-        return save_failure_notice(save_failure);
+        return render_save_failure_notice(save_failure);
     }
-    const status = status_notice(active);
-    return status === undefined ? nothing : status_template(status);
+    const status = get_status_notice(active);
+    return status === undefined ? nothing : render_status_notice(status);
 }
 
 // What a screen reader says about a notice that is no alert.
-export function notice_announcement(
+export function get_notice_announcement(
     {save_failure}: ShellState,
     active: OrganizationSummary | undefined,
 ): string {
-    return save_failure === null ? (status_notice(active)?.text ?? "") : "";
+    return save_failure === null ? (get_status_notice(active)?.text ?? "") : "";
 }
 
-function status_notice(active: OrganizationSummary | undefined): StatusNotice | undefined {
+function get_status_notice(active: OrganizationSummary | undefined): StatusNotice | undefined {
     if (is_full_screen_notice_shown) {
-        return full_screen_notice();
+        return get_full_screen_notice();
     }
-    return active !== undefined && is_outdated_notice_wanted(active)
-        ? outdated_server_notice(active)
+    return active !== undefined && should_show_outdated_server_notice(active)
+        ? get_outdated_server_notice(active)
         : undefined;
 }
 
-function status_template({text, close}: StatusNotice): TemplateResult {
+function render_status_notice({text, close}: StatusNotice): TemplateResult {
     return html`<div class="notice">
         <p>${text}</p>
-        ${close_button(close)}
+        ${render_close_button(close)}
     </div>`;
 }
 
-function save_failure_notice(failure: SaveFailure): TemplateResult {
+function render_save_failure_notice(failure: SaveFailure): TemplateResult {
     return html`<div class="notice is-error" role="alert">
-        ${icon("exclamation-circle")}
+        ${render_icon("exclamation-circle")}
         <p>${describe_save_failure(failure)}</p>
         <button
             type="button"
             class="button"
             @click=${() => {
-                run(desktop_app.retry_save());
+                run_in_background(desktop_app.retry_save());
             }}
         >
             ${$t({defaultMessage: "Try again"})}
         </button>
-        ${close_button(() => {
-            run(desktop_app.dismiss_save_failure());
+        ${render_close_button(() => {
+            run_in_background(desktop_app.dismiss_save_failure());
         })}
     </div>`;
 }
 
-function is_outdated_notice_wanted(active: OrganizationSummary): boolean {
+function should_show_outdated_server_notice(active: OrganizationSummary): boolean {
     return (
-        current_view() === "organization" &&
+        get_current_view() === "organization" &&
         active.outdated_version !== null &&
         active.connection.status !== "loading" &&
         !is_failure(active.connection) &&
@@ -97,7 +97,7 @@ function is_outdated_notice_wanted(active: OrganizationSummary): boolean {
     );
 }
 
-function outdated_server_notice({
+function get_outdated_server_notice({
     organization_id,
     url,
     outdated_version,
@@ -108,7 +108,7 @@ function outdated_server_notice({
                 defaultMessage:
                     "{address} runs an outdated Zulip Server version {version}. It may not fully work in this app.",
             },
-            {address: isolate(display_url(url)), version: outdated_version!},
+            {address: isolate(get_display_url(url)), version: outdated_version!},
         ),
         close() {
             dismissed_organization_ids.add(organization_id);
@@ -154,8 +154,8 @@ function hide_full_screen_notice(): void {
     redraw();
 }
 
-function full_screen_notice(): StatusNotice {
-    const shortcut = platform() === "macos" ? "⌃⌘F" : "F11";
+function get_full_screen_notice(): StatusNotice {
+    const shortcut = get_platform() === "macos" ? "⌃⌘F" : "F11";
     return {
         text: $t(
             {defaultMessage: "Press {shortcut} to exit full screen."},
@@ -165,7 +165,7 @@ function full_screen_notice(): StatusNotice {
     };
 }
 
-function close_button(on_click: () => void): TemplateResult {
+function render_close_button(on_click: () => void): TemplateResult {
     const label = $t({defaultMessage: "Close"});
     return html`<button
         type="button"
@@ -174,6 +174,6 @@ function close_button(on_click: () => void): TemplateResult {
         aria-label=${label}
         @click=${on_click}
     >
-        ${icon("close")}
+        ${render_icon("close")}
     </button>`;
 }

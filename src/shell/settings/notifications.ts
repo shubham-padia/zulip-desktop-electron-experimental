@@ -1,10 +1,10 @@
 import {$t} from "../../shared/i18n.ts";
 import type {ShellState} from "../../shared/shell_ipc.ts";
-import {platform} from "../platform.ts";
+import {get_platform} from "../platform.ts";
 
-import {type Row, type Section, checkbox_row} from "./rows.ts";
+import {type Row, type Section, build_checkbox_row} from "./rows.ts";
 
-export function notifications_section(state: ShellState): Section {
+export function build_notifications_section(state: ShellState): Section {
     return {
         section_id: "notifications",
         name: $t({defaultMessage: "Notifications"}),
@@ -14,7 +14,7 @@ export function notifications_section(state: ShellState): Section {
                 title: $t({defaultMessage: "Do not disturb"}),
                 is_title_hidden: true,
                 rows: [
-                    checkbox_row(state, "do_not_disturb", {
+                    build_checkbox_row(state, "do_not_disturb", {
                         label: $t({defaultMessage: "Do not disturb"}),
                         hint: $t({
                             defaultMessage:
@@ -26,11 +26,11 @@ export function notifications_section(state: ShellState): Section {
             {
                 title: $t({defaultMessage: "Alerts"}),
                 rows: [
-                    checkbox_row(state, "show_notifications", {
+                    build_checkbox_row(state, "show_notifications", {
                         label: $t({defaultMessage: "Show desktop notifications"}),
                         value_while_do_not_disturb: false,
                     }),
-                    checkbox_row(state, "play_notification_sounds", {
+                    build_checkbox_row(state, "play_notification_sounds", {
                         label: $t({defaultMessage: "Mute notification sounds"}),
                         is_inverted: true,
                         value_while_do_not_disturb: false,
@@ -41,24 +41,24 @@ export function notifications_section(state: ShellState): Section {
                         "Choose which messages notify you in each organization's own settings.",
                 }),
             },
-            {title: $t({defaultMessage: "Unread messages"}), rows: unread_rows(state)},
+            {title: $t({defaultMessage: "Unread messages"}), rows: build_unread_rows(state)},
         ],
     };
 }
 
-function unread_rows(state: ShellState): Row[] {
+function build_unread_rows(state: ShellState): Row[] {
     const labels = {
         macos: $t({defaultMessage: "Show the unread count on the Dock icon"}),
         windows: $t({defaultMessage: "Show the unread count on the taskbar icon"}),
         linux: $t({defaultMessage: "Show the unread count on the app icon"}),
     };
-    const badge_row = checkbox_row(state, "show_badge", {label: labels[platform()]});
-    if (platform() !== "windows") {
+    const badge_row = build_checkbox_row(state, "show_badge", {label: labels[get_platform()]});
+    if (get_platform() !== "windows") {
         return [badge_row];
     }
     return [
         badge_row,
-        checkbox_row(state, "flash_taskbar", {
+        build_checkbox_row(state, "flash_taskbar", {
             label: $t({defaultMessage: "Flash the taskbar for new messages"}),
             value_while_do_not_disturb: false,
         }),

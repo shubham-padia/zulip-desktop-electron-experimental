@@ -11,22 +11,22 @@ import {MAX_NUMBERED_SHORTCUTS} from "../shared/limits.ts";
 import type {OrganizationSummary, ShellState} from "../shared/shell_ipc.ts";
 
 import {open_add_organization_page} from "./add_organization_page.ts";
-import {type ConnectionMark, connection_mark} from "./connection_mark.ts";
-import {type IconName, icon} from "./icons.ts";
-import {organization_icon} from "./organization.ts";
+import {type ConnectionMark, get_connection_mark} from "./connection_mark.ts";
+import {type IconName, render_icon} from "./icons.ts";
+import {render_organization_icon} from "./organization.ts";
 import {
-    check_drag,
-    follow_focus,
+    end_drag_if_list_changed,
+    initialize_organization_drag,
     is_dragged,
     is_dragging,
     is_end_of_drag,
     start_press,
 } from "./organization_drag.ts";
-import {platform} from "./platform.ts";
+import {get_platform} from "./platform.ts";
 import {redraw} from "./redraw.ts";
-import {change_settings, run} from "./requests.ts";
+import {change_settings, run_in_background} from "./requests.ts";
 import {open_settings} from "./settings/state.ts";
-import {current_view} from "./view.ts";
+import {get_current_view} from "./view.ts";
 
 const SCROLL_STEP = 3;
 
@@ -46,11 +46,11 @@ let announcement = "";
 export function initialize_rail(): HTMLElement {
     new ResizeObserver(follow_size).observe(element);
     desktop_app.on_organization_moved(announce_move);
-    follow_focus();
+    initialize_organization_drag();
     return element;
 }
 
-export function render_rail(state: ShellState): void {
+export function update_rail(state: ShellState): void {
     last_state = state;
     element.ariaLabel = $t({defaultMessage: "Organizations"});
     const is_hidden = !state.settings.show_organization_list;
@@ -61,9 +61,9 @@ export function render_rail(state: ShellState): void {
         focused.blur();
     }
     element.hidden = is_hidden;
-    check_drag(is_hidden ? [] : state.organizations);
+    end_drag_if_list_changed(is_hidden ? [] : state.organizations);
     element.classList.toggle("is-offline", !navigator.onLine);
-    render(rail_template(state), element);
+    render(render_rail(state), element);
     if (
         !is_hidden &&
         focused instanceof HTMLElement &&
@@ -75,7 +75,8 @@ export function render_rail(state: ShellState): void {
     }
     // The arrow makes the list shorter, so it has to be there before scrolling.
     update_below();
-    const organization_id = current_view() === "organization" ? state.active_organization_id : null;
+    const organization_id =
+        get_current_view() === "organization" ? state.active_organization_id : null;
     if (organization_id !== shown_organization_id) {
         shown_organization_id = organization_id;
         scroll_to_open_organization();
@@ -139,7 +140,7 @@ function update_below(): void {
         now_below.some((organization, index) => organization !== below[index]);
     if (has_changed) {
         below = now_below;
-        render(rail_template(last_state), element);
+        render(render_rail(last_state), element);
         // The arrow has just appeared or disappeared, which can change the
         // answer once more.
         if (list.scrollTop + list.clientHeight !== bottom) {
@@ -148,9 +149,9 @@ function update_below(): void {
     }
 }
 
-function rail_template(state: ShellState): TemplateResult {
+function render_rail(state: ShellState): TemplateResult {
     const {organizations, active_organization_id} = state;
-    const view = current_view();
+    const view = get_current_view();
     const active = organizations.find(
         ({organization_id}) =>
             view === "organization" && organization_id === active_organization_id,
@@ -161,15 +162,15 @@ function rail_template(state: ShellState): TemplateResult {
                 organizations,
                 ({organization_id}) => organization_id,
                 (organization, index) =>
-                    organization_button(organization, {
+                    render_organization_button(organization, {
                         is_current: organization === active,
                         shortcut_digit: index < MAX_NUMBERED_SHORTCUTS ? index + 1 : undefined,
                         organizations,
                     }),
             )}
         </div>
-        ${more_button()}
-        ${tool_button({
+        ${render_more_button()}
+        ${render_tool_button({
             icon_name: "plus",
             label: $t({defaultMessage: "Add organization"}),
             is_current:
@@ -178,11 +179,11 @@ function rail_template(state: ShellState): TemplateResult {
                 open_add_organization_page();
             },
         })}
-        ${tools(state, active)}
+        ${render_tools(state, active)}
         <p class="visually-hidden" aria-live="polite">${announcement}</p>`;
 }
 
-function tools(
+function render_tools(
     {settings, locked_settings}: ShellState,
     active: OrganizationSummary | undefined,
 ): TemplateResult {
@@ -190,7 +191,7 @@ function tools(
     const is_loading =
         active !== undefined && (active.is_loading || active.connection.status === "loading");
     return html`<div class="rail-tools">
-        ${tool_button({
+        ${render_tool_button({
             icon_name: do_not_disturb ? "mute" : "inherit",
             label: $t({defaultMessage: "Do not disturb"}),
             is_pressed: do_not_disturb,
@@ -200,32 +201,32 @@ function tools(
             },
             is_page_next: true,
         })}
-        ${tool_button({
+        ${render_tool_button({
             icon_name: "rotate-cw",
             label: is_loading ? $t({defaultMessage: "Loading"}) : $t({defaultMessage: "Reload"}),
             is_spinning: is_loading,
             is_disabled: active === undefined,
             on_click() {
                 assert(active !== undefined);
-                run(desktop_app.reload({organization_id: active.organization_id}));
+                run_in_background(desktop_app.reload({organization_id: active.organization_id}));
             },
             is_page_next: true,
         })}
-        ${tool_button({
+        ${render_tool_button({
             icon_name: "arrow-left",
             label: $t({defaultMessage: "Go back"}),
             // While the shell draws the page, there is nothing to go back in.
             is_disabled: !(active?.can_go_back === true && active.connection.status === "ready"),
             on_click() {
                 assert(active !== undefined);
-                run(desktop_app.go_back({organization_id: active.organization_id}));
+                run_in_background(desktop_app.go_back({organization_id: active.organization_id}));
             },
             is_page_next: true,
         })}
-        ${tool_button({
+        ${render_tool_button({
             icon_name: "gear",
             label: $t({defaultMessage: "Settings"}),
-            is_current: current_view() === "settings",
+            is_current: get_current_view() === "settings",
             on_click() {
                 open_settings();
             },
@@ -233,7 +234,7 @@ function tools(
     </div>`;
 }
 
-function organization_button(
+function render_organization_button(
     organization: OrganizationSummary,
     {
         is_current,
@@ -253,37 +254,37 @@ function organization_button(
             is_dragged(organization) ? "is-dragged" : ""
         }"
         title=${ifDefined(is_dragging() ? undefined : name)}
-        aria-label=${organization_label(organization)}
+        aria-label=${get_organization_label(organization)}
         aria-current=${ifDefined(is_current ? "page" : undefined)}
-        aria-keyshortcuts=${ifDefined(shortcut_digit && spoken_shortcut(shortcut_digit))}
+        aria-keyshortcuts=${ifDefined(shortcut_digit && get_aria_shortcut(shortcut_digit))}
         @pointerdown=${(event: PointerEvent) => {
-            start_press(event, organization, {organizations, move});
+            start_press(event, organization, {organizations, move: move_organization});
         }}
         @click=${(event: MouseEvent) => {
             if (!is_end_of_drag(event) && !is_menu_shortcut(event)) {
-                run(desktop_app.set_active_organization({organization_id}));
+                run_in_background(desktop_app.set_active_organization({organization_id}));
             }
         }}
         @keydown=${(event: KeyboardEvent) => {
-            move_with_key(event, organization);
+            handle_move_key(event, organization);
         }}
         @contextmenu=${(event: MouseEvent) => {
             event.preventDefault();
             if (!is_dragging()) {
-                run(open_menu(event, organization));
+                run_in_background(open_organization_menu(event, organization));
             }
         }}
     >
         <span class="org-cell"
-            >${organization_icon(organization)}${account_mark(organization)}${problem_mark(organization)}</span
-        >${unread_count > 0 ? html`<span class="count">${short_count(unread_count)}</span>` : nothing}<span
+            >${render_organization_icon(organization)}${render_account_mark(organization)}${render_problem_mark(organization)}</span
+        >${unread_count > 0 ? html`<span class="count">${format_count(unread_count)}</span>` : nothing}<span
             class="org-shortcut"
-            >${shortcut_digit === undefined ? "" : shown_shortcut(shortcut_digit)}</span
+            >${shortcut_digit === undefined ? "" : get_shortcut_text(shortcut_digit)}</span
         >
     </button>`;
 }
 
-async function open_menu(
+async function open_organization_menu(
     {clientX: x, clientY: y, button}: MouseEvent,
     {organization_id}: OrganizationSummary,
 ): Promise<void> {
@@ -296,10 +297,10 @@ async function open_menu(
 
 // On macOS, Control+Return opens the menu.  The button gets a click from it too.
 function is_menu_shortcut({ctrlKey}: MouseEvent): boolean {
-    return platform() === "macos" && ctrlKey;
+    return get_platform() === "macos" && ctrlKey;
 }
 
-function move_with_key(event: KeyboardEvent, organization: OrganizationSummary): void {
+function handle_move_key(event: KeyboardEvent, organization: OrganizationSummary): void {
     const {key, altKey, ctrlKey, metaKey, shiftKey} = event;
     if (!altKey || ctrlKey || metaKey || shiftKey || (key !== "ArrowUp" && key !== "ArrowDown")) {
         return;
@@ -307,13 +308,16 @@ function move_with_key(event: KeyboardEvent, organization: OrganizationSummary):
     // This would also scroll the list, but only on macOS.  Elsewhere, Electron has
     // to see the key.  Otherwise, it takes Alt for the key of the menu bar, which
     // then gets the focus.
-    if (platform() === "macos") {
+    if (get_platform() === "macos") {
         event.preventDefault();
     }
-    run(move(organization, key === "ArrowUp" ? -1 : 1));
+    run_in_background(move_organization(organization, key === "ArrowUp" ? -1 : 1));
 }
 
-async function move({organization_id}: OrganizationSummary, step_count: number): Promise<void> {
+async function move_organization(
+    {organization_id}: OrganizationSummary,
+    step_count: number,
+): Promise<void> {
     await desktop_app.move_organization({organization_id, step_count});
 }
 
@@ -338,20 +342,20 @@ function announce_move(moved_organization_id: string): void {
 }
 
 // The menu has the same shortcuts.
-function shown_shortcut(digit: number): string {
-    return platform() === "macos" ? `⌘${digit}` : `Ctrl+${digit}`;
+function get_shortcut_text(digit: number): string {
+    return get_platform() === "macos" ? `⌘${digit}` : `Ctrl+${digit}`;
 }
 
 // The label of the button hides the text above from screen readers.  This has
 // the names of the keys that ARIA defines.
-function spoken_shortcut(digit: number): string {
-    return platform() === "macos" ? `Meta+${digit}` : `Control+${digit}`;
+function get_aria_shortcut(digit: number): string {
+    return get_platform() === "macos" ? `Meta+${digit}` : `Control+${digit}`;
 }
 
-function organization_label(organization: OrganizationSummary): string {
+function get_organization_label(organization: OrganizationSummary): string {
     const {unread_count} = organization;
     const name = isolate(organization.name);
-    const mark = rail_mark(organization);
+    const mark = get_shown_mark(organization);
     const is_in_name = mark?.kind === "logged_out" && organization.is_named_as_logged_out;
     if (mark !== undefined && !is_in_name) {
         const problem = mark.description;
@@ -368,33 +372,33 @@ function organization_label(organization: OrganizationSummary): string {
 }
 
 // Without a network, every organization would have the same mark.
-function rail_mark(organization: OrganizationSummary): ConnectionMark | undefined {
-    return navigator.onLine ? connection_mark(organization) : undefined;
+function get_shown_mark(organization: OrganizationSummary): ConnectionMark | undefined {
+    return navigator.onLine ? get_connection_mark(organization) : undefined;
 }
 
 // Two accounts on one server have the same icon.
-function account_mark({account}: OrganizationSummary): TemplateResult | typeof nothing {
+function render_account_mark({account}: OrganizationSummary): TemplateResult | typeof nothing {
     return account === null || account.mark === ""
         ? nothing
         : html`<span class="org-account" aria-hidden="true">${account.mark}</span>`;
 }
 
-function problem_mark(organization: OrganizationSummary): TemplateResult | typeof nothing {
-    const mark = rail_mark(organization);
+function render_problem_mark(organization: OrganizationSummary): TemplateResult | typeof nothing {
+    const mark = get_shown_mark(organization);
     if (mark === undefined) {
         return nothing;
     }
     const is_logged_out = mark.kind === "logged_out";
     return html`<span class="org-problem ${is_logged_out ? "is-logged-out" : ""}"
-        >${icon(is_logged_out ? "log-in" : "exclamation-circle")}</span
+        >${render_icon(is_logged_out ? "log-in" : "exclamation-circle")}</span
     >`;
 }
 
-function short_count(count: number): string {
+function format_count(count: number): string {
     return count > 999 ? `${Math.floor(count / 1000)}K+` : String(count);
 }
 
-function more_button(): TemplateResult {
+function render_more_button(): TemplateResult {
     const count = below.length;
     let unread_count = 0;
     for (const organization of below) {
@@ -415,9 +419,9 @@ function more_button(): TemplateResult {
         ?hidden=${count === 0}
         @click=${scroll_down}
     >
-        ${icon("chevron-down")}${
+        ${render_icon("chevron-down")}${
             unread_count > 0
-                ? html`<span class="count">${short_count(unread_count)}</span>`
+                ? html`<span class="count">${format_count(unread_count)}</span>`
                 : nothing
         }
     </button>`;
@@ -433,7 +437,7 @@ function scroll_down(): void {
     });
 }
 
-function tool_button({
+function render_tool_button({
     icon_name,
     label,
     on_click,
@@ -468,10 +472,10 @@ function tool_button({
             on_click();
             // A key counts no clicks.  Whoever uses it is still in the rail.
             if (is_page_next && detail > 0) {
-                run(desktop_app.focus_page());
+                run_in_background(desktop_app.focus_page());
             }
         }}
     >
-        ${icon(icon_name, {is_spinning})}
+        ${render_icon(icon_name, {is_spinning})}
     </button>`;
 }

@@ -8,7 +8,7 @@ import {
     type ShellRequestName,
     type ShellRequests,
     type ShellState,
-    shell_request_channel,
+    get_shell_request_channel,
     shell_request_names,
     shell_request_schemas,
 } from "../shared/shell_ipc.ts";
@@ -28,7 +28,7 @@ export function handle_shell_requests(shell: WebContents, handlers: ShellRequest
         name: Name,
         handler: ShellRequestHandlers[Name],
     ): void {
-        shell.ipc.handle(shell_request_channel(name), async (event, params: unknown) => {
+        shell.ipc.handle(get_shell_request_channel(name), async (event, params: unknown) => {
             if (!is_from_shell_page(event)) {
                 throw new Error("This page may not send requests.");
             }

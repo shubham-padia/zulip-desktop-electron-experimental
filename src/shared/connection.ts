@@ -21,7 +21,7 @@ export type LoadFailure =
     | {status: "untrusted_certificate"; error: string; is_not_yet_valid?: boolean};
 
 // Takes a message from Chromium, such as "ERR_CERT_DATE_INVALID".
-export function failure_from_error(error: string): LoadFailure {
+export function get_failure_from_error(error: string): LoadFailure {
     return {status: error.includes("ERR_CERT_") ? "untrusted_certificate" : "unreachable", error};
 }
 

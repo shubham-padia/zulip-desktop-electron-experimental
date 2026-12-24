@@ -69,16 +69,16 @@ export function handle_closing(
         if (process.platform === "darwin" && window.isFullScreen()) {
             // Hiding a full screen window would leave a black screen.
             window.once("leave-full-screen", () => {
-                hide(window);
+                hide_window(window);
             });
             window.setFullScreen(false);
         } else {
-            hide(window);
+            hide_window(window);
         }
     });
 }
 
-function hide(window: BrowserWindow): void {
+function hide_window(window: BrowserWindow): void {
     if (process.platform === "darwin") {
         // This gives the focus to the previous app.  macOS shows the window
         // again when the user switches back with the keyboard.

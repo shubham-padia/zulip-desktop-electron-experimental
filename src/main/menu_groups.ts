@@ -1,7 +1,7 @@
 import type {MenuItemConstructorOptions} from "electron/main";
 
 // Puts a line between the groups, but not next to an empty group.
-export function join_groups(
+export function join_menu_groups(
     groups: readonly (readonly MenuItemConstructorOptions[])[],
 ): MenuItemConstructorOptions[] {
     return groups

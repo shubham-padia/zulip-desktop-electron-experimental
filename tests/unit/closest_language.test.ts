@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
 
-import {closest_language} from "../../src/main/closest_language.ts";
+import {find_closest_language} from "../../src/main/closest_language.ts";
 
 test("finds the closest language", () => {
     const available = ["de", "en", "en-GB", "pt", "pt-PT", "zh-Hans", "zh-TW"];
@@ -17,6 +17,6 @@ test("finds the closest language", () => {
         {wanted: ["ja-JP"], expected: undefined},
     ];
     for (const {wanted, expected} of cases) {
-        assert.equal(closest_language(wanted, available), expected);
+        assert.equal(find_closest_language(wanted, available), expected);
     }
 });

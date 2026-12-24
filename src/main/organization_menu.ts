@@ -2,11 +2,11 @@ import {type BrowserWindow, Menu, clipboard, dialog} from "electron/main";
 
 import {$t} from "../shared/i18n.ts";
 import {
-    managed_configuration_problem_text,
-    managed_configuration_problem_title,
+    get_managed_configuration_problem_text,
+    get_managed_configuration_problem_title,
 } from "../shared/managed_configuration_problem.ts";
 
-import {ask, isolate_in_dialog} from "./message_dialog.ts";
+import {ask_user, isolate_in_dialog} from "./message_dialog.ts";
 import type {Organization} from "./organization_store.ts";
 
 // Returns once the menu is closed.
@@ -70,7 +70,7 @@ export async function show_organization_menu(
 }
 
 export async function confirm_disconnect(window: BrowserWindow, name: string): Promise<boolean> {
-    const answer = await ask(async (options) => dialog.showMessageBox(window, options), {
+    const answer = await ask_user(async (options) => dialog.showMessageBox(window, options), {
         type: "warning",
         message: $t({defaultMessage: "Disconnect {name}?"}, {name: isolate_in_dialog(name)}),
         detail: $t({
@@ -87,8 +87,8 @@ export async function confirm_disconnect(window: BrowserWindow, name: string): P
 export async function explain_damaged_managed_configuration(window: BrowserWindow): Promise<void> {
     await dialog.showMessageBox(window, {
         type: "warning",
-        message: managed_configuration_problem_title(),
-        detail: managed_configuration_problem_text(),
+        message: get_managed_configuration_problem_title(),
+        detail: get_managed_configuration_problem_text(),
         buttons: [$t({defaultMessage: "OK"})],
     });
 }

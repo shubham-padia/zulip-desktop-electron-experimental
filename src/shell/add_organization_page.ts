@@ -5,7 +5,7 @@ import {ifDefined} from "lit-html/directives/if-defined.js";
 import {live} from "lit-html/directives/live.js";
 
 import {$t, $t_html, isolate} from "../shared/i18n.ts";
-import {managed_configuration_problem_text} from "../shared/managed_configuration_problem.ts";
+import {get_managed_configuration_problem_text} from "../shared/managed_configuration_problem.ts";
 import type {SaveFailure} from "../shared/save_failure.ts";
 import type {
     FindOrganizationResult,
@@ -14,10 +14,10 @@ import type {
     ShellState,
 } from "../shared/shell_ipc.ts";
 
-import {icon} from "./icons.ts";
-import {display_url, organization_icon} from "./organization.ts";
+import {render_icon} from "./icons.ts";
+import {get_display_url, render_organization_icon} from "./organization.ts";
 import {redraw} from "./redraw.ts";
-import {run} from "./requests.ts";
+import {run_in_background} from "./requests.ts";
 import {describe_save_failure} from "./save_failure.ts";
 import {open_settings} from "./settings/state.ts";
 import {show_view} from "./view.ts";
@@ -73,12 +73,12 @@ function set_status(new_status: Status): number {
     return last_question;
 }
 
-export function add_organization_page(state: ShellState): TemplateResult {
+export function render_add_organization_page(state: ShellState): TemplateResult {
     const {organizations} = state;
     const is_first = organizations.length === 0;
     const is_connecting = status.type === "connecting";
     return html`<main class="page">
-        ${is_first ? nothing : page_header()}
+        ${is_first ? nothing : render_page_header()}
         <div class="card">
             <h1>
                 ${is_first ? $t({defaultMessage: "Welcome to Zulip"}) : $t({defaultMessage: "Connect to an organization"})}
@@ -90,7 +90,7 @@ export function add_organization_page(state: ShellState): TemplateResult {
                       </p>`
                     : nothing
             }
-            <form novalidate @submit=${submit}>
+            <form novalidate @submit=${handle_submit}>
                 <label for="organization-url">${$t({defaultMessage: "Organization URL"})}</label
                 ><input
                     class="field"
@@ -104,33 +104,33 @@ export function add_organization_page(state: ShellState): TemplateResult {
                     aria-invalid=${ifDefined(status.type === "failed" ? "true" : undefined)}
                     aria-describedby="organization-url-description"
                     ?disabled=${is_connecting}
-                    @input=${on_input}
+                    @input=${handle_address_input}
                 />
-                <div id="organization-url-description">${description(state)}</div>
+                <div id="organization-url-description">${render_description(state)}</div>
                 <div class="buttons">
                     <button class="button is-primary" ?disabled=${is_connecting}>
                         ${is_connecting ? $t({defaultMessage: "Connecting…"}) : $t({defaultMessage: "Connect"})}</button
-                    >${is_first && !is_connecting ? nothing : cancel_button(is_first)}
+                    >${is_first && !is_connecting ? nothing : render_cancel_button(is_first)}
                 </div>
             </form>
-            ${links()}
+            ${render_links()}
         </div>
     </main>`;
 }
 
 // What a screen reader says while the user stays in the form.
-export function add_organization_announcement(): string {
+export function get_add_organization_announcement(): string {
     if (status.type === "connecting") {
         return $t({defaultMessage: "Connecting…"});
     }
     if (status.type === "found") {
         const {name, url} = status.found;
-        return `${isolate(name)} ${display_url(url)}`;
+        return `${isolate(name)} ${get_display_url(url)}`;
     }
     return "";
 }
 
-function page_header(): TemplateResult {
+function render_page_header(): TemplateResult {
     return html`<header class="page-header">
         <button
             type="button"
@@ -139,12 +139,12 @@ function page_header(): TemplateResult {
             aria-label=${$t({defaultMessage: "Back to your organization"})}
             @click=${close_add_organization_page}
         >
-            ${icon("arrow-left")}</button
+            ${render_icon("arrow-left")}</button
         ><b>${$t({defaultMessage: "Add organization"})}</b>
     </header>`;
 }
 
-function cancel_button(is_first: boolean): TemplateResult {
+function render_cancel_button(is_first: boolean): TemplateResult {
     return html`<button
         type="button"
         class="button"
@@ -160,18 +160,20 @@ function cancel_button(is_first: boolean): TemplateResult {
     </button>`;
 }
 
-function description(state: ShellState): TemplateResult {
+function render_description(state: ShellState): TemplateResult {
     if (status.type === "failed") {
         return html`<p class="field-error" role="alert">
-            ${icon("exclamation-circle")}<span>${explain(status.problem, state)}</span>
+            ${render_icon("exclamation-circle")}<span
+                >${render_problem(status.problem, state)}</span
+            >
         </p>`;
     }
     if (status.type !== "typing" && status.found !== undefined) {
         const {found} = status;
         return html`<div class="found-org">
-            ${organization_icon(found)}<span
+            ${render_organization_icon(found)}<span
                 ><b><bdi>${found.name}</bdi></b
-                ><span class="soft">${display_url(found.url)}</span></span
+                ><span class="soft">${get_display_url(found.url)}</span></span
             >
         </div>`;
     }
@@ -182,7 +184,7 @@ function description(state: ShellState): TemplateResult {
     </p>`;
 }
 
-function explain(
+function render_problem(
     problem: Problem,
     {organizations, is_managed_configuration_damaged}: ShellState,
 ): TemplateResult | string {
@@ -192,15 +194,15 @@ function explain(
                 defaultMessage:
                     "This looks like an email address. Enter the address of your organization, or <z-accounts-link>find your accounts by email</z-accounts-link>.",
             },
-            {"z-accounts-link": (text) => external_link(accounts_url(), text)},
+            {"z-accounts-link": (text) => render_external_link(get_accounts_url(), text)},
         )}`;
     }
     if (is_managed_configuration_damaged && problem.status === "unreachable") {
-        return managed_configuration_problem_text();
+        return get_managed_configuration_problem_text();
     }
     switch (problem.status) {
         case "already_added":
-            return already_added_message(
+            return render_already_added_message(
                 organizations.find(
                     ({organization_id}) => organization_id === problem.organization_id,
                 ),
@@ -213,7 +215,7 @@ function explain(
                     defaultMessage:
                         "No Zulip organization found at {address}. Check the address and try again.",
                 },
-                {address: isolate(display_url(problem.url))},
+                {address: isolate(get_display_url(problem.url))},
             );
         case "server_error":
             return $t(
@@ -221,7 +223,7 @@ function explain(
                     defaultMessage:
                         "{address} has a problem right now. Try again in a few minutes.",
                 },
-                {address: isolate(display_url(problem.url))},
+                {address: isolate(get_display_url(problem.url))},
             );
         case "unreachable":
             return $t(
@@ -229,7 +231,7 @@ function explain(
                     defaultMessage:
                         "Can't reach {address}. Check the address and your internet connection, and try again.",
                 },
-                {address: isolate(display_url(problem.url))},
+                {address: isolate(get_display_url(problem.url))},
             );
         case "untrusted_certificate":
             return $t(
@@ -237,7 +239,7 @@ function explain(
                     defaultMessage:
                         "The certificate for {address} isn't valid, so Zulip didn't connect.",
                 },
-                {address: isolate(display_url(problem.url))},
+                {address: isolate(get_display_url(problem.url))},
             );
         case "not_saved":
             return describe_save_failure(problem.failure);
@@ -250,7 +252,7 @@ function looks_like_email(text: string): boolean {
     return /^[^\s/:@]+@[^\s/:@]+$/.test(text.trim());
 }
 
-function already_added_message(
+function render_already_added_message(
     organization: OrganizationSummary | undefined,
 ): TemplateResult | string {
     // The user can have disconnected it in the meantime, with the menu.
@@ -263,7 +265,7 @@ function already_added_message(
             type="button"
             class="link"
             @click=${() => {
-                run(desktop_app.set_active_organization({organization_id}));
+                run_in_background(desktop_app.set_active_organization({organization_id}));
             }}
         >
             ${$t({defaultMessage: "Open it"})}
@@ -279,7 +281,7 @@ function already_added_message(
         </button>`;
 }
 
-function links(): TemplateResult {
+function render_links(): TemplateResult {
     return html`<p class="links soft">
             ${$t_html(
                 {
@@ -287,8 +289,9 @@ function links(): TemplateResult {
                         "<z-accounts-link>Find your accounts by email</z-accounts-link> or <z-new-organization-link>create an organization</z-new-organization-link>",
                 },
                 {
-                    "z-accounts-link": (text) => external_link(accounts_url(), text),
-                    "z-new-organization-link": (text) => external_link(NEW_ORGANIZATION_URL, text),
+                    "z-accounts-link": (text) => render_external_link(get_accounts_url(), text),
+                    "z-new-organization-link": (text) =>
+                        render_external_link(NEW_ORGANIZATION_URL, text),
                 },
             )}
         </p>
@@ -307,16 +310,16 @@ function links(): TemplateResult {
 }
 
 // Each server only knows its own accounts.
-function accounts_url(): string {
+function get_accounts_url(): string {
     const found = "found" in status ? status.found : undefined;
     return new URL("/accounts/find/", found?.url ?? ZULIP_CLOUD_URL).href;
 }
 
-function external_link(url: string, text: string): TemplateResult {
+function render_external_link(url: string, text: string): TemplateResult {
     return html`<a class="link" href=${url} target="_blank" rel="noreferrer">${text}</a>`;
 }
 
-function on_input({currentTarget: input}: Event): void {
+function handle_address_input({currentTarget: input}: Event): void {
     if (!(input instanceof HTMLInputElement)) {
         return;
     }
@@ -344,7 +347,7 @@ async function show_preview(): Promise<void> {
     }
 }
 
-async function submit(event: Event): Promise<void> {
+async function handle_submit(event: Event): Promise<void> {
     event.preventDefault();
     if (status.type === "connecting") {
         return;
@@ -352,13 +355,13 @@ async function submit(event: Event): Promise<void> {
     const found = status.type === "found" ? status.found : undefined;
     const question = set_status({type: "connecting", found});
     redraw();
-    const problem = await connect(found, () => question === last_question);
+    const problem = await connect_to_organization(found, () => question === last_question);
     if (problem !== undefined && question === last_question) {
         stop_connecting({type: "failed", problem});
     }
 }
 
-async function connect(
+async function connect_to_organization(
     found: FoundOrganization | undefined,
     is_wanted: () => boolean,
 ): Promise<Problem | undefined> {
@@ -383,7 +386,7 @@ async function connect(
         if (!is_wanted()) {
             return undefined;
         }
-        return await finish(desktop_app.add_organization({url, address}));
+        return await finish_adding(desktop_app.add_organization({url, address}));
     } catch (error) {
         console.error(error);
         return {status: "unknown"};
@@ -396,7 +399,7 @@ async function add_account(organization_id: string): Promise<void> {
     redraw();
     let problem: Problem | undefined = {status: "unknown"};
     try {
-        problem = await finish(desktop_app.add_account({organization_id, address}));
+        problem = await finish_adding(desktop_app.add_account({organization_id, address}));
     } catch (error) {
         console.error(error);
     }
@@ -405,7 +408,7 @@ async function add_account(organization_id: string): Promise<void> {
     }
 }
 
-async function finish(adding: Promise<SaveFailure | null>): Promise<Problem | undefined> {
+async function finish_adding(adding: Promise<SaveFailure | null>): Promise<Problem | undefined> {
     const failure = await adding;
     if (failure !== null) {
         return {status: "not_saved", failure};

@@ -6,16 +6,16 @@ import {ifDefined} from "lit-html/directives/if-defined.js";
 import {type LoadFailure, type PageFailure, is_failure} from "../shared/connection.ts";
 import {$t, isolate} from "../shared/i18n.ts";
 import {
-    managed_configuration_problem_text,
-    managed_configuration_problem_title,
+    get_managed_configuration_problem_text,
+    get_managed_configuration_problem_title,
 } from "../shared/managed_configuration_problem.ts";
 import type {Settings} from "../shared/settings.ts";
 import type {OrganizationSummary, ShellState} from "../shared/shell_ipc.ts";
 
-import {icon} from "./icons.ts";
-import {display_url, organization_icon} from "./organization.ts";
+import {render_icon} from "./icons.ts";
+import {get_display_url, render_organization_icon} from "./organization.ts";
 import {redraw} from "./redraw.ts";
-import {run} from "./requests.ts";
+import {run_in_background} from "./requests.ts";
 import {open_settings} from "./settings/state.ts";
 
 type Explanation = {
@@ -63,17 +63,17 @@ function follow_loading(organizations: readonly OrganizationSummary[]): void {
 }
 
 // How long until the page says that the organization is slow.
-export function usual_loading_time_left({organization_id}: OrganizationSummary): number {
+export function get_usual_loading_time_left({organization_id}: OrganizationSummary): number {
     const since = loading_since.get(organization_id) ?? performance.now();
     return Math.max(0, since + LONGEST_USUAL_LOADING_MILLISECONDS - performance.now());
 }
 
-export function loading_page(organization: OrganizationSummary): TemplateResult {
+export function render_loading_page(organization: OrganizationSummary): TemplateResult {
     const {organization_id, name} = organization;
-    const is_slow = usual_loading_time_left(organization) === 0;
+    const is_slow = get_usual_loading_time_left(organization) === 0;
     const slow_text = is_slow ? $t({defaultMessage: "This is taking longer than usual."}) : nothing;
     return html`<main class="page is-loading" aria-labelledby="loading-title">
-        ${icon("loader-circle", {is_spinning: true})}
+        ${render_icon("loader-circle", {is_spinning: true})}
         <p id="loading-title">${$t({defaultMessage: "Loading {name}"}, {name: isolate(name)})}</p>
         <div class="slow-loading">
             <p role="status">${slow_text}</p>
@@ -84,7 +84,7 @@ export function loading_page(organization: OrganizationSummary): TemplateResult 
                           class="button"
                           @click=${() => {
                               loading_since.delete(organization_id);
-                              run(desktop_app.reload({organization_id}));
+                              run_in_background(desktop_app.reload({organization_id}));
                               redraw();
                           }}
                       >
@@ -97,7 +97,7 @@ export function loading_page(organization: OrganizationSummary): TemplateResult 
 }
 
 // The app reads the file only when it starts.
-export function managed_configuration_problem_page(
+export function render_managed_configuration_problem_page(
     organization: OrganizationSummary,
 ): TemplateResult {
     return html`<main
@@ -106,16 +106,16 @@ export function managed_configuration_problem_page(
         aria-labelledby="organization-name problem-title"
         aria-describedby="problem-text"
     >
-        ${page_header(organization)}
+        ${render_page_header(organization)}
         <div class="card">
-            <h1 id="problem-title">${managed_configuration_problem_title()}</h1>
-            <p id="problem-text">${managed_configuration_problem_text()}</p>
+            <h1 id="problem-title">${get_managed_configuration_problem_title()}</h1>
+            <p id="problem-text">${get_managed_configuration_problem_text()}</p>
             <div class="buttons">
                 <button
                     type="button"
                     class="button is-primary"
                     @click=${() => {
-                        run(desktop_app.restart_app());
+                        run_in_background(desktop_app.restart_app());
                     }}
                 >
                     ${$t({defaultMessage: "Restart Zulip"})}
@@ -125,13 +125,13 @@ export function managed_configuration_problem_page(
     </main>`;
 }
 
-export function connection_problem_page(
+export function render_connection_problem_page(
     organization: OrganizationSummary,
     failure: PageFailure,
     {settings: {proxy_mode}}: ShellState,
 ): TemplateResult {
     const {organization_id, next_try_at} = organization;
-    const {title, text, reason} = explain(organization, failure, proxy_mode);
+    const {title, text, reason} = get_explanation(organization, failure, proxy_mode);
     const is_offline = is_about_connection(failure) && !navigator.onLine;
     // The app never gives up an unresponsive page by itself, because the user
     // could lose what they were writing.
@@ -153,13 +153,13 @@ export function connection_problem_page(
         aria-labelledby="organization-name problem-title"
         aria-describedby="problem-text"
     >
-        ${page_header(organization)}
+        ${render_page_header(organization)}
         <div class="card">
             <h1 id="problem-title">${title}</h1>
             <p id="problem-text">${text}</p>
             ${reason === undefined ? nothing : html`<p class="soft links">${reason}</p>`}
             <p class="retry soft">
-                ${only_user_retries ? nothing : next_try_text(organization_id)}
+                ${only_user_retries ? nothing : get_next_try_text(organization_id)}
             </p>
             <div class="buttons">
                 <button
@@ -168,31 +168,31 @@ export function connection_problem_page(
                     aria-disabled=${ifDefined(is_trying ? "true" : undefined)}
                     @click=${() => {
                         if (!is_trying) {
-                            run(desktop_app.retry_connection({organization_id}));
+                            run_in_background(desktop_app.retry_connection({organization_id}));
                         }
                     }}
                 >
                     ${can_reload ? $t({defaultMessage: "Reload"}) : $t({defaultMessage: "Try now"})}</button
-                >${can_be_the_network ? network_settings_button() : nothing}
+                >${can_be_the_network ? render_network_settings_button() : nothing}
             </div>
         </div>
     </main>`;
 }
 
-export function connection_problem_title(organization: OrganizationSummary): string {
+export function get_connection_problem_title(organization: OrganizationSummary): string {
     const {connection} = organization;
-    return is_failure(connection) ? explain(organization, connection).title : "";
+    return is_failure(connection) ? get_explanation(organization, connection).title : "";
 }
 
-function page_header(organization: OrganizationSummary): TemplateResult {
+function render_page_header(organization: OrganizationSummary): TemplateResult {
     return html`<header class="page-header">
-        ${organization_icon(organization)}<b id="organization-name" dir="auto"
+        ${render_organization_icon(organization)}<b id="organization-name" dir="auto"
             >${organization.name}</b
-        ><span class="address" dir="ltr">${display_url(organization.url)}</span>
+        ><span class="address" dir="ltr">${get_display_url(organization.url)}</span>
     </header>`;
 }
 
-function network_settings_button(): TemplateResult {
+function render_network_settings_button(): TemplateResult {
     return html`<button
         type="button"
         class="button"
@@ -208,7 +208,7 @@ function is_about_connection({status}: PageFailure): boolean {
     return status !== "crashed" && status !== "unresponsive";
 }
 
-function explain(
+function get_explanation(
     {name, url}: OrganizationSummary,
     failure: PageFailure,
     proxy_mode?: Settings["proxy_mode"],
@@ -254,9 +254,9 @@ function explain(
                         defaultMessage:
                             "The certificate for {address} isn't valid, so Zulip didn't open it. Ask the server's administrator to fix this.",
                     },
-                    {address: isolate(display_url(url))},
+                    {address: isolate(get_display_url(url))},
                 ),
-                reason: certificate_reason(failure),
+                reason: get_certificate_reason(failure),
             };
         case "crashed":
             return {
@@ -306,14 +306,14 @@ function explain_login_site(organization_name: string, failure: LoadFailure): Ex
                     },
                     {name},
                 ),
-                reason: certificate_reason(failure),
+                reason: get_certificate_reason(failure),
             };
     }
 }
 
 // Takes a message from Chromium.  Its other certificate errors are too rare or
 // too technical to explain.
-function certificate_reason({
+function get_certificate_reason({
     error,
     is_not_yet_valid = false,
 }: {
@@ -335,7 +335,7 @@ function certificate_reason({
     return Object.entries(reasons).find(([code]) => error.includes(code))?.[1];
 }
 
-function next_try_text(organization_id: string): string {
+function get_next_try_text(organization_id: string): string {
     const next_try = next_tries.get(organization_id);
     if (next_try === undefined) {
         return $t({defaultMessage: "Connecting…"});

@@ -11,7 +11,7 @@ type Program = {environment: NodeJS.ProcessEnv; executable_path: string};
 
 export async function write_autostart_entry(file_path: string, program: Program): Promise<void> {
     await fs.promises.mkdir(path.dirname(file_path), {recursive: true});
-    await fs.promises.writeFile(file_path, autostart_entry(program_path(program)));
+    await fs.promises.writeFile(file_path, build_autostart_entry(get_program_path(program)));
 }
 
 // An update gives the file of an AppImage a new name if the name contains the
@@ -35,29 +35,31 @@ export function update_autostart_entry(file_path: string, program: Program): voi
     if (find_app_image(program) === undefined && !APP_IMAGE_LINE.test(content)) {
         return;
     }
-    const new_content = content.replace(/^Exec=.*$/m, () => exec_line(program_path(program)));
+    const new_content = content.replace(/^Exec=.*$/m, () =>
+        build_exec_line(get_program_path(program)),
+    );
     if (new_content !== content) {
         fs.writeFileSync(file_path, new_content);
     }
 }
 
 // An AppImage runs from a temporary folder with another name each time.
-function program_path(program: Program): string {
+function get_program_path(program: Program): string {
     return find_app_image(program) ?? program.executable_path;
 }
 
 // Returns the content of a file that makes a Linux desktop start the program at
 // login.  See https://specifications.freedesktop.org/desktop-entry/latest/.
-export function autostart_entry(program_path: string): string {
+export function build_autostart_entry(program_path: string): string {
     return `[Desktop Entry]
 Type=Application
 Name=Zulip
-${exec_line(program_path)}
+${build_exec_line(program_path)}
 X-GNOME-Autostart-enabled=true
 `;
 }
 
-function exec_line(program_path: string): string {
+function build_exec_line(program_path: string): string {
     const quoted_path = program_path
         .replaceAll(/["$\\`]/g, String.raw`\$&`)
         // The file format has a second layer of escaping.

@@ -2,7 +2,7 @@ import path from "node:path";
 
 import {BrowserWindow, type WebContents, app, nativeTheme, session} from "electron/main";
 
-import {background_color} from "./background_color.ts";
+import {get_background_color} from "./background_color.ts";
 import {open_in_browser} from "./external_browser.ts";
 import {set_permission_policy} from "./permissions.ts";
 import type {SettingsStore} from "./settings_store.ts";
@@ -23,7 +23,7 @@ export function create_shell_window(settings: SettingsStore): BrowserWindow {
         minWidth: 500,
         minHeight: 400,
         show: false,
-        backgroundColor: background_color("window", settings.current),
+        backgroundColor: get_background_color("window", settings.current),
         webPreferences: {
             preload: path.join(import.meta.dirname, "../preload/shell.cjs"),
             // An organization's page can cover all of the shell.  Chromium would
@@ -45,7 +45,7 @@ export function create_shell_window(settings: SettingsStore): BrowserWindow {
 
 function follow_theme(window: BrowserWindow, settings: SettingsStore): void {
     const update = (): void => {
-        window.setBackgroundColor(background_color("window", settings.current));
+        window.setBackgroundColor(get_background_color("window", settings.current));
     };
     settings.on("change", update);
     nativeTheme.on("updated", update);
