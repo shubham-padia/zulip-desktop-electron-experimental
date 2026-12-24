@@ -73,6 +73,21 @@ test("only downloads the organization's own uploaded files", () => {
     }
 });
 
+test("knows the links that only the page itself can open", () => {
+    const cases = {
+        "https://example.com/": true,
+        "mailto:someone@example.com": true,
+        "vscode://file/etc/passwd": true,
+        "about:blank": false,
+        "blob:https://chat.example.com/0b9cd6e8": false,
+        "data:text/html,hello": false,
+        "": false,
+    };
+    for (const [link, is_expected] of Object.entries(cases)) {
+        assert.equal(links.can_open_elsewhere(link), is_expected, link);
+    }
+});
+
 test("recognizes links to a view of the web app", () => {
     const cases = {
         "https://chat.example.com/#narrow/channel/1-general/near/5": true,

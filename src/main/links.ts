@@ -134,6 +134,15 @@ export function get_action_for_new_window({
         : "open_in_browser";
 }
 
+// These only have a meaning inside the page that made them.
+const PROTOCOLS_OF_PAGE = new Set(["about:", "blob:", "data:"]);
+
+// Whether a link can mean something in the browser.
+export function can_open_elsewhere(target_url: string): boolean {
+    const target = URL.parse(target_url);
+    return target !== null && !PROTOCOLS_OF_PAGE.has(target.protocol);
+}
+
 export function is_uploaded_file(organization_url: string, target_url: string): boolean {
     const target = parse_own_url(organization_url, target_url);
     return target?.pathname.startsWith("/user_uploads/") === true;

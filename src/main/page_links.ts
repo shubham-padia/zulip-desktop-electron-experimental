@@ -93,6 +93,9 @@ export class PageLinks {
     }
 
     #open_link(url: string): void {
+        if (!links.can_open_elsewhere(url)) {
+            return;
+        }
         // Zulip's login page opens a link without a click, so this cannot ask
         // for one. The page may have loaded slowly, and says that the user has
         // to go on in the browser.
