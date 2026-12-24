@@ -87,7 +87,7 @@ function report_incomplete_reset(errors: unknown[]): void {
     }
 }
 
-// The answer decides which address the app adds.
+// Nobody else on the network may choose what the app gets from a server.
 const fetch_from_server: Fetch = async (url, options) =>
     secure_fetch((request_options) => net.request(request_options), url, options);
 
@@ -168,7 +168,7 @@ async function run_app(): Promise<void> {
     const icons = new OrganizationIcons({
         directory: icons_directory,
         organizations,
-        fetch: async (url, options) => net.fetch(url, options),
+        fetch: fetch_from_server,
     });
     const pages = new OrganizationPages(window, organizations, settings);
     window_visibility.handle_closing(window, pages, settings);
