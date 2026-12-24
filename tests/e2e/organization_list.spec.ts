@@ -171,6 +171,18 @@ test("the page gets the keyboard for its notification settings", async ({app, sh
     await expect.poll(focus_count).toBe(1);
 });
 
+test("the shortcut for the menu on macOS doesn't open the organization", async ({shell}) => {
+    test.skip(process.platform !== "darwin", "only macOS has this shortcut");
+    const second_button = shell.getByRole("button", {name: "Second"});
+    await second_button.press("Control+Enter");
+    // The answer comes after those to all earlier requests.
+    await shell.evaluate(async () => desktop_app.get_state());
+    await expect(second_button).not.toHaveAttribute("aria-current", "page");
+
+    await second_button.press("Enter");
+    await expect(second_button).toHaveAttribute("aria-current", "page");
+});
+
 test("a page that cannot load has no notification settings", async ({app, shell, servers}) => {
     const page = await wait_for_page(app, servers[0]!.url);
     servers[0]!.status = 503;

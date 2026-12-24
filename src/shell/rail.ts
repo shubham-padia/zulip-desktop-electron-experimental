@@ -260,7 +260,7 @@ function organization_button(
             start_press(event, organization, {organizations, move});
         }}
         @click=${(event: MouseEvent) => {
-            if (!is_end_of_drag(event)) {
+            if (!is_end_of_drag(event) && !is_menu_shortcut(event)) {
                 run(desktop_app.set_active_organization({organization_id}));
             }
         }}
@@ -292,6 +292,11 @@ async function open_menu(
     if (button !== -1) {
         await desktop_app.focus_page();
     }
+}
+
+// On macOS, Control+Return opens the menu.  The button gets a click from it too.
+function is_menu_shortcut({ctrlKey}: MouseEvent): boolean {
+    return platform() === "macos" && ctrlKey;
 }
 
 function move_with_key(event: KeyboardEvent, organization: OrganizationSummary): void {
