@@ -111,3 +111,17 @@ Downloaded updates are in the cache folder of the system.
 
 Administrators have their own file. See
 [managed installations](managed-installations.md).
+
+## People who come from zulip-desktop
+
+This app takes the place of zulip-desktop, and uses the same `userData` folder.
+
+- The first start copies the organizations, the settings and the position of the
+  window. Later starts don't, whatever people do in zulip-desktop.
+- Logins, drafts and the size of the text stay, because the session is the same.
+  But Chromium drops the logins that version 5.10.5 or older saved, so these
+  people log in again. The same happens when they update zulip-desktop itself.
+- If zulip-desktop is still open, this app shows that window and ends.
+- People can go back. zulip-desktop then has the organizations and settings from
+  before. Version 5.12.2 and later keep the logins, and 5.11.1 loses them.
+- If the app can't read an old file, it tells the user once.
