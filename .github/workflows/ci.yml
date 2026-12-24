@@ -1,9 +1,8 @@
-name: CI
+name: Repeat
 
 on:
   push:
-    branches: [main, "work/**"]
-  pull_request: {}
+    branches: [work/zulip-tests-repeat]
 
 permissions: {}
 
@@ -22,7 +21,7 @@ jobs:
       # Without -noreset, the screen goes away for a moment when no program uses
       # it, and the next one cannot start.
       WITH_SCREEN: xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24 -noreset"
-    timeout-minutes: 20
+    timeout-minutes: 100
     permissions:
       contents: read
     steps:
@@ -37,9 +36,6 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: node --run lint
-      # Some lines only run on one system, so the list of files is for Linux.
-      - run: node --run ${{ runner.os == 'Linux' && 'test-coverage' || 'test' }}
       # Otherwise, the first tests would all try to download it.
       - run: pnpm exec install-electron
       # Ubuntu blocks the user namespaces that Chromium's sandbox needs.
@@ -48,20 +44,11 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Run end-to-end tests
-        run: ${{ runner.os == 'Linux' && env.WITH_SCREEN || '' }} node --run test-e2e
-      - name: Show the window under Wayland
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends weston
-          node --run test-wayland
-      - name: Check that the keyboard reaches the page
-        if: runner.os != 'macOS'
-        run: |
-          ${{ runner.os == 'Linux' && 'sudo apt-get update && sudo apt-get install --yes xdotool' || '' }}
-          ${{ runner.os == 'Linux' && env.WITH_SCREEN || '' }} node --run test-keyboard
-      - name: Package the app and start it
-        run: ${{ runner.os == 'Linux' && env.WITH_SCREEN || '' }} node --run test-package
+        run: ${{ runner.os == 'Linux' && env.WITH_SCREEN || '' }} node --run test-e2e -- --trace off --repeat-each ${{ runner.os == 'Windows' && 4 || 6 }}
+      - name: Repeat the test with real keys
+        if: always()
+        shell: bash
+        run: for i in 1 2 3 4 5; do ${{ runner.os == 'Linux' && env.WITH_SCREEN || '' }} node --run test-keyboard -- --trace off || touch failed; done; test ! -e failed
       # What the app showed when an end-to-end test failed.
       - name: Keep the screenshots
         if: failure()
@@ -71,21 +58,3 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
 
-  commits:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Check the commit messages
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-        run: |
-          pipx run --spec gitlint-core==0.19.1 --pip-args=sh==1.14.3 gitlint \
-            --commits "$BASE..HEAD"
