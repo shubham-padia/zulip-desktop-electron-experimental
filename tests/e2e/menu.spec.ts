@@ -60,6 +60,46 @@ async function active_organization_id(shell: Page): Promise<string | null> {
     return shell.evaluate(async () => (await desktop_app.get_state()).active_organization_id);
 }
 
+test("has the shortcuts that people know from zulip-desktop", async ({app}) => {
+    const is_macos = process.platform === "darwin";
+    await wait_for_open_page(app);
+    const shortcuts = await app.evaluate(({Menu}) => {
+        const found: Record<string, string[]> = {};
+        const items = Menu.getApplicationMenu()!.items.flatMap((menu) => menu.submenu?.items ?? []);
+        for (const {label, accelerator} of items) {
+            if (accelerator) {
+                (found[label] ??= []).push(accelerator);
+            }
+        }
+        return found;
+    });
+    // Electron chooses the others.
+    expect(shortcuts).toMatchObject({
+        "Add organization": ["CommandOrControl+Shift+N"],
+        "Do not disturb": ["CommandOrControl+Shift+M"],
+        "App settings": ["CommandOrControl+,"],
+        "Keyboard shortcuts": ["CommandOrControl+Shift+K"],
+        "Copy Zulip URL": ["CommandOrControl+Shift+C"],
+        Quit: ["CommandOrControl+Q"],
+        Reload: ["CommandOrControl+R"],
+        "Hard reload": ["CommandOrControl+Shift+R", "F5"],
+        "Zoom in": ["CommandOrControl+=", "CommandOrControl+Plus", "CommandOrControl+numadd"],
+        "Zoom out": ["CommandOrControl+-", "CommandOrControl+numsub"],
+        "Actual size": ["CommandOrControl+0", "CommandOrControl+num0"],
+        "Show organization list": ["CommandOrControl+Shift+S"],
+        F6: ["F6"],
+        Back: [is_macos ? "Command+Left" : "Alt+Left"],
+        Forward: [is_macos ? "Command+Right" : "Alt+Right"],
+        First: ["CommandOrControl+1"],
+        Second: ["CommandOrControl+2"],
+        Third: ["CommandOrControl+3"],
+        "Switch to next organization": ["Ctrl+Tab"],
+        "Switch to previous organization": ["Ctrl+Shift+Tab"],
+        "Toggle DevTools for Zulip app": [is_macos ? "Alt+Command+I" : "Ctrl+Shift+I"],
+        "Toggle DevTools for active tab": [is_macos ? "Alt+Command+U" : "Ctrl+Shift+U"],
+    });
+});
+
 test("a hard reload leaves the page of a finished sign-up", async ({app, servers}) => {
     const {url} = servers[0]!;
     const page = await wait_for_page(app, url);
