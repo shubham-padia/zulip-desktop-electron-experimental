@@ -38,6 +38,8 @@ test("loads the other pages in order, without waiting for each other", () => {
     }
     queue.load_others();
     assert.deepEqual(started, ["a", "b", "c"]);
+    queue.load_others();
+    assert.deepEqual(started, ["a", "b", "c"]);
 });
 
 test("starts no other page before the one that the user is waiting for", async () => {
