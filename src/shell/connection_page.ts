@@ -72,9 +72,9 @@ export function loading_page(organization: OrganizationSummary): TemplateResult 
     const {organization_id, name} = organization;
     const is_slow = usual_loading_time_left(organization) === 0;
     const slow_text = is_slow ? $t({defaultMessage: "This is taking longer than usual."}) : nothing;
-    return html`<main class="page is-loading">
+    return html`<main class="page is-loading" aria-labelledby="loading-title">
         ${icon("loader-circle", {is_spinning: true})}
-        <p>${$t({defaultMessage: "Loading {name}"}, {name: isolate(name)})}</p>
+        <p id="loading-title">${$t({defaultMessage: "Loading {name}"}, {name: isolate(name)})}</p>
         <div class="slow-loading">
             <p role="status">${slow_text}</p>
             ${

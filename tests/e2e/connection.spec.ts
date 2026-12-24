@@ -212,6 +212,7 @@ test("says which organization is loading", async ({app, shell, start_server}) =>
     server.page_gate = answer.promise;
     await add_organization(shell, server.url);
     await expect(shell.getByRole("main")).toHaveText(/^\s*Loading .*Slow/u);
+    await expect(shell.getByRole("main")).toHaveAccessibleName(/^Loading .*Slow/u);
 
     answer.resolve(undefined);
     await wait_for_shown_page(app, server.url);
