@@ -462,12 +462,14 @@ export class OrganizationPages extends EventEmitter<{
             possible_organizations.some((organization) =>
                 had_same_address(organization, from_organization),
             );
+        const possible_ids = possible_organizations.map(({organization_id}) => organization_id);
+        const logged_in_ids = possible_ids.filter(
+            (organization_id) => this.get(organization_id)?.is_logged_out !== true,
+        );
         const organization = is_same_server
             ? from_organization
             : this.#organizations.get(
-                  this.last_used(
-                      possible_organizations.map(({organization_id}) => organization_id),
-                  ) ?? null,
+                  this.last_used(logged_in_ids.length > 0 ? logged_in_ids : possible_ids) ?? null,
               );
         if (organization === undefined) {
             return false;
