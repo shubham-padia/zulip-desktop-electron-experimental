@@ -28,24 +28,24 @@ import {RateLimiter} from "./rate_limiter.ts";
 import {secure_fetch} from "./secure_fetch.ts";
 import type {SettingsStore} from "./settings_store.ts";
 
-const JUST_LEFT_MILLISECONDS = 10_000;
+const JUST_LEFT_MS = 10_000;
 
 // A page that closed itself may do so again at once.
-const TIME_BEFORE_REOPENING_MILLISECONDS = 5000;
+const TIME_BEFORE_REOPENING_MS = 5000;
 
 // A page can send its name as often as it likes, and the app shows it in many
 // places.
-const TIME_BETWEEN_NAMES_MILLISECONDS = 3000;
+const TIME_BETWEEN_NAMES_MS = 3000;
 
 // Saving a draft takes a few milliseconds, but a page can hang.
-const UNLOAD_LIMIT_MILLISECONDS = 1000;
+const UNLOAD_LIMIT_MS = 1000;
 
 // Windows lets an app take five seconds before it offers to end it by force.
-const SAVE_MILLISECONDS = 500;
+const SAVE_MS = 500;
 
 // How long the other pages wait for the one on screen.  Their notifications wait
 // too.
-const MAXIMUM_WAIT_MILLISECONDS = 5000;
+const MAX_WAIT_MS = 5000;
 
 // Keeps one page for each organization in the store, and shows the page of the
 // active one in the area that the shell leaves free.
@@ -66,7 +66,7 @@ export class OrganizationPages extends EventEmitter<{
     readonly #idle_monitor = new IdleMonitor();
     readonly #pages = new Map<string, OrganizationPage>();
     readonly #load_queue = new LoadQueue({
-        maximum_wait_milliseconds: MAXIMUM_WAIT_MILLISECONDS,
+        maximum_wait_milliseconds: MAX_WAIT_MS,
     });
     // The IDs of the organizations whose page has closed itself.  They get a new
     // one after a while.
@@ -241,13 +241,13 @@ export class OrganizationPages extends EventEmitter<{
         for (const page of pages) {
             page.start_unloading();
         }
-        pause(SAVE_MILLISECONDS);
+        pause(SAVE_MS);
         // Otherwise, Chromium keeps what the pages saved in memory for some
         // seconds before it writes it to the disk.
         for (const session of sessions) {
             session.flushStorageData();
         }
-        pause(SAVE_MILLISECONDS);
+        pause(SAVE_MS);
     }
 
     // For when the app does not quit after all.
@@ -290,7 +290,7 @@ export class OrganizationPages extends EventEmitter<{
         this.#pages.clear();
         await Promise.race([
             Promise.all(pages.map(async (page) => page.unload_and_close())),
-            setTimeout(UNLOAD_LIMIT_MILLISECONDS),
+            setTimeout(UNLOAD_LIMIT_MS),
         ]);
         for (const {view} of pages) {
             this.#window.contentView.removeChildView(view);
@@ -364,7 +364,7 @@ export class OrganizationPages extends EventEmitter<{
         page.on("outdated", () => {
             refresher.refresh();
         });
-        const name_limiter = new RateLimiter(TIME_BETWEEN_NAMES_MILLISECONDS);
+        const name_limiter = new RateLimiter(TIME_BETWEEN_NAMES_MS);
         page.on("user", (user) => {
             name_limiter.run(() => {
                 this.#organizations.set_user(organization_id, user);
@@ -434,7 +434,7 @@ export class OrganizationPages extends EventEmitter<{
     }
 
     async #reopen_page_later(organization_id: string): Promise<void> {
-        await setTimeout(TIME_BEFORE_REOPENING_MILLISECONDS);
+        await setTimeout(TIME_BEFORE_REOPENING_MS);
         this.#closed_ids.delete(organization_id);
         this.#update();
         this.emit("change");
@@ -494,7 +494,7 @@ export class OrganizationPages extends EventEmitter<{
     // else in the meantime.
     #was_just_in_use(page: OrganizationPage): boolean {
         const left_at = this.#left_at.get(page) ?? -Infinity;
-        return this.#is_in_use(page) || performance.now() - left_at < JUST_LEFT_MILLISECONDS;
+        return this.#is_in_use(page) || performance.now() - left_at < JUST_LEFT_MS;
     }
 
     #hide(page: OrganizationPage): void {

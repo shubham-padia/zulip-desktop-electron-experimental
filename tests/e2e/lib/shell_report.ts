@@ -1,6 +1,6 @@
 import type {ElectronApplication, Page} from "@playwright/test";
 
-const ANSWER_MILLISECONDS = 5000;
+const ANSWER_MS = 5000;
 
 // Says what the app was doing, for a test whose shell stays empty.
 export async function shell_report(app: ElectronApplication, shell: Page): Promise<string> {
@@ -34,7 +34,7 @@ async function answer_of(question: Promise<unknown>): Promise<unknown> {
     const {promise: no_answer, resolve} = Promise.withResolvers<string>();
     const timer = setTimeout(() => {
         resolve("No answer");
-    }, ANSWER_MILLISECONDS);
+    }, ANSWER_MS);
     try {
         return await Promise.race([question, no_answer]);
     } catch (error) {

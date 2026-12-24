@@ -6,7 +6,7 @@ import {pause} from "./pause.ts";
 // What Windows answers while another program has one of the files open.
 const LOCKED_CODES = new Set(["EACCES", "EBUSY", "EPERM"]);
 // Together 630 milliseconds.
-const PAUSES_MILLISECONDS = [10, 20, 40, 80, 160, 320];
+const PAUSES_MS = [10, 20, 40, 80, 160, 320];
 
 // Gives a file the name of another one, which it replaces.  On Windows, virus
 // scanners and search tools open a file for a moment when it changes, and
@@ -16,7 +16,7 @@ export function replace_file(
     target_path: string,
     platform: NodeJS.Platform = process.platform,
 ): void {
-    const pauses = platform === "win32" ? PAUSES_MILLISECONDS : [];
+    const pauses = platform === "win32" ? PAUSES_MS : [];
     for (const milliseconds of pauses) {
         try {
             fs.renameSync(source_path, target_path);

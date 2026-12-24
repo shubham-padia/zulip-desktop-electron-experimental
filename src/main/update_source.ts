@@ -9,9 +9,9 @@ import type {UpdateSource} from "./updater.ts";
 import {is_app_writable} from "./writable_app.ts";
 
 // A slow download goes on as long as it makes progress.
-const SILENCE_LIMIT_MILLISECONDS = 5 * 60 * 1000;
+const SILENCE_LIMIT_MS = 5 * 60 * 1000;
 // On Windows, electron-updater does not report the progress of the largest file.
-const WINDOWS_DOWNLOAD_LIMIT_MILLISECONDS = 2 * 60 * 60 * 1000;
+const WINDOWS_DOWNLOAD_LIMIT_MS = 2 * 60 * 60 * 1000;
 
 type ListenerMethod = ((event: "download-progress", listener: () => void) => unknown) &
     ((event: "error", listener: (error: Error) => void) => unknown);
@@ -114,7 +114,7 @@ export function make_update_source({
         can_replace_app,
         async find_update({include_beta_versions}) {
             auto_updater.allowPrerelease = include_beta_versions;
-            const result = await limit_silence(SILENCE_LIMIT_MILLISECONDS, async () =>
+            const result = await limit_silence(SILENCE_LIMIT_MS, async () =>
                 auto_updater.checkForUpdates(),
             );
             return result?.isUpdateAvailable ? {version: result.updateInfo.version} : undefined;
@@ -125,10 +125,7 @@ export function make_update_source({
                 throw new Error(`${path.dirname(app_image_path)} is read-only.`);
             }
             auto_updater.autoInstallOnAppQuit = true;
-            const limit =
-                platform === "win32"
-                    ? WINDOWS_DOWNLOAD_LIMIT_MILLISECONDS
-                    : SILENCE_LIMIT_MILLISECONDS;
+            const limit = platform === "win32" ? WINDOWS_DOWNLOAD_LIMIT_MS : SILENCE_LIMIT_MS;
             await limit_silence(limit, async () => {
                 const download = auto_updater.downloadUpdate();
                 await (platform === "darwin" ? wait_for_squirrel(squirrel, download) : download);

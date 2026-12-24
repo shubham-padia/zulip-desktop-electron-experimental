@@ -7,7 +7,7 @@ import type {IdleState} from "../shared/organization_ipc.ts";
 // The Zulip web app uses the same limit when it runs in a browser.
 const IDLE_THRESHOLD_SECONDS = 5 * 60;
 
-const CHECK_INTERVAL_MILLISECONDS = 15_000;
+const CHECK_INTERVAL_MS = 15_000;
 
 // Follows whether somebody is using the computer, in any app.  Emits "change"
 // after each check.
@@ -20,7 +20,7 @@ export class IdleMonitor extends EventEmitter<{change: []}> {
         this.#check();
         setInterval(() => {
             this.#check();
-        }, CHECK_INTERVAL_MILLISECONDS);
+        }, CHECK_INTERVAL_MS);
         powerMonitor.on("lock-screen", () => {
             this.#is_locked = true;
             this.#check();

@@ -5,8 +5,8 @@ import {open_in_browser} from "./external_browser.ts";
 import * as links from "./links.ts";
 
 // How many links a page can open in this time.
-const MAXIMUM_LINKS = 5;
-const LINK_INTERVAL_MILLISECONDS = 10_000;
+const MAX_LINKS = 5;
+const LINK_INTERVAL_MS = 10_000;
 
 // Decides what happens to the links that the page of an organization opens.
 export class PageLinks {
@@ -14,7 +14,7 @@ export class PageLinks {
     readonly #organization_url: string;
     readonly #is_in_use: () => boolean;
     readonly #open_in_app: (url: string) => boolean;
-    readonly #limiter = new BurstLimiter(MAXIMUM_LINKS, LINK_INTERVAL_MILLISECONDS);
+    readonly #limiter = new BurstLimiter(MAX_LINKS, LINK_INTERVAL_MS);
     // What the login page wanted to open while the user was elsewhere.
     #waiting_login_link: string | undefined;
     // Whether the user has done anything since the page last opened such a link.

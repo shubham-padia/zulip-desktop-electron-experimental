@@ -9,18 +9,18 @@ import {read_response} from "./read_response.ts";
 import {replace_file} from "./replace_file.ts";
 import type {Fetch} from "./server_settings.ts";
 
-const MAXIMUM_BYTES = 5 * 1024 * 1024;
+const MAX_BYTES = 5 * 1024 * 1024;
 
 // Zulip makes icons of 100 pixels.  In memory, a picture has four bytes for each
 // pixel, so a small file could take gigabytes.
-const MAXIMUM_SIDE_PIXELS = 2048;
+const MAX_SIDE_PIXELS = 2048;
 // The signature of a PNG, then the length 13 and the name IHDR.  The width and
 // the height follow.
 const PNG_START = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
 
-const TIMEOUT_MILLISECONDS = 30_000;
-const PREVIEW_TIMEOUT_MILLISECONDS = 500;
-const TIME_BETWEEN_TRIES_MILLISECONDS = 5 * 60 * 1000;
+const TIMEOUT_MS = 30_000;
+const PREVIEW_TIMEOUT_MS = 500;
+const TIME_BETWEEN_TRIES_MS = 5 * 60 * 1000;
 
 // Keeps a copy of each organization's icon, so that the list looks the same
 // while a server is down.  The shell never loads anything from a server.
@@ -63,10 +63,7 @@ export class OrganizationIcons extends EventEmitter<{change: []}> {
     // because the icon is only decoration.
     async fetch_file_name(icon_url: string | null): Promise<string | null> {
         if (icon_url !== null && !this.#file_names.has(icon_url)) {
-            await Promise.race([
-                this.#fetch_icon(icon_url),
-                setTimeout(PREVIEW_TIMEOUT_MILLISECONDS),
-            ]);
+            await Promise.race([this.#fetch_icon(icon_url), setTimeout(PREVIEW_TIMEOUT_MS)]);
         }
         return this.file_name(icon_url);
     }
@@ -83,7 +80,7 @@ export class OrganizationIcons extends EventEmitter<{change: []}> {
                 icon_url !== null &&
                 !this.#file_names.has(icon_url) &&
                 performance.now() - (this.#request_times.get(icon_url) ?? -Infinity) >=
-                    TIME_BETWEEN_TRIES_MILLISECONDS
+                    TIME_BETWEEN_TRIES_MS
             ) {
                 this.#request_times.set(icon_url, performance.now());
                 void this.#fetch_icon(icon_url);
@@ -128,12 +125,12 @@ export class OrganizationIcons extends EventEmitter<{change: []}> {
     async #fetch_icon(icon_url: string): Promise<void> {
         try {
             const response = await this.#fetch(icon_url, {
-                signal: AbortSignal.timeout(TIMEOUT_MILLISECONDS),
+                signal: AbortSignal.timeout(TIMEOUT_MS),
             });
             if (!response.ok) {
                 throw new Error(`Got ${response.status}.`);
             }
-            const content = await read_response(response, MAXIMUM_BYTES);
+            const content = await read_response(response, MAX_BYTES);
             if (content === "too_large") {
                 throw new Error("The icon is too large.");
             }
@@ -168,7 +165,7 @@ function is_small_png(content: Uint8Array): boolean {
     }
     const width = start.readUInt32BE(PNG_START.length);
     const height = start.readUInt32BE(PNG_START.length + 4);
-    return Math.max(width, height) <= MAXIMUM_SIDE_PIXELS;
+    return Math.max(width, height) <= MAX_SIDE_PIXELS;
 }
 
 function get_copy_name(icon_url: string): string {

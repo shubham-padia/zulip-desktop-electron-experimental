@@ -14,7 +14,7 @@ import {fetch_server_settings} from "./server_settings.ts";
 const ERR_ABORTED = -3;
 
 // A page that has run for this long works.
-const STABLE_AFTER_MILLISECONDS = 60_000;
+const STABLE_AFTER_MS = 60_000;
 
 type PageEvents = {
     "did-navigate": [event: unknown, url: string, http_status: number];
@@ -167,7 +167,7 @@ export class PageConnection extends EventEmitter<{
                 this.#stable_timer = setTimeout(() => {
                     this.#failed_attempts = 0;
                     this.#crashed_url = undefined;
-                }, STABLE_AFTER_MILLISECONDS);
+                }, STABLE_AFTER_MS);
                 this.#set_connection({status: "ready"});
                 if (this.#has_failed) {
                     this.#has_failed = false;

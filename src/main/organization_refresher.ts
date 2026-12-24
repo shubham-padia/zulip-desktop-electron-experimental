@@ -7,7 +7,7 @@ import {type Fetch, fetch_server_settings} from "./server_settings.ts";
 
 // A page can ask for this as often as it likes, but must not keep the disk or
 // its server busy.
-const TIME_BETWEEN_REFRESHES_MILLISECONDS = 3000;
+const TIME_BETWEEN_REFRESHES_MS = 3000;
 
 // Follows changes to the name, icon, version and address of one organization.
 export class OrganizationRefresher {
@@ -15,7 +15,7 @@ export class OrganizationRefresher {
     readonly #organizations: OrganizationStore;
     readonly #fetch: Fetch;
     readonly #may_move: () => boolean;
-    readonly #limiter = new RateLimiter(TIME_BETWEEN_REFRESHES_MILLISECONDS);
+    readonly #limiter = new RateLimiter(TIME_BETWEEN_REFRESHES_MS);
     // Two addresses can name each other, so follow only one move until the next
     // start.
     #has_moved = false;

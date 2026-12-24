@@ -14,7 +14,7 @@ const history_schema = z.object({
 type History = z.infer<typeof history_schema>;
 
 // The first attempt can also fail because the computer shut down.
-const MAXIMUM_ATTEMPT_COUNT = 2;
+const MAX_ATTEMPT_COUNT = 2;
 
 // Remembers what happened to an update when the app quit, because nothing
 // tells the app that an installer failed.
@@ -30,7 +30,7 @@ export class UpdateHistory {
 
     // Only makes sense for a version that is newer than the app.
     has_failed(version: string): boolean {
-        return this.#read(version).attempt_count >= MAXIMUM_ATTEMPT_COUNT;
+        return this.#read(version).attempt_count >= MAX_ATTEMPT_COUNT;
     }
 
     was_announced(version: string): boolean {
@@ -44,7 +44,7 @@ export class UpdateHistory {
 
     // For an attempt that failed before the app could quit.
     record_failure(version: string): void {
-        this.#write({version, attempt_count: MAXIMUM_ATTEMPT_COUNT, was_announced: true});
+        this.#write({version, attempt_count: MAX_ATTEMPT_COUNT, was_announced: true});
     }
 
     record_announcement(version: string): void {

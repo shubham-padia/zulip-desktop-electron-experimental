@@ -48,10 +48,10 @@ const response_schema = z.pipe(
     }),
 );
 
-const TIMEOUT_MILLISECONDS = 30_000;
+const TIMEOUT_MS = 30_000;
 
 // A real answer has a few kilobytes.
-const MAXIMUM_BYTES = 1024 * 1024;
+const MAX_BYTES = 1024 * 1024;
 
 // The app fetches this address, so it must not name a file on this computer.
 function parse_icon_address(address: string, server_url: string): string | null {
@@ -83,14 +83,14 @@ export async function fetch_server_settings(
             // earlier one to the same address, which may be stuck.
             cache: "no-store",
             signal: AbortSignal.any([
-                AbortSignal.timeout(TIMEOUT_MILLISECONDS),
+                AbortSignal.timeout(TIMEOUT_MS),
                 ...(abort_signal ? [abort_signal] : []),
             ]),
         });
         if (response.status >= 500) {
             return {status: "server_error", http_status: response.status};
         }
-        const content = await read_response(response, MAXIMUM_BYTES);
+        const content = await read_response(response, MAX_BYTES);
         if (content === "too_large") {
             return {status: "not_zulip"};
         }

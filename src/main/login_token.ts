@@ -4,7 +4,7 @@ import {type WebContents, clipboard} from "electron/main";
 
 import {decrypt_token} from "./encrypted_token.ts";
 
-const CHECK_INTERVAL_MILLISECONDS = 1000;
+const CHECK_INTERVAL_MS = 1000;
 
 // Waits until the user has logged in with the browser and copied the token for
 // this key from there.  Returns undefined if the page goes away first.
@@ -22,7 +22,7 @@ export async function wait_for_login_token(
                 return token;
             }
         }
-        await setTimeout(CHECK_INTERVAL_MILLISECONDS);
+        await setTimeout(CHECK_INTERVAL_MS);
     }
     return undefined;
 }

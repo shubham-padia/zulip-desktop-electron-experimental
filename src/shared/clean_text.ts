@@ -1,5 +1,5 @@
 // Zulip allows names of 40 characters.  Another server could send megabytes.
-const MAXIMUM_TEXT_LENGTH = 100;
+const MAX_TEXT_LENGTH = 100;
 
 // These start a new line, or change the direction of all text after them, also
 // outside the name.  Names in Arabic or Hebrew do not need them.
@@ -16,7 +16,7 @@ export function clean_text(text: string): string | undefined {
     const short_text = text
         .replaceAll(CHARACTERS_THAT_CHANGE_OTHER_TEXT, "")
         .trim()
-        .slice(0, MAXIMUM_TEXT_LENGTH)
+        .slice(0, MAX_TEXT_LENGTH)
         // This is half of an emoji.
         .replace(/\p{Surrogate}$/u, "");
     return ONLY_INVISIBLE_CHARACTERS.test(short_text) ? undefined : short_text;

@@ -8,7 +8,7 @@ import {
     fetch_server_settings,
 } from "./server_settings.ts";
 
-const MAXIMUM_WAIT_MILLISECONDS = 5000;
+const MAX_WAIT_MS = 5000;
 
 // The organizations that the administrator of the computer has chosen.  The
 // app adds them for the user, who has to keep at least one account on each.
@@ -53,7 +53,7 @@ export class ManagedOrganizations {
     // what is wrong.
     async add_missing(): Promise<void> {
         const missing_urls = [...this.#urls].filter((url) => !this.#is_added(url));
-        const signal = AbortSignal.timeout(MAXIMUM_WAIT_MILLISECONDS);
+        const signal = AbortSignal.timeout(MAX_WAIT_MS);
         // Ask all servers at once, but add them in the order of the file.
         const results = await Promise.all(
             missing_urls.map(async (url) => ({

@@ -18,12 +18,12 @@ import type {SettingsStore} from "./settings_store.ts";
 import {show_system_notification} from "./system_notifications.ts";
 
 // A page could start downloads without end while the user is elsewhere.
-const REFUSAL_INTERVAL_MILLISECONDS = 10_000;
+const REFUSAL_INTERVAL_MS = 10_000;
 
 // How many files a page can save in this time without a question.  Otherwise a
 // server could fill the folder with files, and some of them could be programs.
-const MAXIMUM_UNASKED_DOWNLOADS = 10;
-const UNASKED_INTERVAL_MILLISECONDS = 60_000;
+const MAX_UNASKED_DOWNLOADS = 10;
+const UNASKED_INTERVAL_MS = 60_000;
 
 // Saves the files that web pages download, and tells the user about them.
 export function handle_downloads(
@@ -43,7 +43,7 @@ export function handle_downloads(
     function may_save_unasked(contents: WebContents): boolean {
         const limiter =
             unasked_limiters.get(contents) ??
-            new BurstLimiter(MAXIMUM_UNASKED_DOWNLOADS, UNASKED_INTERVAL_MILLISECONDS);
+            new BurstLimiter(MAX_UNASKED_DOWNLOADS, UNASKED_INTERVAL_MS);
         unasked_limiters.set(contents, limiter);
         return limiter.try_next();
     }
@@ -51,8 +51,7 @@ export function handle_downloads(
     // The user may have clicked, and then left a slow server.
     function report_refusal(file_name: string, contents: WebContents): void {
         const is_reported_already =
-            performance.now() - (refused_at.get(contents) ?? -Infinity) <
-            REFUSAL_INTERVAL_MILLISECONDS;
+            performance.now() - (refused_at.get(contents) ?? -Infinity) < REFUSAL_INTERVAL_MS;
         if (!is_reported_already && may_notify(settings.current)) {
             refused_at.set(contents, performance.now());
             show_download_failure(file_name);

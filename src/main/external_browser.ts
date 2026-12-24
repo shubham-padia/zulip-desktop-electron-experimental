@@ -7,7 +7,7 @@ import {pathToFileURL} from "node:url";
 import {shell} from "electron/common";
 
 // Long enough for a browser to start and read the file.
-const REDIRECT_LIFETIME_MILLISECONDS = 60_000;
+const REDIRECT_LIFETIME_MS = 60_000;
 
 export async function open_in_browser(link: string): Promise<void> {
     const url = URL.parse(link);
@@ -37,7 +37,7 @@ async function open_url(url: URL): Promise<void> {
         const file_path = path.join(directory, "redirect.html");
         await fs.writeFile(file_path, build_redirect_page(url));
         await shell.openExternal(pathToFileURL(file_path).href);
-        await setTimeout(REDIRECT_LIFETIME_MILLISECONDS, undefined, {ref: false});
+        await setTimeout(REDIRECT_LIFETIME_MS, undefined, {ref: false});
     } finally {
         await fs.rm(directory, {recursive: true, force: true});
     }

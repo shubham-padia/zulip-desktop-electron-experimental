@@ -21,7 +21,7 @@ type Explanation = {
     reason?: string | undefined;
 };
 
-const LONGEST_USUAL_LOADING_MILLISECONDS = 15_000;
+const LONGEST_USUAL_LOADING_MS = 15_000;
 
 // These times are from `performance.now`, because the user can change the clock.
 // When the shell first drew each organization that is still loading.
@@ -62,7 +62,7 @@ function follow_loading(organizations: readonly OrganizationSummary[]): void {
 // How long until the page says that the organization is slow.
 export function get_usual_loading_time_left({organization_id}: OrganizationSummary): number {
     const since = loading_since.get(organization_id) ?? performance.now();
-    return Math.max(0, since + LONGEST_USUAL_LOADING_MILLISECONDS - performance.now());
+    return Math.max(0, since + LONGEST_USUAL_LOADING_MS - performance.now());
 }
 
 export function render_loading_page(organization: OrganizationSummary): TemplateResult {

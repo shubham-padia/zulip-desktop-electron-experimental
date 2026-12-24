@@ -7,13 +7,13 @@ const ZOOM_STEP = 0.5;
 // that.  It keeps counting after them, so the user would have to come back all
 // the way before the page changes again.
 const MINIMUM_ZOOM_LEVEL = -8;
-const MAXIMUM_ZOOM_LEVEL = 9;
+const MAX_ZOOM_LEVEL = 9;
 
 type Zoomable = Pick<WebContents, "getZoomLevel" | "setZoomLevel">;
 
 function change_zoom(contents: Zoomable, step: number): void {
     const level = contents.getZoomLevel() + step;
-    contents.setZoomLevel(Math.min(Math.max(level, MINIMUM_ZOOM_LEVEL), MAXIMUM_ZOOM_LEVEL));
+    contents.setZoomLevel(Math.min(Math.max(level, MINIMUM_ZOOM_LEVEL), MAX_ZOOM_LEVEL));
 }
 
 export function zoom_in(contents: Zoomable): void {

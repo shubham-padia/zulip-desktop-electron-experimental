@@ -8,7 +8,7 @@ const MAX_SIZE = 1_000_000;
 
 // The app logs far less than this when nothing is wrong.
 const MAX_LINES = 100;
-const INTERVAL_MILLISECONDS = 60_000;
+const INTERVAL_MS = 60_000;
 
 type LogConsole = Pick<Console, "error" | "log" | "warn">;
 
@@ -54,7 +54,7 @@ class LineLimiter {
     // Returns how many lines were left before this one.
     take_line(): number {
         const now = performance.now();
-        if (now - this.#started_at >= INTERVAL_MILLISECONDS) {
+        if (now - this.#started_at >= INTERVAL_MS) {
             this.#started_at = now;
             this.#line_count = 0;
         }

@@ -6,8 +6,8 @@ import {BurstLimiter} from "./burst_limiter.ts";
 
 // Showing a notification keeps the whole app busy, so a page that shows
 // thousands of them would stop the other organizations too.
-const MAXIMUM_NOTIFICATIONS = 60;
-const NOTIFICATION_INTERVAL_MILLISECONDS = 10_000;
+const MAX_NOTIFICATIONS = 60;
+const NOTIFICATION_INTERVAL_MS = 10_000;
 
 // Whether a page of this origin may use a permission, such as "notifications".
 type PermissionPolicy = (permission: string, origin: string) => boolean;
@@ -18,10 +18,7 @@ export function set_permission_policy(session: Session, is_allowed: PermissionPo
     session.setPermissionCheckHandler((_contents, permission, requesting_origin) =>
         is_allowed(permission, get_origin(requesting_origin)),
     );
-    const notification_limiter = new BurstLimiter(
-        MAXIMUM_NOTIFICATIONS,
-        NOTIFICATION_INTERVAL_MILLISECONDS,
-    );
+    const notification_limiter = new BurstLimiter(MAX_NOTIFICATIONS, NOTIFICATION_INTERVAL_MS);
     session.setPermissionRequestHandler((_contents, permission, callback, details) => {
         callback(
             is_allowed(permission, get_origin(details.requestingUrl)) &&

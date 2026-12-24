@@ -27,7 +27,7 @@ export type UpdateSource = {
 };
 
 // People keep the app open for weeks, so checking at startup is not enough.
-const CHECK_INTERVAL_MILLISECONDS = 6 * 60 * 60 * 1000;
+const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
 // Finds and downloads new versions of the app.  Emits "change" when the status
 // changes.
@@ -59,7 +59,7 @@ export class Updater extends EventEmitter<{change: []}> {
         });
         setInterval(() => {
             this.#check_automatically();
-        }, CHECK_INTERVAL_MILLISECONDS).unref();
+        }, CHECK_INTERVAL_MS).unref();
         this.#check_automatically();
     }
 
