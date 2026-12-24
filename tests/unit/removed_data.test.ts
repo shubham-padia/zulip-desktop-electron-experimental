@@ -65,6 +65,8 @@ test("deletes the data of a removed organization once", async (t) => {
     organizations.remove(organization_id);
     await setImmediate();
     assert.deepEqual(app.cleared_partitions, [session_partition]);
+    // Everything goes away, not only the data of this address.
+    assert.deepEqual(app.cleared_origins, [undefined]);
     assert.deepEqual(app.cleared_from_app, ["cache", "cookies"]);
 
     const next_app = run_app(new OrganizationStore(file), async () => undefined);

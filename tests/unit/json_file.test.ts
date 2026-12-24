@@ -169,6 +169,13 @@ test("keeps the old backup when the disk is full", (t) => {
     assert.deepEqual(file.read(), {name: "old"});
 });
 
+test("does not take a file that it cannot read for a missing one", (t) => {
+    const file = make_file(t);
+    // Nobody can read this like a file.
+    fs.mkdirSync(file.file_path, {recursive: true});
+    assert.throws(() => file.read(), /EISDIR/);
+});
+
 test("reads nothing if it cannot read the backup of a damaged file", (t) => {
     t.mock.method(console, "error", () => undefined);
     const file = make_file(t);

@@ -111,8 +111,8 @@ test("refuses anything but a small PNG", async (t) => {
     const jpeg = Buffer.from("ffd8ffc00011080064006403", "hex");
     for (const response of [
         new Response("<svg>", {headers: {"Content-Type": "image/svg+xml"}}),
-        new Response("Not found", {status: 404, headers}),
-        new Response(new Uint8Array(6 * 1024 * 1024), {headers}),
+        new Response(new Uint8Array(make_png("")), {status: 404, headers}),
+        new Response(new Uint8Array(make_png("a".repeat(6 * 1024 * 1024))), {headers}),
         new Response("<html>", {headers}),
         new Response(gif, {headers: {"Content-Type": "image/gif"}}),
         new Response(jpeg, {headers: {"Content-Type": "image/jpeg"}}),
