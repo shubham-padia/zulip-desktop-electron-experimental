@@ -472,10 +472,15 @@ function next_organization_items(context: MenuContext): MenuItemConstructorOptio
     ];
 }
 
-function show_organization({window, organizations}: MenuContext, organization_id: string): void {
+function show_organization(
+    {window, organizations, pages}: MenuContext,
+    organization_id: string,
+): void {
     organizations.set_active(organization_id);
     show_window(window);
     send_shell_command(window.webContents, "show_organization");
+    // It can be the one that is already open, while the rail has the keyboard.
+    pages.focus_active_page();
 }
 
 function help_items(): MenuItemConstructorOptions[] {

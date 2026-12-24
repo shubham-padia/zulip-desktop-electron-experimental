@@ -176,6 +176,20 @@ test("the settings get the focus after the user worked in an organization", asyn
     await expect(search).toBeFocused();
 });
 
+test("the page gets the keyboard after the shortcut of its organization", async ({
+    app,
+    servers,
+}) => {
+    await wait_for_shown_page(app, servers[0]!.url);
+    await wait_for_open_page(app);
+    await pretend_window_is_focused(app);
+    // The real window would tell again that it has the focus.
+    await record_window_shown(app);
+    const focus_calls = await record_focus_calls(app, servers[0]!.url);
+    await click_menu_item(app, "First");
+    expect(await focus_calls()).toBe(1);
+});
+
 test("the page gets the keyboard after a hard reload", async ({app, servers}) => {
     await wait_for_shown_page(app, servers[0]!.url);
     await pretend_window_is_focused(app);
