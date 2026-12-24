@@ -162,10 +162,10 @@ test("a name is visible and does not change the text around it", async () => {
     }
 });
 
-test("stops reading an answer that is too large", async () => {
+function make_large_body(): {body: ReadableStream; is_cancelled: () => boolean} {
     let chunks_left = 100;
     let is_cancelled = false;
-    const large_body = new ReadableStream({
+    const body = new ReadableStream({
         pull(controller) {
             controller.enqueue(new Uint8Array(100_000));
             chunks_left -= 1;
@@ -177,10 +177,25 @@ test("stops reading an answer that is too large", async () => {
             is_cancelled = true;
         },
     });
+    return {body, is_cancelled: () => is_cancelled};
+}
+
+test("stops reading an answer that is too large", async () => {
+    const {body, is_cancelled} = make_large_body();
     const result = await fetch_server_settings(
-        async () => new Response(large_body),
+        async () => new Response(body),
         "https://example.com",
     );
     assert.deepEqual(result, {status: "not_zulip"});
-    assert.equal(is_cancelled, true);
+    assert.equal(is_cancelled(), true);
+});
+
+test("does not wait for the rest of an error", async () => {
+    const {body, is_cancelled} = make_large_body();
+    const result = await fetch_server_settings(
+        async () => new Response(body, {status: 503}),
+        "https://example.com",
+    );
+    assert.deepEqual(result, {status: "server_error", http_status: 503});
+    assert.equal(is_cancelled(), true);
 });

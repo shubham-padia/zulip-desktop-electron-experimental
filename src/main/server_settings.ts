@@ -88,6 +88,8 @@ export async function fetch_server_settings(
             ]),
         });
         if (response.status >= 500) {
+            // Otherwise, the rest of the answer still arrives.
+            await response.body?.cancel();
             return {status: "server_error", http_status: response.status};
         }
         const content = await read_response(response, MAX_BYTES);
