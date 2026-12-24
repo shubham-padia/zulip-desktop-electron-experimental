@@ -27,9 +27,9 @@ pnpm exec electron-builder --publish=never
 ```
 
 On Linux, this also makes a snap, which needs `snapcraft`. Name one kind to make
-only that, such as `--linux deb`. The `origin` remote has to be a repository on
-GitHub, because the installed app looks for updates there. The options are in
-`electron-builder.yml`.
+only that, such as `--linux deb`. On Ubuntu, this kind needs the package
+`binutils`. The `origin` remote has to be a repository on GitHub, because the
+installed app looks for updates there. The options are in `electron-builder.yml`.
 
 After each change to the packaging, GitHub installs, starts and removes the app
 with both installers for Windows, and installs and removes the package for
