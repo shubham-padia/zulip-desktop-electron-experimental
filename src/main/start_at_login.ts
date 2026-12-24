@@ -6,7 +6,6 @@ import {app} from "electron/main";
 import * as autostart_entry from "./autostart_entry.ts";
 import type {SettingsStore} from "./settings_store.ts";
 
-// Starts the app when the user logs in to the computer, if they want that.
 export function start_at_login(settings: SettingsStore): void {
     // A development build would start without the code that it runs.
     if (!app.isPackaged) {

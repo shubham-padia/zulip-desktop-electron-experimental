@@ -35,7 +35,6 @@ export type ShellParts = {
     is_managed_configuration_damaged: boolean;
 };
 
-// Returns everything that the shell displays.
 export function build_shell_state(parts: ShellParts): ShellState {
     const {
         window,

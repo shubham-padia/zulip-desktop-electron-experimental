@@ -6,7 +6,6 @@ import type {SpellingLanguages} from "../shared/shell_ipc.ts";
 import type {SettingsStore} from "./settings_store.ts";
 import {choose_spelling_languages, get_default_spelling_languages} from "./spelling_languages.ts";
 
-// Underlines misspelled words in every session.
 export function check_spelling(settings: SettingsStore): void {
     const sessions = new Set<Session>();
 

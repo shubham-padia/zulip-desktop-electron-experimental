@@ -49,7 +49,6 @@ export async function ask_user(
     return place(response);
 }
 
-// Makes a function that shows a dialog on the window.
 export function make_message_dialog<Window extends {isVisible: () => boolean}>(
     window: Window,
     dialog: MessageBoxes<Window>,
@@ -72,7 +71,6 @@ export function make_message_dialog<Window extends {isVisible: () => boolean}>(
         );
 }
 
-// Resolves when the user looks at the window.
 export async function wait_for_focus(
     window: NodeJS.EventEmitter & {isFocused: () => boolean},
 ): Promise<void> {

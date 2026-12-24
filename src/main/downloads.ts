@@ -25,7 +25,6 @@ const REFUSAL_INTERVAL_MS = 10_000;
 const MAX_UNASKED_DOWNLOADS = 10;
 const UNASKED_INTERVAL_MS = 60_000;
 
-// Saves the files that web pages download, and tells the user about them.
 export function handle_downloads(
     settings: SettingsStore,
     find_organization: (

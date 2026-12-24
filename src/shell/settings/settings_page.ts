@@ -65,7 +65,6 @@ export function render_settings_page(state: ShellState): TemplateResult {
     </div>`;
 }
 
-// How many settings a search has found, for screen readers.
 export function get_search_announcement(state: ShellState): string {
     const query = settings_state.get_current_query().trim();
     if (query === "") {

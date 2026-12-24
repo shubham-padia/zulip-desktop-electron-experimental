@@ -12,8 +12,6 @@ import * as window_visibility from "./window_visibility.ts";
 
 const ICON_DIRECTORY = path.join(import.meta.dirname, "../../resources/tray");
 
-// Shows an icon in the menu bar of macOS, or next to the clock on Linux and
-// Windows.
 export function show_tray_icon(
     window: BrowserWindow,
     unread_total: UnreadTotal,
