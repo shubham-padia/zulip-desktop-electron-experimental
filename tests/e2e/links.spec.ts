@@ -191,6 +191,32 @@ test.describe("with two accounts on one server", () => {
         expect(first_page.url()).toBe(message_url(1));
         expect(await opened_links()).toEqual([]);
     });
+
+    test("a link opens in the account that is logged in", async ({app, shell, servers}) => {
+        const [other_server, server] = servers;
+        const opened_links = await stand_ins.record_opened_links(app);
+        const {first_page, second_page} = await page_helpers.wait_for_accounts(app, server!.url);
+        const message_url = `${server!.url}/#narrow/near/1`;
+
+        await open_organization(shell, "id-of-Example");
+        await first_page.goto(`${server!.url}/login/`);
+        await expect(shell.getByRole("button", {name: /not logged in/})).toBeVisible();
+        await open_organization(shell, "id-of-Other");
+        const other_page = await page_helpers.wait_for_shown_page(app, other_server!.url);
+        await open_link(other_page, message_url);
+        await second_page.waitForURL(message_url);
+        expect(await active_id(shell)).toBe(SECOND_ACCOUNT_ID);
+
+        // Without any login, the user can log in where they were last.
+        await second_page.goto(`${server!.url}/login/`);
+        await expect(shell.getByRole("button", {name: /not logged in/})).toHaveCount(2);
+        await open_organization(shell, "id-of-Example");
+        await open_organization(shell, "id-of-Other");
+        await page_helpers.wait_for_shown_page(app, other_server!.url);
+        await open_link(other_page, message_url);
+        await expect.poll(async () => active_id(shell)).toBe("id-of-Example");
+        expect(await opened_links()).toEqual([]);
+    });
 });
 
 const moving_test = test.extend({
