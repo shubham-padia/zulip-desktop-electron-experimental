@@ -9,50 +9,34 @@ import type {ShellState} from "../../shared/shell_ipc.ts";
 import {redraw} from "../redraw.ts";
 import * as requests from "../requests.ts";
 
+import * as proxy_draft from "./proxy_draft.ts";
+import {FIELD_NAMES, type FieldName, type ProxySettings} from "./proxy_draft.ts";
 import * as setting_rows from "./setting_rows.ts";
 import type {Row, Section} from "./setting_rows.ts";
 import * as settings_state from "./settings_state.ts";
 
-type ProxySettings = Pick<
-    Settings,
-    "proxy_mode" | "proxy_pac_url" | "proxy_rules" | "proxy_bypass_rules"
->;
-type FieldName = Exclude<keyof ProxySettings, "proxy_mode">;
-
-const FIELD_NAMES: readonly FieldName[] = ["proxy_pac_url", "proxy_rules", "proxy_bypass_rules"];
-
-// What the user has changed and not saved yet. A proxy that is only half
-// typed would cut the connection to every organization.
-let draft: Partial<ProxySettings> = {};
-// Why the main process has not accepted the draft.
-let unusable_field: UnusableProxyField | null = null;
-let is_saving = false;
-// The main process has accepted the draft, but it may not be on the disk yet.
-let is_save_expected = false;
-let is_saved = false;
 let visit: number | undefined;
 
 export function build_network_section(state: ShellState): Section {
     if (visit !== settings_state.get_current_visit()) {
         visit = settings_state.get_current_visit();
-        discard_changes();
+        proxy_draft.discard_changes();
     }
     const {locked_settings, is_proxy_left_to_user} = state;
     const saved = {
-        ...get_proxy_settings(state.settings),
+        ...proxy_draft.get_proxy_settings(state.settings),
         ...(is_proxy_left_to_user && {proxy_mode: "manual" as const}),
     };
-    if (is_save_expected && !has_changes({...saved, ...draft}, saved)) {
-        discard_changes();
-        is_saved = true;
-    }
+    proxy_draft.finish_save(saved);
     // Nobody else may add to the proxy of an administrator.
     const is_locked =
         !is_proxy_left_to_user &&
         [...FIELD_NAMES, "proxy_mode" as const].some((name) => locked_settings.includes(name));
-    const shown = is_locked ? saved : {...saved, ...draft};
+    const shown = is_locked ? saved : proxy_draft.apply_draft(saved);
     const is_manual = shown.proxy_mode === "manual";
-    const saved_unusable_field = has_changes(shown, saved) ? null : state.unusable_proxy_field;
+    const saved_unusable_field = proxy_draft.has_changes(shown, saved)
+        ? null
+        : state.unusable_proxy_field;
     return {
         section_id: "network",
         name: $t({defaultMessage: "Network"}),
@@ -73,7 +57,7 @@ export function build_network_section(state: ShellState): Section {
                               shown,
                               saved,
                               locked_names: is_locked ? FIELD_NAMES : locked_settings,
-                              wrong_field: unusable_field ?? saved_unusable_field,
+                              wrong_field: proxy_draft.get_unusable_field() ?? saved_unusable_field,
                           })
                         : []),
                 ],
@@ -81,15 +65,6 @@ export function build_network_section(state: ShellState): Section {
             },
         ],
     };
-}
-
-function get_proxy_settings({
-    proxy_mode,
-    proxy_pac_url,
-    proxy_rules,
-    proxy_bypass_rules,
-}: Settings): ProxySettings {
-    return {proxy_mode, proxy_pac_url, proxy_rules, proxy_bypass_rules};
 }
 
 function build_proxy_mode_row(
@@ -151,10 +126,10 @@ function describe_gap({proxy_mode, proxy_pac_url, proxy_rules}: ProxySettings): 
 }
 
 function choose_mode(mode: string): void {
-    discard_changes();
+    proxy_draft.discard_changes();
     if (mode === "manual") {
         // Nothing changes before the user has filled in the fields.
-        draft = {proxy_mode: mode};
+        proxy_draft.update_draft({proxy_mode: mode});
     } else if (mode === "direct" || mode === "system") {
         requests.change_settings({proxy_mode: mode});
     }
@@ -227,15 +202,12 @@ function build_field_rows({
                 aria-describedby=${ifDefined(described_by.length === 0 ? undefined : described_by.join(" "))}
                 @input=${({currentTarget: input}: Event) => {
                     if (input instanceof HTMLInputElement) {
-                        draft = {...draft, [name]: input.value};
-                        is_saved = false;
-                        unusable_field = null;
-                        is_save_expected = false;
+                        proxy_draft.update_draft({[name]: input.value});
                         redraw();
                     }
                 }}
                 @keydown=${({key, isComposing: is_composing}: KeyboardEvent) => {
-                    if (key === "Enter" && !is_composing && can_save(shown, saved)) {
+                    if (key === "Enter" && !is_composing && proxy_draft.can_save(shown, saved)) {
                         void save_proxy(shown);
                     }
                 }}
@@ -262,43 +234,27 @@ function get_field_id(name: FieldName): string {
     return `setting-${name}`;
 }
 
-function has_changes(shown: ProxySettings, saved: ProxySettings): boolean {
-    return (
-        shown.proxy_mode !== saved.proxy_mode ||
-        FIELD_NAMES.some((name) => shown[name].trim() !== saved[name].trim())
-    );
-}
-
-function can_save(shown: ProxySettings, saved: ProxySettings): boolean {
-    // Right after the user has chosen to set up a proxy, there is nothing to
-    // save yet, unless the fields are still filled in from an earlier time.
-    const is_empty = FIELD_NAMES.every(
-        (name) => shown[name].trim() === "" && saved[name].trim() === "",
-    );
-    return !is_empty && has_changes(shown, saved);
-}
-
 function render_save_buttons(shown: ProxySettings, saved: ProxySettings): TemplateResult {
     // A disabled button would lose the keyboard focus after saving.
     return html`<div class="actions">
         <button
             type="button"
             class="button is-primary"
-            aria-disabled=${ifDefined(can_save(shown, saved) ? undefined : "true")}
+            aria-disabled=${ifDefined(proxy_draft.can_save(shown, saved) ? undefined : "true")}
             @click=${() => {
-                if (can_save(shown, saved)) {
+                if (proxy_draft.can_save(shown, saved)) {
                     void save_proxy(shown);
                 }
             }}
         >
             ${$t({defaultMessage: "Save changes"})}</button
         >${
-            has_changes(shown, saved)
+            proxy_draft.has_changes(shown, saved)
                 ? html`<button
                       type="button"
                       class="button"
                       @click=${() => {
-                          discard_changes();
+                          proxy_draft.discard_changes();
                           redraw();
                           // This button is gone now.
                           focus_first_field();
@@ -308,7 +264,7 @@ function render_save_buttons(shown: ProxySettings, saved: ProxySettings): Templa
                   </button>`
                 : nothing
         }<span class="result" role="status"
-            >${is_saved ? $t({defaultMessage: "Saved. Your organizations are reloading."}) : ""}</span
+            >${proxy_draft.is_draft_saved() ? $t({defaultMessage: "Saved. Your organizations are reloading."}) : ""}</span
         >
     </div>`;
 }
@@ -321,44 +277,12 @@ function focus_first_field(): void {
         ?.focus();
 }
 
-function discard_changes(): void {
-    draft = {};
-    unusable_field = null;
-    is_save_expected = false;
-    is_saved = false;
-}
-
-async function save_proxy({
-    proxy_pac_url,
-    proxy_rules,
-    proxy_bypass_rules,
-}: ProxySettings): Promise<void> {
-    if (is_saving) {
+async function save_proxy(shown: ProxySettings): Promise<void> {
+    if (!(await proxy_draft.save_draft(shown))) {
         return;
     }
-    const wanted = {
-        proxy_pac_url: proxy_pac_url.trim(),
-        proxy_rules: proxy_rules.trim(),
-        proxy_bypass_rules: proxy_bypass_rules.trim(),
-    };
-    const saved_draft = draft;
-    is_saving = true;
-    try {
-        const new_unusable_field = await desktop_app.set_up_proxy(wanted);
-        // The user may have changed or discarded the text in the meantime.
-        if (draft === saved_draft) {
-            unusable_field = new_unusable_field;
-            if (unusable_field === null) {
-                draft = {proxy_mode: "manual", ...wanted};
-                is_save_expected = true;
-            }
-        }
-    } catch (error) {
-        console.error(error);
-    } finally {
-        is_saving = false;
-    }
     redraw();
+    const unusable_field = proxy_draft.get_unusable_field();
     if (unusable_field !== null) {
         document.querySelector<HTMLElement>(`#${get_field_id(unusable_field)}`)?.focus();
     }
