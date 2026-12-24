@@ -356,6 +356,31 @@ test.describe("asks before it saves a file", () => {
         expect(path.basename(default_path!)).toBe(`${"a".repeat(247)} (1).pdf`);
     });
 
+    test("when no folder can be used", async ({
+        app,
+        servers,
+        download_directory,
+        user_data_directory,
+        app_errors,
+    }) => {
+        app_errors.expect("Could not make the downloads folder.");
+        const [server] = servers;
+        server!.files.set(UPLOAD_PATH, "content");
+        await fs.rmdir(download_directory);
+        const not_a_folder = path.join(user_data_directory, "downloads");
+        await fs.writeFile(not_a_folder, "");
+        await app.evaluate(({app}, file_path) => {
+            app.setPath("downloads", file_path);
+        }, not_a_folder);
+        const page = await wait_for_shown_page(app, server!.url);
+        const questions = await answer_download_questions(app, server!.url);
+        await record_system_notifications(app);
+        await open_uploads(page, [UPLOAD_PATH]);
+        await expect
+            .poll(questions.default_paths)
+            .toEqual([path.join(not_a_folder, "_report.txt")]);
+    });
+
     test("after a page has saved many without a question", async ({
         app,
         servers,

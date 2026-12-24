@@ -74,6 +74,7 @@ export function handle_downloads(
         if (
             is_expected &&
             !settings.current.ask_where_to_save_downloads &&
+            is_usable_directory(path.dirname(file_path)) &&
             may_save_unasked(contents)
         ) {
             item.setSavePath(file_path);
