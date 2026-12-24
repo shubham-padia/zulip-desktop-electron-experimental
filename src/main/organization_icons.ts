@@ -135,7 +135,7 @@ export class OrganizationIcons extends EventEmitter<{change: []}> {
                 throw new Error("The icon is too large.");
             }
             if (!is_small_png(content)) {
-                throw new Error("The icon is no PNG picture, or has too many pixels.");
+                throw new Error("The icon is no PNG picture, is animated, or has too many pixels.");
             }
             if (this.#file_names.has(icon_url)) {
                 // The app asked twice, for example because the server is back.
@@ -165,7 +165,9 @@ function is_small_png(content: Uint8Array): boolean {
     }
     const width = start.readUInt32BE(PNG_START.length);
     const height = start.readUInt32BE(PNG_START.length + 4);
-    return Math.max(width, height) <= MAX_SIDE_PIXELS;
+    // Chromium can keep many pictures of an animation in memory.
+    const is_animated = Buffer.from(content).includes("acTL");
+    return Math.max(width, height) <= MAX_SIDE_PIXELS && !is_animated;
 }
 
 function get_copy_name(icon_url: string): string {

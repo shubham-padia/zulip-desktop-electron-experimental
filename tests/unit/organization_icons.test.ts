@@ -119,6 +119,7 @@ test("refuses anything but a small PNG", async (t) => {
         new Response(new Uint8Array(make_png("").subarray(0, 20)), {headers}),
         new Response(new Uint8Array(make_png("", 20_000)), {headers}),
         new Response(new Uint8Array(make_png("", 100, 20_000)), {headers}),
+        new Response(new Uint8Array(make_png("\0\0\0\bacTL")), {headers}),
     ]) {
         const {directory, organizations} = set_up(t);
         const errors_before = errors.mock.callCount();
