@@ -67,6 +67,16 @@ test("connects without a proxy where zulip-desktop did", () => {
         );
     }
     assert.deepEqual(convert_legacy_user_settings({useManualProxy: true}), {proxy_mode: "direct"});
+    // A field without a value must not turn off the proxy.
+    assert.deepEqual(
+        convert_legacy_user_settings({
+            useManualProxy: true,
+            proxyPAC: null,
+            proxyRules: "proxy.example:8080",
+            proxyBypass: null,
+        }),
+        {proxy_mode: "manual", proxy_rules: "proxy.example:8080"},
+    );
     // Someone has damaged the file, so SettingsStore has to report it.
     assert.deepEqual(convert_legacy_user_settings({useManualProxy: true, proxyRules: 8080}), {
         proxy_mode: "manual",

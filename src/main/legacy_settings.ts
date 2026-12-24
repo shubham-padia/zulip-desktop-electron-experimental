@@ -105,7 +105,10 @@ export function convert_legacy_settings(
 export function convert_legacy_user_settings(
     legacy_settings: Record<string, unknown>,
 ): Record<string, unknown> {
-    const chosen_settings = {...legacy_settings};
+    // Version 4.0.0 saved null for a setting without a value.
+    const chosen_settings = Object.fromEntries(
+        Object.entries(legacy_settings).filter(([_name, value]) => value !== null),
+    );
     if (isDeepStrictEqual(chosen_settings["spellcheckerLanguages"], ["en-US"])) {
         delete chosen_settings["spellcheckerLanguages"];
     }
@@ -113,7 +116,7 @@ export function convert_legacy_user_settings(
         delete chosen_settings["appLanguage"];
     }
     const settings = convert_legacy_settings(chosen_settings);
-    return settings["proxy_mode"] === "manual" && is_proxy_unused(legacy_settings)
+    return settings["proxy_mode"] === "manual" && is_proxy_unused(chosen_settings)
         ? {...settings, proxy_mode: "direct"}
         : settings;
 }
