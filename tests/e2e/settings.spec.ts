@@ -15,6 +15,10 @@ test("changes settings", async ({shell}) => {
     await shell.getByRole("button", {name: "Settings", exact: true}).click();
     await shell.getByRole("radio", {name: "Light"}).check();
     await expect(shell.getByLabel("Light", {exact: true})).toBeChecked();
+    await expect(shell.locator("html")).toHaveCSS("color-scheme", "light");
+    await shell.getByRole("radio", {name: "Dark"}).check();
+    await expect(shell.locator("html")).toHaveCSS("color-scheme", "dark");
+    await shell.getByRole("radio", {name: "Light"}).check();
 
     // The tests start without a tray icon.
     await expect(shell.getByLabel(/^Show Zulip in the/)).not.toBeChecked();
