@@ -521,20 +521,38 @@ test("offers to reload a page whose server never answers", async ({app, shell, s
     await expect(page).not.toHaveAttribute("aria-busy");
     const reload_button = page.getByRole("button", {name: "Reload"});
     await expect(reload_button).toBeHidden();
-    // Almost all of the usual time passes.
-    await shell.evaluate(() => {
-        const get_time = performance.now.bind(performance);
-        performance.now = () => get_time() + 14_000;
-    });
+    // The time starts again at zero, and only runFor() lets it pass.
+    const loading_milliseconds = await shell.evaluate(() => performance.now());
+    await shell.clock.install({time: 0});
+    await shell.clock.pauseAt(1000);
+    await shell.clock.runFor(13_000);
     // A look at the settings does not start the time from the beginning.
     await shell.getByRole("button", {name: "Settings", exact: true}).click();
     await shell.keyboard.press("Escape");
-    await expect(page.getByRole("status")).toContainText("This is taking longer than usual.", {
-        timeout: 5000,
-    });
+    await expect(page).toContainText("Loading");
+    await expect(reload_button).toBeHidden();
+    await shell.clock.runFor(1000 + loading_milliseconds);
+    await expect(page.getByRole("status")).toContainText("This is taking longer than usual.");
     // A request that arrives later would get its answer without the button.
     await expect.poll(() => server.user_agents.has("/")).toBe(true);
-    server.page_gate = Promise.resolve();
+    const {promise: page_gate, resolve: open_gate} = Promise.withResolvers<undefined>();
+    server.page_gate = page_gate;
     await reload_button.click();
+    await expect(reload_button).toBeHidden();
+    await shell.clock.runFor(15_000);
+    await expect(reload_button).toBeVisible();
+    open_gate(undefined);
+    const web_app = await wait_for_shown_page(app, server.url);
+
+    // The time starts again for the next loading.
+    server.status = 503;
+    await web_app.reload();
+    server.status = 200;
+    const {promise: next_page_gate, resolve: open_next_gate} = Promise.withResolvers<undefined>();
+    server.page_gate = next_page_gate;
+    await page.getByRole("button", {name: "Try now"}).click();
+    await expect(page).toContainText("Loading");
+    await expect(reload_button).toBeHidden();
+    open_next_gate(undefined);
     await wait_for_shown_page(app, server.url);
 });
