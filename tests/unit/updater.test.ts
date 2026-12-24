@@ -32,6 +32,7 @@ async function start_updater(
         updated_by_package_manager = false,
         can_replace_app = () => true,
         discard = () => true,
+        has_enough_space = () => true,
         install = async () => undefined,
         managed_settings = {},
     }: Partial<UpdateSource> & {managed_settings?: Record<string, unknown>},
@@ -53,6 +54,7 @@ async function start_updater(
             return find_update(options);
         },
         download,
+        has_enough_space,
         async install() {
             install_count += 1;
             await install();
@@ -81,10 +83,10 @@ test("downloads an update and installs it on request", async (t) => {
 
     download.resolve(undefined);
     await setImmediate();
-    assert.deepEqual(updater.status, {status: "ready", ...UPDATE});
+    assert.deepEqual(updater.status, {status: "ready", ...UPDATE, is_disk_full: false});
     // Another check would hide that the update is ready.
     await updater.check();
-    assert.deepEqual(updater.status, {status: "ready", ...UPDATE});
+    assert.deepEqual(updater.status, {status: "ready", ...UPDATE, is_disk_full: false});
     assert.equal(checks.length, 1);
 
     // The user may click twice.
@@ -109,7 +111,7 @@ test("asks first if the user turned off automatic updates", async (t) => {
     assert.equal(download.mock.callCount(), 0);
 
     await updater.download();
-    assert.deepEqual(updater.status, {status: "ready", ...UPDATE});
+    assert.deepEqual(updater.status, {status: "ready", ...UPDATE, is_disk_full: false});
     assert.equal(download.mock.callCount(), 1);
 });
 
@@ -193,7 +195,7 @@ test("the user can repeat a download that failed", async (t) => {
     const {updater, checks} = await start_updater(t, {find_update: async () => UPDATE, download});
     assert.deepEqual(updater.status, {status: "download_failed", ...UPDATE, is_offline: false});
     await updater.download();
-    assert.deepEqual(updater.status, {status: "ready", ...UPDATE});
+    assert.deepEqual(updater.status, {status: "ready", ...UPDATE, is_disk_full: false});
     assert.equal(checks.length, 1);
 });
 
@@ -221,7 +223,11 @@ test("looks for beta versions if the user turns them on during a check", async (
     first_answer.resolve(undefined);
     await setImmediate();
     assert.deepEqual(checks, [false, true]);
-    assert.deepEqual(updater.status, {status: "ready", version: "6.1.0-beta.1"});
+    assert.deepEqual(updater.status, {
+        status: "ready",
+        version: "6.1.0-beta.1",
+        is_disk_full: false,
+    });
 });
 
 test("the shell can ask for each step", async (t) => {
@@ -235,7 +241,7 @@ test("the shell can ask for each step", async (t) => {
     assert.deepEqual(updater.status, {status: "available", ...UPDATE});
     void handlers.download_update(undefined);
     await setImmediate();
-    assert.deepEqual(updater.status, {status: "ready", ...UPDATE});
+    assert.deepEqual(updater.status, {status: "ready", ...UPDATE, is_disk_full: false});
     void handlers.install_update(undefined);
     assert.equal(install_count(), 1);
 });
@@ -259,8 +265,8 @@ test("stops downloading a version that it could not install", async (t) => {
         find_update: async () => ({version}),
     });
     assert.equal(updater.status.status, "ready");
-    updater.record_quit();
-    updater.record_quit();
+    updater.prepare_quit();
+    updater.prepare_quit();
     assert.equal(history.has_failed(UPDATE.version), true);
 
     const download = t.mock.fn(async () => undefined);
@@ -270,6 +276,7 @@ test("stops downloading a version that it could not install", async (t) => {
             can_replace_app: () => true,
             find_update: async () => ({version}),
             download,
+            has_enough_space: () => true,
             install: async () => undefined,
             discard: () => true,
         },
@@ -279,11 +286,43 @@ test("stops downloading a version that it could not install", async (t) => {
     await setImmediate();
     assert.deepEqual(next_updater.status, {status: "available", ...UPDATE});
     assert.equal(download.mock.callCount(), 0);
-    next_updater.record_quit();
+    next_updater.prepare_quit();
 
     version = "6.0.2";
     await next_updater.check();
-    assert.deepEqual(next_updater.status, {status: "ready", version});
+    assert.deepEqual(next_updater.status, {status: "ready", version, is_disk_full: false});
+});
+
+test("installs nothing while the disk is full, and tries again later", async (t) => {
+    const log = t.mock.method(console, "error", () => undefined);
+    const discard = t.mock.fn(() => true);
+    let has_enough_space = false;
+    const {history, updater, install_count} = await start_updater(t, {
+        find_update: async () => UPDATE,
+        has_enough_space: () => has_enough_space,
+        discard,
+    });
+    assert.deepEqual(updater.status, {status: "ready", ...UPDATE, is_disk_full: true});
+    assert.equal(await updater.install(), false);
+    updater.prepare_quit();
+    updater.prepare_quit();
+    assert.equal(discard.mock.callCount(), 2);
+    assert.deepEqual(log.mock.calls[0]?.arguments, [
+        "Could not install version 6.0.1. The disk is full.",
+    ]);
+    assert.equal(history.has_failed(UPDATE.version), false);
+
+    has_enough_space = true;
+    await updater.check();
+    assert.deepEqual(updater.status, {status: "ready", ...UPDATE, is_disk_full: false});
+    // The disk can also fill up after the download.
+    has_enough_space = false;
+    assert.equal(await updater.install(), false);
+    assert.deepEqual(updater.status, {status: "ready", ...UPDATE, is_disk_full: true});
+    assert.equal(install_count(), 0);
+
+    has_enough_space = true;
+    assert.equal(await updater.install(), true);
 });
 
 test("a quit without an update that is ready is no failed attempt", async (t) => {
@@ -293,8 +332,8 @@ test("a quit without an update that is ready is no failed attempt", async (t) =>
     });
     await updater.check();
     assert.deepEqual(updater.status, {status: "available", ...UPDATE});
-    updater.record_quit();
-    updater.record_quit();
+    updater.prepare_quit();
+    updater.prepare_quit();
     assert.equal(history.has_failed(UPDATE.version), false);
 });
 
@@ -307,7 +346,11 @@ test("offers beta versions only to people who want them", async (t) => {
     assert.deepEqual(updater.status, {status: "up_to_date"});
     settings.update({beta_updates: true});
     await setImmediate();
-    assert.deepEqual(updater.status, {status: "ready", version: "6.1.0-beta.1"});
+    assert.deepEqual(updater.status, {
+        status: "ready",
+        version: "6.1.0-beta.1",
+        is_disk_full: false,
+    });
 });
 
 test("offers no beta versions while automatic updates are off", async (t) => {
@@ -328,7 +371,7 @@ test("waits for the current check before it downloads", async (t) => {
     const download = updater.download();
     update.resolve(UPDATE);
     await download;
-    assert.deepEqual(updater.status, {status: "ready", ...UPDATE});
+    assert.deepEqual(updater.status, {status: "ready", ...UPDATE, is_disk_full: false});
 });
 
 test("tries a failed check again when the computer is online", async (t) => {
@@ -375,7 +418,7 @@ test("drops a download that the user no longer wants", async (t) => {
     });
     settings.update({beta_updates: true});
     await setImmediate();
-    assert.deepEqual(updater.status, {status: "ready", ...beta});
+    assert.deepEqual(updater.status, {status: "ready", ...beta, is_disk_full: false});
     settings.update({start_hidden: true});
     assert.equal(discard.mock.callCount(), 0);
     settings.update({beta_updates: false});
@@ -394,7 +437,7 @@ test("asks again after the user turns off automatic updates", async (t) => {
     await updater.download();
     assert.equal(download.mock.callCount(), 2);
     settings.update({start_hidden: true});
-    assert.deepEqual(updater.status, {status: "ready", ...UPDATE});
+    assert.deepEqual(updater.status, {status: "ready", ...UPDATE, is_disk_full: false});
 });
 
 test("drops a download that the user stopped wanting before it was ready", async (t) => {
@@ -425,7 +468,7 @@ test("an answer about one version does not count for the next", async (t) => {
     version = "6.0.2";
     settings.update({auto_update: true});
     await setImmediate();
-    assert.deepEqual(updater.status, {status: "ready", version});
+    assert.deepEqual(updater.status, {status: "ready", version, is_disk_full: false});
     settings.update({auto_update: false});
     assert.deepEqual(updater.status, {status: "available", version});
 });
@@ -436,5 +479,5 @@ test("keeps a download that it cannot take back", async (t) => {
         discard: () => false,
     });
     settings.update({auto_update: false});
-    assert.deepEqual(updater.status, {status: "ready", ...UPDATE});
+    assert.deepEqual(updater.status, {status: "ready", ...UPDATE, is_disk_full: false});
 });

@@ -86,5 +86,8 @@ them in the repository's settings:
   file with the one in the same release.
 - The AppImage has no signature. The app only compares its checksum, too. So
   whoever can change a release can change the app on Windows and Linux.
+- On Windows, and for the AppImage, an update removes the old version before it
+  writes the new one. So the app doesn't start one with less than 1 GB of free
+  space on Windows, or 300 MB for the AppImage, and tells the user why.
 - The AppImage, macOS and Windows apps update themselves. Other packages for
   Linux tell the user to use the package manager.

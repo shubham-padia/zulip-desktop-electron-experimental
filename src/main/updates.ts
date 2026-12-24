@@ -5,6 +5,7 @@ import {type BrowserWindow, app, dialog, autoUpdater as squirrel} from "electron
 import {autoUpdater} from "electron-updater";
 
 import {open_in_browser} from "./external_browser.ts";
+import {get_free_space} from "./free_space.ts";
 import {JsonFile} from "./json_file.ts";
 import * as message_dialog from "./message_dialog.ts";
 import type {OrganizationPages} from "./organization_pages.ts";
@@ -39,6 +40,7 @@ export function start_updates({
         platform: process.platform,
         environment: process.env,
         executable_path: process.execPath,
+        get_free_space,
     });
     autoUpdater.on("appimage-filename-updated", (app_image_path) => {
         follow_renamed_app_image(settings, app_image_path);
@@ -46,7 +48,7 @@ export function start_updates({
     const history = new UpdateHistory(new JsonFile(path.join(state_directory, "update.json")));
     const updater = new Updater(source, settings, history);
     app.on("will-quit", () => {
-        updater.record_quit();
+        updater.prepare_quit();
     });
     const messages = new UpdateMessages({
         updater,

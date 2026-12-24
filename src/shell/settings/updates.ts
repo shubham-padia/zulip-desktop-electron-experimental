@@ -172,6 +172,15 @@ function describe_update({update, updated_by_package_manager}: ShellState): stri
                 {version: update.version},
             );
         case "ready":
+            if (update.is_disk_full) {
+                return $t(
+                    {
+                        defaultMessage:
+                            "Couldn't install Zulip {version}. There isn't enough space on your disk. Make room, then try again.",
+                    },
+                    {version: update.version},
+                );
+            }
             return $t(
                 {defaultMessage: "Zulip {version} is ready to install."},
                 {version: update.version},

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {EventEmitter} from "node:events";
+import os from "node:os";
 import {type Mock, type TestContext, test} from "node:test";
 import {setImmediate} from "node:timers/promises";
 
@@ -88,6 +89,7 @@ function start(
         platform: "win32",
         environment: {},
         executable_path: String.raw`C:\Zulip\Zulip.exe`,
+        get_free_space: () => undefined,
         ...options,
     });
     return {auto_updater, squirrel, source, steps};
@@ -243,4 +245,42 @@ test("leaves Linux packages to the package manager, but not an AppImage", async 
     assert.equal(app_image.auto_updater.forceDevUpdateConfig, false);
     assert.equal(app_image.source.can_replace_app(), false);
     await assert.rejects(app_image.source.download(), /read-only/);
+});
+
+test("needs space to replace the app", (t) => {
+    function has_enough_space(options: Partial<Options>): boolean {
+        return start(t, options).source.has_enough_space();
+    }
+    const enough = 1024 ** 3;
+    assert.equal(has_enough_space({get_free_space: () => enough}), true);
+    assert.equal(has_enough_space({get_free_space: () => enough - 1}), false);
+    assert.equal(has_enough_space({get_free_space: () => undefined}), true);
+    // Either disk can be full.
+    for (const free_space of [
+        (folder: string) => (folder === os.tmpdir() ? 0 : enough),
+        (folder: string) => (folder === os.tmpdir() ? enough : 0),
+    ]) {
+        assert.equal(has_enough_space({get_free_space: free_space}), false);
+    }
+
+    // Squirrel already has the update, and nothing can stop it anymore.
+    assert.equal(has_enough_space({platform: "darwin", get_free_space: () => 0}), true);
+
+    const app_image: Partial<Options> = {
+        platform: "linux",
+        environment: {APPIMAGE: "/apps/Zulip.AppImage", APPDIR: "/tmp/.mount_Zulip"},
+        executable_path: "/tmp/.mount_Zulip/zulip",
+    };
+    for (const [free_space, expected] of [
+        [300 * 1024 ** 2, true],
+        [299 * 1024 ** 2, false],
+    ] as const) {
+        assert.equal(
+            has_enough_space({
+                ...app_image,
+                get_free_space: (folder) => (folder === "/apps" ? free_space : 0),
+            }),
+            expected,
+        );
+    }
 });

@@ -106,7 +106,9 @@ export class UpdateMessages {
                 return wants_news && !this.#history.was_announced(status.version);
             }
             case "ready":
-                return !this.#is_restart_offered;
+                return (
+                    !this.#is_restart_offered || (status.is_disk_full && this.#is_result_awaited)
+                );
             case "download_failed":
             case "install_failed":
                 return this.#is_result_awaited;
@@ -168,7 +170,11 @@ export class UpdateMessages {
                 });
                 break;
             case "ready":
-                await this.#offer_restart(status.version, is_expected);
+                this.#is_restart_offered = true;
+                this.#is_result_awaited = false;
+                await (status.is_disk_full
+                    ? this.#explain_full_disk(status.version, is_expected)
+                    : this.#offer_restart(status.version, is_expected));
                 break;
             case "failed":
                 await this.#explain_failure(
@@ -219,7 +225,6 @@ export class UpdateMessages {
     }
 
     async #offer_restart(version: string, is_expected: boolean): Promise<void> {
-        this.#is_restart_offered = true;
         const choice = await this.#show_dialog({
             message: $t({defaultMessage: "A new version of Zulip is ready."}),
             detail: $t(
@@ -236,6 +241,17 @@ export class UpdateMessages {
             this.#is_result_awaited = true;
             await this.#updater.install();
         }
+    }
+
+    async #explain_full_disk(version: string, is_expected: boolean): Promise<void> {
+        await this.#show_dialog({
+            message: $t({defaultMessage: "Couldn't install Zulip {version}."}, {version}),
+            detail: $t({
+                defaultMessage: "There isn't enough space on your disk. Make room, then try again.",
+            }),
+            buttons: [$t({defaultMessage: "OK"})],
+            is_expected,
+        });
     }
 
     async #explain_failure(

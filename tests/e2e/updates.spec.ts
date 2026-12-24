@@ -63,8 +63,16 @@ test("the settings show what happens with an update", async ({app, shell}) => {
     await shell.getByRole("button", {name: "Try again"}).click();
     await expect.poll(requests).toEqual(["download_update"]);
 
-    await stand_ins.show_state(app, shell, {update: {status: "ready", version: "6.0.1"}});
+    await stand_ins.show_state(app, shell, {
+        update: {status: "ready", version: "6.0.1", is_disk_full: false},
+    });
     await expect(result).toHaveText("Zulip 6.0.1 is ready to install.");
+    await stand_ins.show_state(app, shell, {
+        update: {status: "ready", version: "6.0.1", is_disk_full: true},
+    });
+    await expect(result).toHaveText(
+        "Couldn't install Zulip 6.0.1. There isn't enough space on your disk. Make room, then try again.",
+    );
     await expect(download_link).toBeHidden();
     await shell.getByRole("button", {name: "Install and relaunch"}).click();
     await expect.poll(requests).toEqual(["download_update", "install_update"]);

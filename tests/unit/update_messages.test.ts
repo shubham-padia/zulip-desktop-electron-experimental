@@ -49,6 +49,7 @@ async function start(
             can_replace_app: () => true,
             find_update: async () => ({version: "6.0.1"}),
             download: async () => undefined,
+            has_enough_space: () => true,
             install: async () => undefined,
             discard: () => true,
             ...source,
@@ -233,6 +234,32 @@ test("offers the website when something fails", async (t) => {
         READY_TEXT,
         "Couldn't install Zulip 6.0.1. You can download the latest version from the website.",
     ]);
+});
+
+test("says that the disk is full, once or after a click", async (t) => {
+    const full_text =
+        "Couldn't install Zulip 6.0.1. There isn't enough space on your disk. Make room, then try again.";
+    const {messages, dialogs, return_to_window} = await start(t, {
+        has_enough_space: () => false,
+    });
+    return_to_window();
+    await setImmediate();
+    assert.deepEqual(dialogs, [full_text]);
+    t.mock.timers.tick(SIX_HOURS);
+    await setImmediate();
+    assert.equal(dialogs.length, 1);
+    await messages.check();
+    assert.deepEqual(dialogs.slice(1), [full_text]);
+
+    // The disk fills up while the dialog is open.
+    t.mock.timers.reset();
+    const answers = [true];
+    const late = await start(t, {has_enough_space: () => answers.pop() ?? false}, {}, [
+        "Install and relaunch",
+    ]);
+    late.return_to_window();
+    await setImmediate();
+    assert.deepEqual(late.dialogs, [READY_TEXT, full_text]);
 });
 
 test("says so when the download fails that the user has asked for", async (t) => {

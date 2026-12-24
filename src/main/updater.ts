@@ -19,6 +19,8 @@ export type UpdateSource = {
     // Downloads the update that was found last, and resolves once it can be
     // installed. The app then also installs it when it quits.
     download: () => Promise<void>;
+    // Whether the installer can finish what it starts.
+    has_enough_space: () => boolean;
     // Restarts the app, or throws if the update cannot be installed.
     install: () => Promise<void>;
     // Keeps the app from installing the download when it quits. Returns false
@@ -75,7 +77,12 @@ export class Updater extends EventEmitter<{change: []}> {
 
     // Also starts to download the update, unless the user has to agree first.
     async check(): Promise<void> {
-        if (this.#status.status === "downloading" || this.#status.status === "ready") {
+        if (this.#status.status === "ready") {
+            // The user may have made room.
+            this.#set_ready(this.#status.version);
+            return;
+        }
+        if (this.#status.status === "downloading") {
             return;
         }
         this.#current_check ??= this.#check();
@@ -111,10 +118,15 @@ export class Updater extends EventEmitter<{change: []}> {
     }
 
     // An update that is ready is installed when the app quits.
-    record_quit(): void {
-        if (this.#status.status === "ready") {
-            this.#history.record_attempt(this.#status.version);
+    prepare_quit(): void {
+        if (this.#status.status !== "ready") {
+            return;
         }
+        if (!this.#source.has_enough_space() && this.#source.discard()) {
+            console.error(`Could not install version ${this.#status.version}. The disk is full.`);
+            return;
+        }
+        this.#history.record_attempt(this.#status.version);
     }
 
     // For when the computer is online again.
@@ -127,6 +139,10 @@ export class Updater extends EventEmitter<{change: []}> {
     async #install(): Promise<boolean> {
         const status = this.#status;
         if (status.status !== "ready") {
+            return false;
+        }
+        if (!this.#source.has_enough_space()) {
+            this.#set_ready(status.version);
             return false;
         }
         try {
@@ -207,7 +223,7 @@ export class Updater extends EventEmitter<{change: []}> {
         this.#set_status({status: "downloading", version});
         try {
             await this.#source.download();
-            this.#set_status({status: "ready", version});
+            this.#set_ready(version);
         } catch (error) {
             console.error(`Could not download version ${version}.`, get_first_line(error));
             this.#set_status({
@@ -233,6 +249,11 @@ export class Updater extends EventEmitter<{change: []}> {
                     : {status: "idle"},
             );
         }
+    }
+
+    #set_ready(version: string): void {
+        const is_disk_full = !this.#source.has_enough_space();
+        this.#set_status({status: "ready", version, is_disk_full});
     }
 
     #set_status(status: UpdateStatus): void {

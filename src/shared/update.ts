@@ -16,5 +16,5 @@ export type UpdateStatus =
     | {status: "downloading"; version: string}
     | {status: "download_failed"; version: string; is_offline: boolean}
     | {status: "install_failed"; version: string}
-    // The app installs it when it quits.
-    | {status: "ready"; version: string};
+    // The app installs it when it quits, unless the disk is still full then.
+    | {status: "ready"; version: string; is_disk_full: boolean};
