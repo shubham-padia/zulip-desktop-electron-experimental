@@ -63,10 +63,10 @@ test("replaces an icon that has changed", async (t) => {
     organizations.update(organization_id, {icon_url: SECOND_ICON});
     await once(icons, "change");
     const second_name = icons.file_name(SECOND_ICON);
+    assert.deepEqual(fs.readdirSync(directory), [second_name]);
 
     const next_icons = new OrganizationIcons({directory, organizations, fetch: fetch_png});
     assert.equal(next_icons.file_name(SECOND_ICON), second_name);
-    assert.deepEqual(fs.readdirSync(directory), [second_name]);
 });
 
 test("gets an icon again after a full disk left a part of it", async (t) => {
@@ -89,6 +89,14 @@ test("gets an icon again after a full disk left a part of it", async (t) => {
     await once(next_icons, "change");
     const name = next_icons.file_name(FIRST_ICON)!;
     assert.deepEqual(fs.readFileSync(path.join(directory, name)), make_png(FIRST_ICON));
+});
+
+test("deletes the icons that are left when it starts", (t) => {
+    const {directory, organizations} = set_up(t);
+    fs.mkdirSync(directory);
+    fs.writeFileSync(path.join(directory, "old.png"), "");
+    new OrganizationIcons({directory, organizations, fetch: async () => new Promise(() => null)});
+    assert.deepEqual(fs.readdirSync(directory), []);
 });
 
 test("starts with an old icon that it cannot delete", (t) => {
