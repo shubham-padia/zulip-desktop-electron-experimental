@@ -120,3 +120,30 @@ test("the window has the color of the theme while it loads", async ({app, shell}
     await shell.evaluate(async () => desktop_app.update_settings({theme: "light"}));
     await expect.poll(window_color).toBe("#2A264A");
 });
+
+test("the shell only appears in the theme that the user chose", async ({shell}) => {
+    await expect(shell.getByRole("main")).toBeAttached();
+    // Whatever the theme of the desktop is, this finds a shell without one.
+    await shell.evaluate(async () => desktop_app.update_settings({theme: "dark"}));
+    await shell.addInitScript(() => {
+        const other_themes: string[] = [];
+        Object.assign(window, {other_themes});
+        const look = (): void => {
+            const {theme} = document.documentElement.dataset;
+            if (document.body?.checkVisibility() && theme !== "dark") {
+                other_themes.push(theme ?? "automatic");
+            }
+        };
+        new MutationObserver(look).observe(document, {
+            attributes: true,
+            childList: true,
+            subtree: true,
+        });
+    });
+
+    await shell.reload();
+
+    await expect(shell.getByRole("main")).toBeVisible();
+    const other_themes = await shell.evaluate((): unknown => Reflect.get(window, "other_themes"));
+    expect(other_themes).toEqual([]);
+});

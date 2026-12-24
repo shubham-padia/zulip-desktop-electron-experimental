@@ -107,6 +107,7 @@ function draw(): void {
     const state = with_pending_settings(saved_state);
     const had_focus = document.activeElement !== document.body;
     show_theme(state);
+    document.body.hidden = false;
     follow_connections(state.organizations);
     const active = state.organizations.find(
         ({organization_id}) => organization_id === state.active_organization_id,

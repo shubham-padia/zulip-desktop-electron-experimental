@@ -5,6 +5,16 @@ html {
     height: 100%;
 }
 
+/* Until the shell knows which theme the user chose, the window has the color of the
+   rail.  With a dark color scheme, Chromium would draw its own color over that. */
+.app[hidden] {
+    display: none;
+}
+
+:root:has(> .app[hidden]) {
+    color-scheme: light;
+}
+
 /* With large text in a low window, the whole rail scrolls instead of leaving no
    space for the organizations. */
 .rail {
