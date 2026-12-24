@@ -7,7 +7,7 @@ import {isolate_in_dialog} from "../../src/main/message_dialog.ts";
 
 import type {FakeZulipServer} from "./lib/fake_zulip_server.ts";
 import {expect, test} from "./lib/fixtures.ts";
-import {wait_for_page} from "./lib/pages.ts";
+import {get_web_contents, wait_for_page} from "./lib/pages.ts";
 import {answer_file_dialogs, pretend_window_is_focused} from "./lib/stand_ins.ts";
 
 test.use({organization_names: ["Example"]});
@@ -59,6 +59,38 @@ test("the user can change how organizations look", async ({
 
     await shell.getByRole("button", {name: "Remove the CSS file"}).click();
     await expect(body).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+});
+
+test("a page that changes before it has the CSS is no error", async ({
+    app,
+    servers,
+    shell,
+    user_data_directory,
+}) => {
+    const page = await wait_for_page(app, servers[0]!.url);
+    const contents = await get_web_contents(app, servers[0]!.url);
+    const insert_count = await contents.evaluateHandle((organization_contents) => {
+        const count = {value: 0};
+        const insert_css = organization_contents.insertCSS.bind(organization_contents);
+        organization_contents.insertCSS = async (...args) => {
+            count.value += 1;
+            if (count.value === 1) {
+                throw new Error("Render frame was disposed before the request completed");
+            }
+            return insert_css(...args);
+        };
+        return count;
+    });
+    const css_path = path.join(user_data_directory, "own.css");
+    await fs.writeFile(css_path, "body { background-color: rgb(1, 2, 3); }");
+    await shell.evaluate(
+        async (own_path) => desktop_app.update_settings({custom_css_path: own_path}),
+        css_path,
+    );
+    await expect.poll(async () => insert_count.evaluate(({value}) => value)).toBe(1);
+
+    await page.reload();
+    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(1, 2, 3)");
 });
 
 test("the website's header stays hidden when a login page comes back", async ({

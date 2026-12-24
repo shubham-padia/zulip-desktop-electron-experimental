@@ -23,14 +23,20 @@ export function apply_custom_css(
         if (custom_css_path === null) {
             return;
         }
+        let css: string;
         try {
-            const css = await fs.readFile(custom_css_path, "utf8");
-            inserted_css_key = await contents.insertCSS(css);
+            css = await fs.readFile(custom_css_path, "utf8");
         } catch (error) {
             console.error(`Could not use the custom CSS in ${custom_css_path}.`, error);
             if (is_file_missing(error)) {
                 report_missing_file();
             }
+            return;
+        }
+        try {
+            inserted_css_key = await contents.insertCSS(css);
+        } catch {
+            // The page has changed, and the next one gets the CSS when it is ready.
         }
     }
 
