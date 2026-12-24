@@ -269,6 +269,27 @@ test("says when a download fails, and leaves no file", async ({
     await expect.poll(async () => fs.readdir(download_directory)).toEqual([]);
 });
 
+test("does not save the login page instead of a file", async ({
+    app,
+    servers,
+    download_directory,
+    app_errors,
+}) => {
+    app_errors.expect("Ignoring a login page that came instead of a file.");
+    const [server] = servers;
+    server!.redirects.set(UPLOAD_PATH, "/login/");
+    server!.files.set("/login/", "Log in");
+    server!.redirects.set("/login/", server!.url.replace("localhost", "127.0.0.1") + "/sso");
+    server!.files.set("/sso", "Log in");
+    const notifications = await record_system_notifications(app);
+    const page = await wait_for_shown_page(app, server!.url);
+    await open_uploads(page, [UPLOAD_PATH]);
+    await expect
+        .poll(notifications.shown)
+        .toEqual([{title: "Download failed", body: "report.txt"}]);
+    expect(await fs.readdir(download_directory)).toEqual([]);
+});
+
 test("the user chooses the download folder in a dialog", async ({app, shell}) => {
     const chosen_directory = async (): Promise<string | null> => {
         await shell.evaluate(async () => desktop_app.choose_download_directory());

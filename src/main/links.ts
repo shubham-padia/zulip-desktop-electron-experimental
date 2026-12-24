@@ -58,9 +58,11 @@ export function is_login_page({
     page_url: string;
 }): boolean {
     const url = parse_own_url(organization_url, page_url);
-    return (
-        url === undefined || LOGIN_PATHS.some((login_path) => url.pathname.startsWith(login_path))
-    );
+    return url === undefined || has_login_path(url);
+}
+
+function has_login_path({pathname}: URL): boolean {
+    return LOGIN_PATHS.some((login_path) => pathname.startsWith(login_path));
 }
 
 // Whether a page tells the user to look for the email that Zulip sent, with the
@@ -135,6 +137,35 @@ export function action_for_new_window({
 export function is_uploaded_file(organization_url: string, target_url: string): boolean {
     const target = parse_own_url(organization_url, target_url);
     return target?.pathname.startsWith("/user_uploads/") === true;
+}
+
+// If the user is no longer logged in, a server answers with its login page
+// instead of an upload.  That page can lead on to another site, where the
+// organization logs people in.  Any other address can have the file, because a
+// server may keep its uploads elsewhere.
+export function leads_from_upload_to_login(
+    organization_url: string,
+    redirect_chain: string[],
+): boolean {
+    const [first_url = ""] = redirect_chain;
+    const last_own_url = redirect_chain
+        .map((url) => parse_own_url(organization_url, url))
+        .findLast((url) => url !== undefined);
+    return (
+        is_uploaded_file(organization_url, first_url) &&
+        last_own_url !== undefined &&
+        has_login_path(last_own_url)
+    );
+}
+
+// Returns the name of a file as the user knows it.
+export function file_name_in(url: string): string {
+    const name = new URL(url).pathname.split("/").at(-1)!;
+    try {
+        return decodeURIComponent(name).replaceAll(/[\p{Cc}\p{Bidi_Control}]/gv, "_");
+    } catch {
+        return name;
+    }
 }
 
 // Returns null if the link is not for an email.

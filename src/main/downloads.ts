@@ -12,7 +12,7 @@ import {choose_download_path, path_key} from "./download_path.ts";
 import {DownloadQuestionLimiter} from "./download_question_limiter.ts";
 import {get_error_code} from "./error_code.ts";
 import {check_folder} from "./folder_test.ts";
-import {is_uploaded_file} from "./links.ts";
+import {file_name_in, is_uploaded_file, leads_from_upload_to_login} from "./links.ts";
 import {mark_as_downloaded} from "./mark_as_downloaded.ts";
 import type {SettingsStore} from "./settings_store.ts";
 import {show_system_notification} from "./system_notifications.ts";
@@ -49,13 +49,13 @@ export function handle_downloads(
     }
 
     // The user may have clicked, and then left a slow server.
-    function report_refusal(item: DownloadItem, contents: WebContents): void {
+    function report_refusal(file_name: string, contents: WebContents): void {
         const is_reported_already =
             performance.now() - (refused_at.get(contents) ?? -Infinity) <
             REFUSAL_INTERVAL_MILLISECONDS;
         if (!is_reported_already && may_notify(settings.current)) {
             refused_at.set(contents, performance.now());
-            show_download_failure(item.getFilename());
+            show_download_failure(file_name);
         }
     }
 
@@ -104,12 +104,25 @@ export function handle_downloads(
             const organization = find_organization(contents);
             const is_expected =
                 organization !== undefined && is_own_upload(item, contents, organization.url);
+            const [first_url = item.getURL()] = item.getURLChain();
+            const is_login_page =
+                organization !== undefined &&
+                leads_from_upload_to_login(organization.url, item.getURLChain());
+            const file_name = is_login_page ? file_name_in(first_url) : item.getFilename();
             if (organization?.was_just_in_use !== true) {
                 console.error("Ignoring a download that nobody clicked.");
                 event.preventDefault();
                 // Other sites must not cause notifications.
                 if (is_expected) {
-                    report_refusal(item, contents);
+                    report_refusal(file_name, contents);
+                }
+                return;
+            }
+            if (is_login_page) {
+                console.error("Ignoring a login page that came instead of a file.");
+                event.preventDefault();
+                if (is_expected) {
+                    report_refusal(file_name, contents);
                 }
                 return;
             }

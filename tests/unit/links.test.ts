@@ -5,10 +5,12 @@ import {
     action_for_navigation,
     action_for_new_window,
     email_address_of,
+    file_name_in,
     has_nothing_to_lose,
     is_browser_login_link,
     is_login_page,
     is_web_app_link,
+    leads_from_upload_to_login,
 } from "../../src/main/links.ts";
 
 const organization_url = "https://chat.example.com";
@@ -177,4 +179,41 @@ test("a copied email address is only the address", () => {
         assert.equal(email_address_of(`mailto:${address}`), address);
     }
     assert.equal(email_address_of("https://example.com/mailto:a@example.com"), null);
+});
+
+test("an upload can come from another address, but not from the login page", () => {
+    const upload_url = "https://chat.example.com/user_uploads/2/ab/report.pdf";
+    const login_url = "https://chat.example.com/login/?next=/user_uploads/2/ab/report.pdf";
+    const other_site = "https://login.example/";
+    for (const [next_urls, expected] of [
+        [[], false],
+        [["https://chat.example.com/user_uploads/temporary/ab/report.pdf"], false],
+        [["https://storage.example/ab/report.pdf"], false],
+        [["https://chat.example.com/storage/ab/login/report.pdf"], false],
+        [[login_url], true],
+        [["https://chat.example.com/accounts/login/sso/", other_site], true],
+        // The other site still knew the user.
+        [[login_url, other_site, upload_url], false],
+        [[login_url, other_site, upload_url, "https://storage.example/ab/report.pdf"], false],
+    ] as const) {
+        assert.equal(
+            leads_from_upload_to_login(organization_url, [upload_url, ...next_urls]),
+            expected,
+            next_urls.join(" "),
+        );
+    }
+    assert.equal(leads_from_upload_to_login(organization_url, [login_url]), false);
+});
+
+test("the name of a file in an address is readable and safe", () => {
+    const names = {
+        "a%20b.txt?key=1": "a b.txt",
+        "%D7%A9.txt": "ש.txt",
+        "%E2%80%AEfdp.exe": "_fdp.exe",
+        "a%0Ab.txt": "a_b.txt",
+        "50%.txt": "50%.txt",
+    };
+    for (const [end, name] of Object.entries(names)) {
+        assert.equal(file_name_in(`https://chat.example.com/user_uploads/2/${end}`), name);
+    }
 });
