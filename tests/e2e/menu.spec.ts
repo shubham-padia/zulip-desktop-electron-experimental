@@ -4,6 +4,7 @@ import path from "node:path";
 import type {ElectronApplication, Page} from "@playwright/test";
 
 import type {Settings} from "../../src/shared/settings.ts";
+import {RELEASES_URL} from "../../src/shared/update.ts";
 
 import {expect, make_read_only, test} from "./lib/fixtures.ts";
 import * as page_helpers from "./lib/page_helpers.ts";
@@ -522,7 +523,7 @@ test("opens the website's pages about the app in the browser", async ({app}) => 
     await expect
         .poll(opened_links)
         .toEqual([
-            `https://github.com/zulip/zulip-desktop/releases/tag/v${version}`,
+            `${RELEASES_URL}/tag/v${version}`,
             "https://zulip.com/help/",
             "https://zulip.com/help/contact-support",
         ]);

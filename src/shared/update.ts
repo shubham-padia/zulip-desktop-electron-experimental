@@ -1,5 +1,7 @@
-// Where people can download the app themselves.
-export const DOWNLOAD_URL = "https://zulip.com/apps/";
+// Where people can download the app themselves. zulip.com only has
+// zulip-desktop.
+export const RELEASES_URL =
+    "https://github.com/shubham-padia/zulip-desktop-electron-experimental/releases";
 
 // Whether there is a newer version of the app.
 export type UpdateStatus =

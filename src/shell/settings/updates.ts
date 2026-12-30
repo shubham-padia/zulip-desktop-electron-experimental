@@ -3,7 +3,7 @@ import {ifDefined} from "lit-html/directives/if-defined.js";
 
 import {$t} from "../../shared/i18n.ts";
 import type {ShellState} from "../../shared/shell_ipc.ts";
-import {DOWNLOAD_URL} from "../../shared/update.ts";
+import {RELEASES_URL} from "../../shared/update.ts";
 import * as requests from "../requests.ts";
 
 import * as setting_rows from "./setting_rows.ts";
@@ -60,8 +60,8 @@ function build_version_row(state: ShellState): Row {
                 : html`${render_update_button(state)}${setting_rows.render_result_text(describe_update(state), {is_failed})}`,
         below: is_failed
             ? html`<p class="below">
-                  <a href=${DOWNLOAD_URL} target="_blank" rel="noreferrer"
-                      >${$t({defaultMessage: "Download Zulip from zulip.com"})}</a
+                  <a href=${RELEASES_URL} target="_blank" rel="noreferrer"
+                      >${$t({defaultMessage: "Download Zulip from GitHub"})}</a
                   >
               </p>`
             : undefined,

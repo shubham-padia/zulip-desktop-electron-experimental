@@ -1,6 +1,6 @@
 import {$t} from "../shared/i18n.ts";
 import {may_notify} from "../shared/settings.ts";
-import {DOWNLOAD_URL} from "../shared/update.ts";
+import {RELEASES_URL} from "../shared/update.ts";
 
 import type {SettingsStore} from "./settings_store.ts";
 import type {UpdateHistory} from "./update_history.ts";
@@ -260,7 +260,7 @@ export class UpdateMessages {
             is_expected,
         });
         if (choice === 0) {
-            await this.#open_link(DOWNLOAD_URL);
+            await this.#open_link(RELEASES_URL);
         }
     }
 

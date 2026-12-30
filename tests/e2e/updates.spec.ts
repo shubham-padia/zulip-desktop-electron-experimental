@@ -32,7 +32,7 @@ test("the settings show what happens with an update", async ({app, shell}) => {
 
     const result = shell.getByRole("status");
     const check_button = shell.getByRole("button", {name: "Check for updates"});
-    const download_link = shell.getByRole("link", {name: "Download Zulip from zulip.com"});
+    const download_link = shell.getByRole("link", {name: "Download Zulip from GitHub"});
     await expect(result).toBeEmpty();
     await check_button.focus();
     await stand_ins.show_state(app, shell, {update: {status: "checking"}});

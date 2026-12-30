@@ -9,6 +9,7 @@ import {UpdateHistory} from "../../src/main/update_history.ts";
 import {UpdateMessages} from "../../src/main/update_messages.ts";
 import {type UpdateSource, Updater} from "../../src/main/updater.ts";
 import type {SettingsChanges} from "../../src/shared/settings.ts";
+import {RELEASES_URL} from "../../src/shared/update.ts";
 
 import {make_temporary_directory} from "./lib/temporary_directory.ts";
 
@@ -214,7 +215,7 @@ test("offers the website when something fails", async (t) => {
     assert.deepEqual(wrong_signature.dialogs.slice(1), [
         "Couldn't download Zulip 6.0.1. You can download the latest version from the website.",
     ]);
-    assert.deepEqual(wrong_signature.opened_links, ["https://zulip.com/apps/"]);
+    assert.deepEqual(wrong_signature.opened_links, [RELEASES_URL]);
 
     t.mock.timers.reset();
     const read_only = await start(

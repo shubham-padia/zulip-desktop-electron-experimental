@@ -12,6 +12,7 @@ import {
 import {$t} from "../shared/i18n.ts";
 import {MAX_NUMBERED_SHORTCUTS} from "../shared/limits.ts";
 import type {WebAppCommand} from "../shared/organization_ipc.ts";
+import {RELEASES_URL} from "../shared/update.ts";
 
 import type {ChangeSaver} from "./change_saver.ts";
 import {open_in_browser} from "./external_browser.ts";
@@ -355,9 +356,7 @@ function get_tools_items(context: MenuContext): MenuItemConstructorOptions[] {
             {
                 label: $t({defaultMessage: "Release notes"}),
                 click() {
-                    void open_in_browser(
-                        `https://github.com/zulip/zulip-desktop/releases/tag/v${app.getVersion()}`,
-                    );
+                    void open_in_browser(`${RELEASES_URL}/tag/v${app.getVersion()}`);
                 },
             },
         ],
