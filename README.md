@@ -1,11 +1,34 @@
-# Zulip desktop for Electron
+# Zulip desktop, built on Electron
 
-A rewrite of the [Zulip desktop app](https://github.com/zulip/zulip-desktop).
-It shows the web app of each of your Zulip organizations in one window, and
-adds what a browser tab cannot do: native notifications, an unread badge, a
-tray icon, and one place to switch between organizations.
+[![Build status](https://github.com/shubham-padia/zulip-desktop-electron-experimental/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/shubham-padia/zulip-desktop-electron-experimental/actions/workflows/ci.yml?query=branch%3Amain)
+[![Zulip community chat](https://img.shields.io/badge/zulip-join_chat-brightgreen.svg)](https://chat.zulip.org/#narrow/channel/16-desktop)
 
-The app is under development and is not ready for daily use.
+An experimental rewrite of the
+[Zulip desktop app](https://github.com/zulip/zulip-desktop) for macOS, Windows and
+Linux. Like that app, it is built on [Electron](https://www.electronjs.org) and
+shows the web app of each of your [Zulip](https://zulip.com) organizations.
+[zulip-desktop-tauri](https://github.com/shubham-padia/zulip-desktop-tauri)
+is the same app, built on Tauri.
+
+This app is under development and is not ready for daily use. Until it is, use
+the released app. Zulip's
+[installation guide](https://zulip.com/help/desktop-app-install-guide) explains how
+to get it.
+
+An installed copy takes the place of the released app and
+[uses its organizations, logins and settings](docs/architecture.md#people-who-come-from-zulip-desktop).
+
+## Features
+
+- Several organizations in one window, and several accounts on the same server
+- Desktop notifications
+- Unread counts in the tray, dock and taskbar
+- Spell checker for several languages
+- Automatic updates
+- Settings that an [administrator](docs/managed-installations.md) can choose for
+  everybody who uses a computer
+
+[Known limits](docs/known-limits.md) lists what the app can't do.
 
 ## Run the app from source
 
@@ -27,25 +50,27 @@ of Zulip.
 The app keeps its data apart from an installed copy of Zulip. On Ubuntu, it does
 not start until you [allow the sandbox](docs/testing.md#the-sandbox-on-ubuntu).
 
-## Documentation
+## Reporting issues
+
+Most of what you see in the app is the Zulip web app. If a problem also happens in
+a browser, report it in the
+[Zulip server and web app project](https://github.com/zulip/zulip/issues/new/choose).
+Report other problems [in this project](https://github.com/shubham-padia/zulip-desktop-electron-experimental/issues/new/choose).
+
+## Contributing
+
+Start with the [contributing guide](CONTRIBUTING.md). For questions, there is the
+[#desktop channel](https://chat.zulip.org/#narrow/channel/16-desktop) of the
+[Zulip community](https://zulip.com/development-community/).
+
+These pages explain more:
 
 - [Architecture](docs/architecture.md): how the parts of the app work together.
 - [Managed installations](docs/managed-installations.md): choose organizations
   and settings for everybody who uses a computer.
-- [Known limits](docs/known-limits.md): what the app can't do.
 - [Testing](docs/testing.md): run the tests, and understand why one fails.
-- [Packaging and releases](docs/releasing.md)
-
-## Contributing
-
-[AGENTS.md](AGENTS.md) explains the checks, the rules for the code and what a
-commit should look like. They follow
-[Zulip's contributor guide](https://zulip.readthedocs.io/en/latest/contributing/contributing.html).
-
-For questions, there is the
-[#desktop channel](https://chat.zulip.org/#narrow/channel/16-desktop) of the Zulip
-community.
+- [Packaging and releases](docs/releasing.md): make installers and a release.
 
 ## License
 
-Zulip is distributed under the [Apache 2.0 license](LICENSE).
+Released under the [Apache 2.0 license](LICENSE).
