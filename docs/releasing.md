@@ -43,7 +43,7 @@ the `.deb`. It needs Docker.
    A beta version looks like `6.1.0-beta.1`. The workflow marks its release as
    a pre-release, so only people who asked for beta versions get it.
 2. Push a tag with the same version, such as `v6.0.1`. The release workflow
-   builds and signs the installers, and adds them to a draft release.
+   builds the installers, and adds them to a draft release.
 3. Install the draft's files on each system and check them.
 4. Publish the draft. For a beta version, leave the mark on. For a fix to an
    older version, turn off "Set as the latest release". Another workflow
@@ -53,10 +53,29 @@ the `.deb`. It needs Docker.
 To stop offering a version, mark its release as a pre-release. Only people who
 asked for beta versions get it then.
 
-To test the workflow without a release, start it by hand on `main`. It signs
+To test the workflow without a release, start it by hand on `main`. It builds
 everything and uploads nothing.
 
-## What the release workflow needs
+## Releases without signing
+
+The installers for macOS and Windows are not signed yet. This is what people
+see:
+
+| System  | First start                                                                                                                                | Updates                                                          |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| macOS   | macOS refuses to open the app. The user has to choose **Open Anyway** in **System Settings** > **Privacy & Security**.                     | Never work. People have to download each new version themselves. |
+| Windows | SmartScreen warns about the installer. The user has to choose **More info** > **Run anyway**. Smart App Control blocks the app altogether. | Work, also to a signed version.                                  |
+| Linux   | No difference.                                                                                                                             | No difference.                                                   |
+
+People who have an unsigned app on macOS also have to download the first signed
+version themselves.
+
+To sign the installers for a system, set up its environment as described below.
+Then set `MACOS_CONFIG` or `WINDOWS_CONFIG` in `.github/workflows/release.yml` to
+`electron-builder.release.yml`. The workflow then fails if it cannot sign them.
+Once both systems use that file, delete `electron-builder.unsigned.yml`.
+
+## What signing needs
 
 | Where                         | Name                                                                                                        |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------- |

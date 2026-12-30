@@ -15,9 +15,13 @@ defaults:
     shell: bash
 
 env:
-  # Only a new tag makes a release. A run that somebody starts by hand signs
+  # Only a new tag makes a release. A run that somebody starts by hand builds
   # everything and uploads nothing, even if it runs on a tag.
   PUBLISH: ${{ case(github.event_name == 'push' && startsWith(github.ref, 'refs/tags/'), 'always', 'never') }}
+  # Use electron-builder.release.yml to sign the installers for a system. See
+  # docs/releasing.md for the account that this needs.
+  MACOS_CONFIG: electron-builder.unsigned.yml
+  WINDOWS_CONFIG: electron-builder.unsigned.yml
 
 jobs:
   prepare:
@@ -147,7 +151,19 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
-        run: pnpm exec electron-builder --config electron-builder.release.yml --mac --publish="$PUBLISH"
+        run: |
+          # electron-builder takes an empty secret for the path of a certificate.
+          if [[ -z "$CSC_LINK" ]]; then
+            unset CSC_LINK
+          fi
+          pnpm exec electron-builder --config "$MACOS_CONFIG" --mac --publish="$PUBLISH"
+
+      # This is true with and without a certificate.
+      - name: Check that the signature matches the app
+        run: |
+          for app in dist/mac/Zulip.app dist/mac-arm64/Zulip.app; do
+            codesign --verify --deep --strict --verbose "$app"
+          done
 
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
@@ -189,7 +205,8 @@ jobs:
       # Azure Trusted Signing authenticates with DefaultAzureCredential, which
       # picks up this login. electron-builder signs each file in a fresh
       # process, so it relies on the access token the Azure CLI caches here.
-      - uses: Azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+      - if: env.WINDOWS_CONFIG == 'electron-builder.release.yml'
+        uses: Azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
@@ -198,7 +215,7 @@ jobs:
       - name: Build and publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: pnpm exec electron-builder --config electron-builder.release.yml --win --publish="$PUBLISH"
+        run: pnpm exec electron-builder --config "$WINDOWS_CONFIG" --win --publish="$PUBLISH"
 
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:

@@ -1,0 +1,14 @@
+# The options for a release without signing accounts. See docs/releasing.md.
+extends: electron-builder.release.yml
+
+forceCodeSigning: false
+
+mac:
+  # Signs the app without a certificate. macOS calls an app from the internet
+  # damaged if its signature does not match, and offers no way to open it.
+  identity: "-"
+  # It would refuse Electron's libraries, which have no certificate either.
+  hardenedRuntime: false
+
+win:
+  azureSignOptions: null
