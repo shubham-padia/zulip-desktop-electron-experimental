@@ -110,6 +110,11 @@ toolsets:
   appimage: 1.0.3
 snapcraft:
   base: core24
+  # Otherwise, electron-builder uploads the snap to the Snap Store, and not to the
+  # release.
+  publish:
+    provider: github
+    releaseType: draft
   core24:
     # Without this extension, the app does not start.
     extensions: [gnome]
