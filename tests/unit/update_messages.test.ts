@@ -114,7 +114,7 @@ test("announces each version once if a package manager installs it", async (t) =
         updated_by_package_manager: true,
         find_update: async () => ({version}),
     });
-    const announcement = "Version 6.0.1 is available. Update it with your package manager.";
+    const announcement = "Version 6.0.1 is available. Download it from GitHub.";
     assert.deepEqual(notifications, [announcement]);
     t.mock.timers.tick(SIX_HOURS);
     await setImmediate();
@@ -280,7 +280,7 @@ test("stays quiet when an automatic download fails", async (t) => {
 test("answers a check from the menu with a dialog if there is a package", async (t) => {
     const {messages, dialogs, notifications} = await start(t, {updated_by_package_manager: true});
     assert.equal(notifications.length, 1);
-    const answer = "Zulip update Version 6.0.1 is available. Update it with your package manager.";
+    const answer = "Zulip update Version 6.0.1 is available. Download it from GitHub.";
     await messages.check();
     assert.deepEqual(dialogs, [answer]);
     await messages.check();

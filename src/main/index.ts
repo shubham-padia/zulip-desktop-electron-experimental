@@ -53,18 +53,27 @@ import * as zulip_desktop_import from "./zulip_desktop_import.ts";
 // The installer puts the same ID on the shortcut, and Windows uses it to match
 // the app to its notifications and taskbar button. This is "appId" in
 // electron-builder.yml.
-const WINDOWS_APP_ID = "org.zulip.zulip-electron";
+const WINDOWS_APP_ID = "org.zulip.desktop.electron";
 
 const MANAGED_CONFIGURATION_SWITCH = "managed-configuration";
 
-// zulip-desktop keeps its files in a folder named "config", which must stay as
-// it is for people who go back to it.
 function get_state_directory(): string {
     return path.join(app.getPath("userData"), "state");
 }
 
 function get_logs_directory(): string {
     return path.join(get_state_directory(), "logs");
+}
+
+// Returns a folder without such files if there is nothing to import.
+function find_zulip_desktop_directory(): string {
+    const user_data_directory = app.getPath("userData");
+    // Somebody who tries a build from source may not want their organizations
+    // in it. The tests choose the folder.
+    const may_import = app.isPackaged || app.commandLine.hasSwitch("user-data-dir");
+    return may_import && !user_data_reset.was_reset(user_data_directory)
+        ? zulip_desktop_import.find_zulip_desktop_directory(user_data_directory)
+        : user_data_directory;
 }
 
 // The user may be giving the computer to someone else.
@@ -102,9 +111,7 @@ async function run_app(): Promise<void> {
     await app.whenReady();
 
     const managed_configuration = read_managed_configuration(find_managed_configuration());
-    const zulip_desktop_directory = zulip_desktop_import.find_zulip_desktop_directory(
-        app.getPath("userData"),
-    );
+    const zulip_desktop_directory = find_zulip_desktop_directory();
     const settings_file = new JsonFile(path.join(get_state_directory(), "settings.json"));
     const settings_import = zulip_desktop_import.import_settings(
         zulip_desktop_directory,

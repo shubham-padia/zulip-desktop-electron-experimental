@@ -145,8 +145,7 @@ function describe_update({update, updated_by_package_manager}: ShellState): stri
             return updated_by_package_manager
                 ? $t(
                       {
-                          defaultMessage:
-                              "Zulip {version} is available. Update it with your package manager.",
+                          defaultMessage: "Zulip {version} is available. Download it from GitHub.",
                       },
                       {version: update.version},
                   )

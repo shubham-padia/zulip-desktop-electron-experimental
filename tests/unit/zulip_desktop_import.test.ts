@@ -71,7 +71,7 @@ test("imports the organizations and leaves the old files alone", (t) => {
     assert.notEqual(organization_id, store.organizations[0]!.organization_id);
     assert.deepEqual(organization, {
         url: "https://second.example.com",
-        session_partition: "persist:webviewsession",
+        session_partition: `persist:organization-${organization_id}`,
         name: "Second",
         icon_url: null,
         server_version: "11.4",
@@ -87,11 +87,16 @@ test("imports the organizations and leaves the old files alone", (t) => {
 
 test("finds the files of old versions, which had no folder for them", (t) => {
     const directory = make_temporary_directory(t);
-    assert.equal(zulip_desktop_import.find_zulip_desktop_directory(directory), directory);
-    fs.mkdirSync(path.join(directory, "config"));
+    const user_data_directory = path.join(directory, "Zulip Electron");
+    const old_directory = path.join(directory, "Zulip");
     assert.equal(
-        zulip_desktop_import.find_zulip_desktop_directory(directory),
-        path.join(directory, "config"),
+        zulip_desktop_import.find_zulip_desktop_directory(user_data_directory),
+        old_directory,
+    );
+    fs.mkdirSync(path.join(old_directory, "config"), {recursive: true});
+    assert.equal(
+        zulip_desktop_import.find_zulip_desktop_directory(user_data_directory),
+        path.join(old_directory, "config"),
     );
 });
 

@@ -268,8 +268,7 @@ export class UpdateMessages {
         const title = $t({defaultMessage: "Zulip update"});
         const body = $t(
             {
-                defaultMessage:
-                    "Version {version} is available. Update it with your package manager.",
+                defaultMessage: "Version {version} is available. Download it from GitHub.",
             },
             {version},
         );

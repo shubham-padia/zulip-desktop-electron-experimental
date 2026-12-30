@@ -10,12 +10,9 @@ import {clean_text} from "../shared/clean_text.ts";
 import * as json_file from "./json_file.ts";
 import type {JsonFile} from "./json_file.ts";
 import {convert_legacy_user_settings} from "./legacy_settings.ts";
-import type {Organization} from "./organization_store.ts";
+import {type Organization, get_session_partition} from "./organization_store.ts";
 import {UNKNOWN_VERSION} from "./server_settings.ts";
 import {type WindowState, window_bounds_schema} from "./window_state.ts";
-
-// zulip-desktop keeps the logins of all organizations in this session.
-const SESSION_PARTITION = "persist:webviewsession";
 
 // zulip-desktop writes an empty object until the user adds an organization.
 const organization_list_schema = z.pipe(
@@ -52,10 +49,12 @@ const organization_schema = z.pipe(
     }),
     z.transform((stored): Organization => {
         const {origin, host} = new URL(stored.url);
+        const organization_id = randomUUID();
         return {
-            organization_id: randomUUID(),
+            organization_id,
             url: origin,
-            session_partition: SESSION_PARTITION,
+            // The login stays in zulip-desktop, so the user has to log in again.
+            session_partition: get_session_partition(organization_id),
             name: clean_text(stored.alias) ?? host,
             // zulip-desktop only has the path of a copy.
             icon_url: null,
@@ -72,13 +71,15 @@ const window_mode_schema = z.object({
 
 const settings_schema = z.record(z.string(), z.unknown());
 
-// These copy the user's data when this app replaces zulip-desktop. That
-// happens once, and never changes the old files, so that people can go back.
+// These copy the user's data from zulip-desktop. That happens once, and never
+// changes the files, because people can use both apps.
 
-// Old versions kept their files directly in the user data directory.
+// Both apps have their folder in the same place. Old versions of zulip-desktop
+// kept their files directly in it.
 export function find_zulip_desktop_directory(user_data_directory: string): string {
-    const directory = path.join(user_data_directory, "config");
-    return fs.existsSync(directory) ? directory : user_data_directory;
+    const old_user_data_directory = path.join(path.dirname(user_data_directory), "Zulip");
+    const directory = path.join(old_user_data_directory, "config");
+    return fs.existsSync(directory) ? directory : old_user_data_directory;
 }
 
 type SettingsImport = {
@@ -99,6 +100,8 @@ export function import_settings(zulip_desktop_directory: string, file: JsonFile)
         return {is_damaged: fs.existsSync(get_settings_path(zulip_desktop_directory))};
     }
     const settings = convert_legacy_user_settings(old_settings);
+    // Two apps would start then.
+    delete settings["start_at_login"];
     if (Object.keys(settings).length === 0) {
         return {is_damaged: false};
     }
@@ -251,7 +254,7 @@ function import_organization(stored: unknown): Organization | undefined {
 }
 
 // zulip-desktop could list an organization twice, if its address was typed in
-// different ways. Both entries have the same login.
+// different ways.
 function remove_duplicates(organizations: Organization[]): Organization[] {
     return organizations.filter(
         ({url}, index) => organizations.findIndex((other) => other.url === url) === index,

@@ -161,7 +161,7 @@ jobs:
       # This is true with and without a certificate.
       - name: Check that the signature matches the app
         run: |
-          for app in dist/mac/Zulip.app dist/mac-arm64/Zulip.app; do
+          for app in "dist/mac/Zulip Electron.app" "dist/mac-arm64/Zulip Electron.app"; do
             codesign --verify --deep --strict --verbose "$app"
           done
 

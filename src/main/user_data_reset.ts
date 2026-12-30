@@ -2,6 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 
 const MARKER_NAME = "reset-requested";
+// Stays, because the next start would otherwise import everything from
+// zulip-desktop again.
+const DONE_NAME = "reset-done";
 
 // Chromium has these open to notice a second copy of the app.
 const LOCK_NAMES: ReadonlySet<string> = new Set([
@@ -40,7 +43,16 @@ export function reset_user_data_if_requested(user_data_directory: string): unkno
             remove(path.join(user_data_directory, name));
         }
     }
+    try {
+        fs.writeFileSync(path.join(user_data_directory, DONE_NAME), "");
+    } catch (error) {
+        errors.push(error);
+    }
     // This comes last, so that a crash does not leave half of the files.
     remove(marker_path);
     return errors;
+}
+
+export function was_reset(user_data_directory: string): boolean {
+    return fs.existsSync(path.join(user_data_directory, DONE_NAME));
 }

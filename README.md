@@ -15,8 +15,9 @@ the released app. Zulip's
 [installation guide](https://zulip.com/help/desktop-app-install-guide) explains how
 to get it.
 
-An installed copy takes the place of the released app and
-[uses its organizations, logins and settings](docs/architecture.md#people-who-come-from-zulip-desktop).
+The app has the name Zulip Electron, and you can install it next to the released
+app. It [copies your organizations and settings](docs/architecture.md#people-who-come-from-zulip-desktop)
+from there, and you log in again.
 
 ## Features
 

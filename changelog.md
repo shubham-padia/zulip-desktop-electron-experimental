@@ -4,9 +4,9 @@ This file lists the notable changes to the Zulip desktop app.
 
 ### v6.0.0-beta.1 --2026-12-30
 
-This is an experimental version for testing. It takes the place of the Zulip app
-that you have, and uses its organizations, logins and settings. If you install
-the released app again, you get your old organizations and settings back.
+This is an experimental version for testing. It has the name Zulip Electron, and
+you can keep the Zulip app that you have. It copies your organizations and
+settings from there once, and you log in again.
 
 The installers are not signed yet:
 
@@ -18,8 +18,8 @@ The installers are not signed yet:
 
 What is new:
 
-- The app is new from the ground up. It takes over your organizations,
-  logins and settings from version 5.
+- The app is new from the ground up. It copies your organizations and
+  settings from version 5.
 - You can change the order of your organizations: drag them, use their menu,
   or press Alt (⌥ on a Mac) with an arrow key.
 - You can add several accounts on the same server.

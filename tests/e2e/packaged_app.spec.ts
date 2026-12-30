@@ -15,12 +15,12 @@ import {expect, test, test_switches} from "./lib/fixtures.ts";
 
 const OUTPUT_DIRECTORY = path.join(import.meta.dirname, "../../dist");
 const EXECUTABLES = [
-    "mac/Zulip.app/Contents/MacOS/Zulip",
-    "mac-arm64/Zulip.app/Contents/MacOS/Zulip",
-    "linux-unpacked/zulip",
-    "linux-arm64-unpacked/zulip",
-    "win-unpacked/Zulip.exe",
-    "win-arm64-unpacked/Zulip.exe",
+    "mac/Zulip Electron.app/Contents/MacOS/Zulip Electron",
+    "mac-arm64/Zulip Electron.app/Contents/MacOS/Zulip Electron",
+    "linux-unpacked/zulip-electron",
+    "linux-arm64-unpacked/zulip-electron",
+    "win-unpacked/Zulip Electron.exe",
+    "win-arm64-unpacked/Zulip Electron.exe",
 ];
 
 function find_executable(): string {

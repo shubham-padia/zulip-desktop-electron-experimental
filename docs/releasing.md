@@ -7,14 +7,14 @@ node --run package
 ```
 
 This makes an unsigned app for your own system in `dist/`. It uses the same
-data directory as an installed copy of Zulip, so start it with a throwaway
+data directory as an installed copy of the app, so start it with a throwaway
 one:
 
 ```bash
 # macOS
-dist/mac-arm64/Zulip.app/Contents/MacOS/Zulip --user-data-dir=/tmp/zulip-test
+"dist/mac-arm64/Zulip Electron.app/Contents/MacOS/Zulip Electron" --user-data-dir=/tmp/zulip-test
 # Linux
-dist/linux-unpacked/zulip --user-data-dir=/tmp/zulip-test
+dist/linux-unpacked/zulip-electron --user-data-dir=/tmp/zulip-test
 ```
 
 `node --run test-package` makes the app and checks that it starts.
@@ -95,9 +95,9 @@ them in the repository's settings:
 
 ## Updates
 
-- The app looks for updates in the GitHub repository that built it. The copies
-  of zulip-desktop that people have look in zulip/zulip-desktop, so they only
-  find a release there.
+- The app looks for updates in the GitHub repository that built it.
+- It has another name than zulip-desktop, and does not replace it. To change that,
+  revert the commit "packaging: Install the app next to zulip-desktop."
 - On macOS, an update has to be signed by the same company as the installed
   app. The app refuses it otherwise.
 - On Windows, this is only true for the small installer. The app itself is in a
@@ -106,4 +106,4 @@ them in the repository's settings:
 - The AppImage has no signature. The app only compares its checksum, too. So
   whoever can change a release can change the app on Windows and Linux.
 - The AppImage, macOS and Windows apps update themselves. Other packages for
-  Linux tell the user to use the package manager.
+  Linux tell the user to download the new version.

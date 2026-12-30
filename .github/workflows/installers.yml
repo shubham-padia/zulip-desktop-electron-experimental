@@ -71,6 +71,6 @@ jobs:
         run: |
           $data = Join-Path $env:RUNNER_TEMP "zulip-data"
           foreach ($installer in Get-Item dist/nsis-web/*.exe, dist/*.msi) {
-            tools/check-windows-installer.ps1 $installer -Name Zulip `
-              -AppId org.zulip.zulip-electron -AppArguments "--user-data-dir=$data"
+            tools/check-windows-installer.ps1 $installer -Name "Zulip Electron" `
+              -AppId org.zulip.desktop.electron -AppArguments "--user-data-dir=$data"
           }

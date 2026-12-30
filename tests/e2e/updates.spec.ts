@@ -77,7 +77,7 @@ test("a new version waits when the app does not install it by itself", async ({a
     await shell.getByRole("button", {name: "Updates"}).click();
     const download_button = shell.getByRole("button", {name: "Download"});
     await expect(shell.getByRole("status")).toHaveText(
-        "Zulip 6.0.1 is available. Update it with your package manager.",
+        "Zulip 6.0.1 is available. Download it from GitHub.",
     );
     await expect(shell.getByLabel("Tell me about new versions")).toBeVisible();
     await expect(download_button).toBeHidden();

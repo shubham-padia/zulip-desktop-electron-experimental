@@ -4,7 +4,7 @@ import path from "node:path";
 import {find_app_image} from "./app_image.ts";
 import * as json_file from "./json_file.ts";
 
-// An AppImage runs from a folder with the second name. zulip-desktop saved that.
+// An AppImage runs from a folder with the second name.
 const APP_IMAGE_LINE = /^Exec=.*(?:\.AppImage|\/\.mount_)/im;
 
 type Program = {environment: NodeJS.ProcessEnv; executable_path: string};
@@ -53,7 +53,7 @@ function get_program_path(program: Program): string {
 export function build_autostart_entry(program_path: string): string {
     return `[Desktop Entry]
 Type=Application
-Name=Zulip
+Name=Zulip Electron
 ${build_exec_line(program_path)}
 X-GNOME-Autostart-enabled=true
 `;

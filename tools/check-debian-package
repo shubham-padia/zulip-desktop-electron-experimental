@@ -22,16 +22,16 @@ list_files() {
 export DEBIAN_FRONTEND=noninteractive
 apt-get update --quiet=2
 apt-get install --yes --quiet=2 --no-install-recommends /app.deb
-if [ "$(readlink --canonicalize /usr/bin/zulip)" != /opt/Zulip/zulip ]; then
-    echo "The command zulip doesn't start the app." >&2
+if [ "$(readlink --canonicalize /usr/bin/zulip-electron)" != "/opt/Zulip Electron/zulip-electron" ]; then
+    echo "The command zulip-electron doesn't start the app." >&2
     exit 1
 fi
-if ! grep --quiet --line-regexp SingleMainWindow=true /usr/share/applications/org.zulip.Zulip.desktop; then
+if ! grep --quiet --line-regexp SingleMainWindow=true /usr/share/applications/org.zulip.desktop.electron.desktop; then
     echo "The desktop would offer a new window, which the app can't open." >&2
     exit 1
 fi
 
-apt-get purge --yes --quiet=2 zulip
+apt-get purge --yes --quiet=2 zulip-electron
 if [ -n "$(list_files)" ]; then
     echo "These files stay behind:" >&2
     list_files >&2

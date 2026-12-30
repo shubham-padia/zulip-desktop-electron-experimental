@@ -83,10 +83,9 @@ async function change_start_at_login(change: () => void | Promise<void>): Promis
     await last_change;
 }
 
-// zulip-desktop used the same name, so the app takes over its file. It is the name
-// of the program, in lower case.
+// zulip-desktop has its own file, "zulip.desktop".
 function get_autostart_file_path(): string {
-    return path.join(app.getPath("appData"), "autostart", "zulip.desktop");
+    return path.join(app.getPath("appData"), "autostart", "zulip-electron.desktop");
 }
 
 function get_this_program(): {environment: NodeJS.ProcessEnv; executable_path: string} {

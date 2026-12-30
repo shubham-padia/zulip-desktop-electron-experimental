@@ -94,15 +94,13 @@ and install it.
 
 These commands ask no questions:
 
-- **Debian and Ubuntu**: `apt-get install --yes ./Zulip-6.0.0-amd64.deb`. This
-  also sets up Zulip's APT repository, so the app is updated together with the
-  system. If you delete `/etc/apt/sources.list.d/zulip-desktop.sources`, it does
-  not come back.
-- **Windows**: `msiexec /i Zulip-6.0.0-x64.msi /qn ALLUSERS=1`. Without the last
+- **Debian and Ubuntu**: `apt-get install --yes ./Zulip-Electron-6.0.0-amd64.deb`.
+  Update the app with the next `.deb`, because no APT repository has it.
+- **Windows**: `msiexec /i Zulip-Electron-6.0.0-x64.msi /qn ALLUSERS=1`. Without the last
   part, only you get the app. Also set `autoUpdate` to `false`, because the
   app's own updates come with the other installer. Update the app with the next
   `.msi`.
-- **macOS**: `installer -pkg Zulip-6.0.0-arm64.pkg -target /`
+- **macOS**: `installer -pkg Zulip-Electron-6.0.0-arm64.pkg -target /`
 
 People who have the app open can go on working while the `.deb` is updated. They
 get the new version when they start the app again.
@@ -130,5 +128,5 @@ get the new version when they start the app again.
 ## Remove the app
 
 Removing a package leaves the data of the users, with their logins. On Linux, it
-is in `~/.config/Zulip`, and `~/.config/autostart/zulip.desktop` starts the app
+is in `~/.config/Zulip Electron`, and `~/.config/autostart/zulip-electron.desktop` starts the app
 at login. **Reset app** in the app's settings removes both.

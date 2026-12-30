@@ -18,6 +18,7 @@ test("deletes the files of the user only once, and only on request", (t) => {
         fs.writeFileSync(path.join(directory, "SingletonLock"), "");
     };
     write_files();
+    assert.ok(!user_data_reset.was_reset(directory));
     fs.symlinkSync(parent_directory, path.join(directory, "link"), "junction");
 
     user_data_reset.reset_user_data_if_requested(directory);
@@ -25,7 +26,8 @@ test("deletes the files of the user only once, and only on request", (t) => {
 
     user_data_reset.request_user_data_reset(directory);
     assert.deepEqual(user_data_reset.reset_user_data_if_requested(directory), []);
-    assert.deepEqual(fs.readdirSync(directory), ["SingletonLock"]);
+    assert.deepEqual(new Set(fs.readdirSync(directory)), new Set(["SingletonLock", "reset-done"]));
+    assert.ok(user_data_reset.was_reset(directory));
     assert.ok(fs.existsSync(outside_file));
 
     write_files();
@@ -50,5 +52,21 @@ test("deletes the rest and says so when it cannot delete a file", (t) => {
     } finally {
         fs.chmodSync(locked_directory, 0o700);
     }
-    assert.deepEqual(fs.readdirSync(directory), ["locked"]);
+    assert.deepEqual(new Set(fs.readdirSync(directory)), new Set(["locked", "reset-done"]));
+});
+
+test("starts when it cannot change the folder", (t) => {
+    if (process.platform === "win32") {
+        t.skip("Windows ignores the mode of a folder");
+        return;
+    }
+    const directory = make_temporary_directory(t);
+    user_data_reset.request_user_data_reset(directory);
+    fs.chmodSync(directory, 0o500);
+    try {
+        assert.equal(user_data_reset.reset_user_data_if_requested(directory).length, 2);
+    } finally {
+        fs.chmodSync(directory, 0o700);
+    }
+    assert.ok(!user_data_reset.was_reset(directory));
 });

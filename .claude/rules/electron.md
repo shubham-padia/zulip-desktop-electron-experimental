@@ -15,8 +15,7 @@ For this app that means:
   `contextIsolation` and `webSecurity` are on, and `nodeIntegration` is
   off. Don't use `@electron/remote`.
 - Show each organization in a `WebContentsView` with its own
-  `session` partition. Don't use the `<webview>` tag. Only organizations
-  from zulip-desktop share one, because their logins are in it.
+  `session` partition. Don't use the `<webview>` tag.
 - Load the app's own pages from a custom protocol with a strict
   Content-Security-Policy, not from `file://`.
 - Set a permission request handler and a permission check handler on

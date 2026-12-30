@@ -120,7 +120,7 @@ export class OrganizationStore extends EventEmitter<{change: []}> {
         const organization = {
             ...server_settings,
             organization_id,
-            session_partition: `persist:organization-${organization_id}`,
+            session_partition: get_session_partition(organization_id),
         };
         this.#save([...this.#organizations, organization]);
         return organization;
@@ -356,4 +356,9 @@ function replace_organization(
     return organizations.map((organization) =>
         organization.organization_id === changed.organization_id ? changed : organization,
     );
+}
+
+// Each organization has its own logins.
+export function get_session_partition(organization_id: string): string {
+    return `persist:organization-${organization_id}`;
 }

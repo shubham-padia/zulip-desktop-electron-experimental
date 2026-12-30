@@ -19,7 +19,9 @@ const test = base.extend<{
     config_directory: ["config", {option: true}],
     async user_data_directory({servers, unreadable_entries, settings, config_directory}, use) {
         const directory = await fs.mkdtemp(path.join(os.tmpdir(), "zulip-desktop-test-"));
-        const old_directory = path.join(directory, config_directory);
+        const user_data_directory = path.join(directory, "Zulip Electron");
+        const old_directory = path.join(directory, "Zulip", config_directory);
+        await fs.mkdir(user_data_directory);
         await fs.mkdir(old_directory, {recursive: true});
         await fs.writeFile(
             path.join(old_directory, "domain.json"),
@@ -41,14 +43,14 @@ const test = base.extend<{
             path.join(old_directory, "window-state.json"),
             JSON.stringify({...OLD_BOUNDS, isMaximized: false, isFullScreen: false}),
         );
-        await use(directory);
+        await use(user_data_directory);
         await delete_directory(directory);
     },
 });
 
 test.use({organization_names: ["First", "Second"]});
 
-test("the first start takes over from zulip-desktop", async ({app, shell, servers}) => {
+test("the first start copies from zulip-desktop", async ({app, shell}) => {
     await expect(shell.getByRole("button", {name: "First"})).toBeVisible();
     await expect(shell.getByRole("button", {name: "Second"})).toHaveAttribute(
         "aria-current",
@@ -59,15 +61,6 @@ test("the first start takes over from zulip-desktop", async ({app, shell, server
     expect(
         await app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0]!.getBounds()),
     ).toEqual(OLD_BOUNDS);
-
-    // The page has to use the session that holds the user's login.
-    const page = await page_helpers.wait_for_page(app, servers[0]!.url);
-    await page.evaluate(async () => cookieStore.set("login", "secret"));
-    const cookie_names = await app.evaluate(async ({session}) => {
-        const cookies = await session.fromPartition("persist:webviewsession").cookies.get({});
-        return cookies.map(({name}) => name);
-    });
-    expect(cookie_names).toEqual(["login"]);
 });
 
 test("the icons come from the servers", async ({app, servers, user_data_directory}) => {
@@ -86,7 +79,7 @@ test("the icons come from the servers", async ({app, servers, user_data_director
 test.describe("from a version that kept its files in the folder of the app", () => {
     test.use({config_directory: "."});
 
-    test("the first start takes over too", async ({shell}) => {
+    test("the first start copies them too", async ({shell}) => {
         await expect(shell.getByRole("button", {name: "First"})).toBeVisible();
         const {settings} = await shell.evaluate(async () => desktop_app.get_state());
         expect(settings.quit_on_close).toBe(true);
@@ -107,7 +100,9 @@ test.describe("with an organization that cannot be read", () => {
         expect(await stand_ins.read_start_messages(app)).toEqual([
             expect.objectContaining({
                 message: "Some of your organizations are missing",
-                detail: expect.stringContaining(path.join(user_data_directory, "config")),
+                detail: expect.stringContaining(
+                    path.join(path.dirname(user_data_directory), "Zulip/config"),
+                ),
             }),
         ]);
     });
@@ -127,7 +122,9 @@ test.describe("with settings that cannot be read", () => {
         expect(await stand_ins.read_start_messages(app)).toEqual([
             expect.objectContaining({
                 message: "Some of your settings are lost",
-                detail: expect.stringContaining(path.join(user_data_directory, "config")),
+                detail: expect.stringContaining(
+                    path.join(path.dirname(user_data_directory), "Zulip/config"),
+                ),
             }),
         ]);
         // The next start does not say it again.

@@ -91,8 +91,7 @@ The main process sends these to the preload script beforehand, as `PageState`.
 - **Permissions** are denied, unless `src/main/permissions.ts` allows them. Only
   the organization's own site can show notifications. Any site in a page can use
   the full screen, for videos.
-- **Each organization has its own session**, with its cookies and storage. Only
-  organizations from zulip-desktop share one, because their logins are in it.
+- **Each organization has its own session**, with its cookies and storage.
 
 ## Files
 
@@ -101,9 +100,7 @@ Almost everything is in the `userData` folder of Electron:
 - `state/`: the organizations, the settings, the position of the window and the
   logs. `JsonFile` replaces a file in one step and keeps a backup.
 - `organization-icons/`: copies of the icons, for when a server is offline.
-- `config/`: the files of zulip-desktop. The import only reads them, so that
-  people can go back. A reset of the app deletes them too. Old versions had
-  these files directly in `userData`.
+- `reset-done`: a reset has deleted everything, so there is no other import.
 - Most of the rest belongs to Chromium.
 
 On Linux, the entry that starts the app at login is in `~/.config/autostart`.
@@ -114,14 +111,14 @@ Administrators have their own file. See
 
 ## People who come from zulip-desktop
 
-This app takes the place of zulip-desktop, and uses the same `userData` folder.
+People can install and open both apps. This one has its own name, `Zulip
+Electron`, and its own `userData` folder.
 
 - The first start copies the organizations, the settings and the position of the
   window. Later starts don't, whatever people do in zulip-desktop.
-- Logins, drafts and the size of the text stay, because the session is the same.
-  But Chromium drops the logins that version 5.10.5 or older saved, so these
-  people log in again. The same happens when they update zulip-desktop itself.
-- If zulip-desktop is still open, this app shows that window and ends.
-- People can go back. zulip-desktop then has the organizations and settings from
-  before. Version 5.12.2 and later keep the logins, and 5.11.1 loses them.
+- The import only reads the files of zulip-desktop, in the folder `Zulip` next to
+  `userData`. Old versions had them directly in it, and not in `config/`.
+- People log in again, because the logins stay in zulip-desktop. The setting to
+  start at login stays there too.
+- A build from source only imports with `--user-data-dir`, as in the tests.
 - If the app can't read an old file, it tells the user once.
