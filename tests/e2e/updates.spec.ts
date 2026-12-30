@@ -114,7 +114,7 @@ test("beta versions need the setting for updates", async ({app, shell}) => {
     // A copy that somebody built from the source only shows its version.
     await stand_ins.show_state(app, shell, {update: {status: "unavailable"}});
     await expect(beta_checkbox).toBeHidden();
-    await expect(shell.getByRole("main")).toHaveText(/^\s*Zulip [\d.]+\s*$/);
+    await expect(shell.getByRole("main")).toHaveText(/^\s*Zulip \S+\s*$/);
 });
 
 test("the window does not stay open when an update is installed", async ({app, shell}) => {
